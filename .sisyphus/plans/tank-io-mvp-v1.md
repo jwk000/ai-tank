@@ -1,7 +1,7 @@
 # 多人在线坦克大战生存游戏 · 开发计划书
 
 > **代号**：`tank-io`（暂定）
-> **版本**：v1.2 · MVP 立项（Momus v1.0 评审反馈已并入；v1.2 补完 §2.3 玩法决策锁定）
+> **版本**：v1.5 · MVP 立项（v1.0 Momus 反馈已并入；v1.2 锁定 §2.3 玩法决策；v1.3 并入 Suroi 派生骨架 §13.C + 地图/UI 蓝图 §13.D + DC6.1–DC6.6 + ADR-011；v1.4 修复 v1.3 阻塞 — 5 个 Suroi 骨架落盘含 SHA-256；v1.5 修复 Momus v1.4 双阻塞 — 增加 3 个 stub（player/bullet/gameObject）+ Playwright bootstrap 骨架 F6.1/F6.2 + §9 E1-S1.5/S1.6 Story + §13.C.6 cp 时序约束）
 > **目标**：4–6 周交付可玩 MVP，验证核心循环与多人同步可行性
 > **团队**：制作人 + AI Agent 小队（3–5 个专业化 agent）
 > **依据**：Oracle 架构评审（task `bg_c7f6d03f`）+ Librarian 同类项目调研（task `bg_8a5c03f0`，Suroi 440★ 等产线证据）
@@ -241,6 +241,12 @@
 | **DC4.2** | 空投箱内容 | **MVP 纯弹药**（每箱 +10 发），Buff/混合留 v1.1 | §2.3 |
 | **DC5.1** | 观战默认对象 | 击杀者；玩家可 A/D 自由切换任意存活玩家 | §2.3 |
 | **DC5.2** | 观战时长 | 最长 **60 秒**；战局结束直接跳结算页 | §2.3 |
+| **DC6.1** | 草丛隐身 | 进入草丛**完全隐身**（隐藏车体+名牌+HP 条+装填环），自身可见；**开火 1.5s 内强制暴露**，1.5s 后若仍在草丛重新隐身。判定：射手中心点是否在 grass tile 内。 | §13.D（C 任务） |
+| **DC6.2** | MVP 地形要素 | 仅 **草地（可通行）+ 草丛（可通行+隐身）+ 石头（不可通行+阻挡子弹）+ 树木（不可通行+阻挡子弹）+ 围墙（边界，不可破坏）**。**不含水域 / 河流 / 桥**，留 v1.1。 | §13.D |
+| **DC6.3** | 出生点策略 | **8 个固定出生点**（四角 + 四边中点），距中央争夺区 ≥ 25 格；进房间时按"距现存玩家最远"贪心选点；若 8 点全被占（>8 人房）则在边缘随机点 ± 4 格抖动重试，最多 50 次。 | §13.D |
+| **DC6.4** | 升级菜单触发 | 升级时**冻结自身输入**（移动/射击键失效），3 选 1 卡片浮层；**世界继续运行**（其他玩家可击杀升级中的玩家）；**5 秒未选自动随机选 1 张**；其他玩家头顶显示 "升级中..." 文字 1.5 倍 alpha 闪烁。 | §13.D |
+| **DC6.5** | 终极技能 UI | 5 级解锁的终极卡片用**金色边框 + 粒子光效**与普通卡视觉区分；终极卡仅在 5 级唯一一次出现，不入洗牌池。 | §13.D |
+| **DC6.6** | HUD 头顶显示 | **自机**：HP 条 + 等级数字 + **装填进度环**；**他人**：HP 条 + 等级数字（**不显示装填环**，避免被读条预判）；**击杀者**：被击杀玩家 2s 内头顶临时红色高亮边框。 | §13.D |
 
 ### 2.4 数值与节奏调参表（首版，待内测调整）
 
@@ -770,6 +776,14 @@ M4 抛光与发布                            ░██████████�
 
 ### 9.2 Story（故事）级 — 节选示例
 
+#### E1 工程脚手架与工具链（拆 6 个 Story）
+- S1.1 monorepo（pnpm workspaces）+ `tsconfig.base.json` 初始化
+- S1.2 client / server / common 三包骨架（各自 `package.json` + 最小入口）
+- S1.3 ESLint + Prettier（含禁止 `as any` / `@ts-ignore` 规则）
+- S1.4 GitHub Actions CI（lint + typecheck + 单测 + e2e）
+- **S1.5 Playwright 工具链 bootstrap**（`playwright.config.ts` + `tests/e2e/` + `webServer` 双端 + 冒烟脚本骨架 + `pnpm test:e2e` script，对应 §13.C.6 F6 拷贝命令；E3-S3.1 / E6-S6.3 / E8-S8.8 等 QA 场景的前置依赖）
+- S1.6 `pnpm dev` / `dev:client` / `dev:server` 一键启动脚本（被 Playwright `webServer` 调用）
+
 #### E5 服务端模拟核心（拆 7 个 Story）
 - S5.1 固定步长 30Hz 主循环 + tick 计时
 - S5.2 32 单位 uniform spatial grid（增/删/查）
@@ -818,6 +832,8 @@ P3 收尾：E10
 | S1.2 client/server/common 三包骨架 | 三个目录各有 `package.json` 与最小入口；`pnpm -r build` | 三包均产出 dist 或 vite 构建成功 |
 | S1.3 ESLint + Prettier | `pnpm lint` 在故意写入 `as any` 的文件上 | 失败并指向该行 |
 | S1.4 GitHub Actions CI | 提交带 `as any` 的 PR | CI 失败；移除后再提交 → 通过 |
+| **S1.5 Playwright bootstrap** | (a) 按 §13.C.6 F6 命令拷贝两文件；(b) `pnpm exec playwright install chromium`；(c) `pnpm test:e2e` | (a)(b) 0 退出；(c) 启动 `webServer`（client:5173 + server:8080），`smoke: client home page renders` 与 `smoke: server health endpoint reachable` 通过；`smoke: two-tab join same room` 标记 skip（依赖 E3/E6 实现） |
+| S1.6 一键启动脚本 | `pnpm dev` 在干净 checkout 上 | 5s 内 client + server 双端就绪；`http://localhost:5173` 与 `http://localhost:8080/health` 各 200 |
 
 #### E2 账号系统与认证
 | Story | 验证步骤 | 预期 |
@@ -1040,8 +1056,329 @@ chore(ci): bump pnpm to 9.x
 - ADR-008：滚雪球抑制 — 双轨 XP + 5 级硬上限 + 3 选 1 升级菜单（DC1.1 / DC1.2）
 - ADR-009：空投定向化 — 防抖触发 + 3 秒预警 + 偏中央加权 + 多箱分散（DC4.1 / DC4.2）
 - ADR-010：死亡观战 60 秒 — 默认击杀者 + A/D 切换（DC5.1 / DC5.2）
+- ADR-011：Suroi 派生代码骨架 — byteStream / packetStream / grid / baseBullet / game.ts 5 文件，commit `afe53e6e7044953112dcfeb8d7b78c0b7f074829` 钉版（详见 §13.C）
 
-### C. 术语表
+### C. Suroi 派生代码骨架（W2 直接粘贴）
+
+> **来源**：Librarian 深读 task `bg_847dcc34`（session `ses_1f3314f45ffet23sOBzUkKuGLN`），commit 钉死 `afe53e6e7044953112dcfeb8d7b78c0b7f074829`。
+> **使用约定**：本节 5 个文件骨架已剥离 Suroi 特有依赖（图层、近战反射、毒气、perks、空投/插件系统），可直接复制到 tank-io 项目对应路径。任何二次借用 Suroi 的额外代码，**必须在本节追加条目并更新 ADR-011**。
+> **粘贴顺序**：File 1 → File 2 → File 3 → File 4 → File 5（依赖图见末尾）。
+
+#### C.1 五文件依赖图
+
+```
+File 1: common/src/utils/byteStream.ts          （网络编解码原语）
+            ↓
+File 2: common/src/packets/packetStream.ts      （多包多路复用）
+            ↓
+File 5: server/src/game.ts                      （房间主循环）
+   ↑ ←── File 3: server/src/utils/grid.ts       （空间网格碰撞）
+   ↑ ←── File 4: common/src/utils/baseBullet.ts （子弹扫掠模拟）
+```
+
+**E1 脚手架最小集（W2 Day 1-2）**：File 1 + File 3 + File 5（先打通收发包 + 网格 + 房间循环）；File 2、File 4 在 Day 3-4 补齐。
+
+#### C.2 文件清单与改动摘要
+
+| # | tank-io 路径 | Suroi 来源 | LOC | 主要改动 |
+|---|---|---|---|---|
+| **F1** | `common/src/utils/byteStream.ts` | `common/src/utils/suroiByteStream.ts` | ~200 | 重命名 `SuroiByteStream` → `TankIOByteStream`；保留 `writeFloat`/`writePosition`/`writeRotation`/`writeObjectID` 等核心；移除 Suroi 专属字段（layer 编码、perk 位） |
+| **F2** | `common/src/packets/packetStream.ts` | 同名（56 行） | ~60 | 包类型从 11 种砍到 6 种（`GameOver`/`Input`/`Joined`/`Join`/`Kill`/`Update`），移除 `DataSplit` 参数 |
+| **F3** | `server/src/utils/grid.ts` | 同名（169 行） | ~150 | 单元尺寸保留 32×32；移除图层过滤、spawnHitbox；`ObjectPool<ObjectMapping>` → `Set<GameObject>` |
+| **F4** | `common/src/utils/baseBullet.ts` | 同名（496 行） | ~200 | 移除近战反射、`reflectionCount`、`modifiers`、图层；保留扫掠 `intersectsLine(oldPos,newPos)` + 最近优先排序；序列化字段从 13+ 减到 5–7 个 |
+| **F5** | `server/src/game.ts` | 同名（1358 行核心 ~400） | ~300 | 模拟频率 40Hz → 30Hz；移除毒气/空投/爆炸/perks/插件；保留三遍玩家更新（move → serialize → cleanup）+ 漂移修正 setTimeout 循环 |
+
+#### C.3 关键设计契约（不可改）
+
+1. **三遍玩家更新顺序**（来自 `Game.tick()`）：
+   - **第一遍**：所有 `livingPlayer.update()` —— 输入 → 移动 → 动作（开火/拾取）
+   - **第二遍**：`serializePartial`/`serializeFull` 序列化脏对象；所有 `connectedPlayer.secondUpdate()` —— 计算 AOI、生成快照
+   - **第三遍**：所有 `connectedPlayer.postPacket()` —— 发送、清理脏标记
+   - **不可合并三遍**：合并会导致玩家 A 看到的 B 是"半更新"状态（位置已新但伤害未应用）。
+
+2. **子弹扫掠碰撞**（来自 `BaseBullet.updateAndGetCollisions`）：
+   - 必须保存 `_oldPosition`，使用 `hitbox.intersectsLine(oldPos, newPos)` 而非 `hitbox.intersectsPoint(newPos)`；
+   - 碰撞数组按 `distanceSquared(intersection.point, initialPosition)` 升序排序后再消费；
+   - 同帧多目标命中时，先处理最近的（用于穿透/反弹/伤害衰减的正确性）。
+
+3. **漂移修正循环**（来自 `Game.tick` 末尾）：
+   ```ts
+   const tickTime = Date.now() - now;
+   setTimeout(this.tick.bind(this), this.idealDt - tickTime);
+   ```
+   不要用 `setInterval(tick, 33)`——会累积漂移。
+
+4. **包多路复用**（来自 `PacketStream`）：一条 WS 消息可包含多个包，按"读到流尾返回 undefined"循环消费。
+   ```ts
+   while (true) { const p = ps.deserialize(); if (!p) break; handle(p); }
+   ```
+
+5. **Grid 多单元对象**：32×32 单元，坦克（32×32）跨 ≤ 4 单元；`updateObject` 必须先 `_removeFromGrid` 再插入新单元，并维护 `_objectsCells: Map<id, Vector[]>` 用于 O(1) 移除。
+
+#### C.4 包类型契约（File 2 配套，与 §4.2 协议小节对齐）
+
+| 包 ID | 类型 | 方向 | 大小估算 | 触发 |
+|---|---|---|---|---|
+| 1 | `GameOver` | S→C | ~16 B | 战局结束 |
+| 2 | `Input` | C→S | ~6 B | 客户端每帧（40Hz 上行）|
+| 3 | `Joined` | S→C | ~32 B | 服务端确认进入房间 |
+| 4 | `Join` | C→S | ~32 B | 客户端请求进入房间 |
+| 5 | `Kill` | S→C | ~12 B | 击杀事件 |
+| 6 | `Update` | S→C | 50–800 B（增量） | 12Hz 快照下行 |
+
+**v1.1+ 扩展**：`Pickup`（7）、`Spectate`（8）、`Map`（9）—— 不在 MVP，但包 ID 保留位置。
+
+#### C.5 W2 实现路线（5 天）
+
+| 天 | 任务 | 验收 |
+|---|---|---|
+| **Day 1** | 粘贴 F1（byteStream）+ F2（packetStream），定义 6 种 Packet 骨架（仅类型、字段，不实现序列化） | tsc 通过；Packet 互转单测（仅 type 字节） |
+| **Day 2** | 粘贴 F3（grid）+ F4（baseBullet）；实现 `Hitbox.intersectsLine` | grid 增删查单测；子弹扫掠穿不过墙单测（Suroi tunneling 反例） |
+| **Day 3** | 粘贴 F5（game）；实现 `Player`（基础属性 + `update()`）+ `Bullet`（继承 BaseBullet） | 1 房间 + 1 玩家 + 1 子弹，30Hz 跑 60 秒不炸 |
+| **Day 4** | 接入 uWebSockets.js，实现 `onMessage` → `Join`/`Input`，`broadcastPacket` → `Update` | 2 客户端连接；玩家 A 移动，玩家 B 屏幕看到 A 平滑插值 |
+| **Day 5** | 集成测试：50 假人房间（headless client 脚本）+ 1000 颗子弹压测 | mspt < 16ms（30Hz 预算 33ms 的 50%）；下行带宽 < 50KB/s/玩家 |
+
+#### C.6 完整骨架代码索引（本仓库已落盘，可直接读取）
+
+> 10 个骨架/stub/配置文件已写入仓库目录 `.sisyphus/plans/skeletons/`，开发者无需任何外部 session/网络依赖即可获取。W2 Day 1 任务 `E1-S5: paste-suroi-skeletons` 的执行步骤为：(1) 创建目标目录 (2) 用 `cp` 拷贝对应骨架文件到目标路径 (3) 调整 import 路径，**严禁手抄、严禁记忆复述**。W1 Day 5 任务 `E1-S1.5: playwright-bootstrap` 拷贝 F6 系列两文件到仓库根。
+
+| # | 仓库内骨架文件 | 目标粘贴路径 | LOC | SHA-256（前 16 位）| 性质 |
+|---|---|---|---|---|---|
+| **F1** | `.sisyphus/plans/skeletons/F1-byteStream.ts` | `common/src/utils/byteStream.ts` | ~410 | `eb36a8cfaa3d6e20` | Suroi 派生 |
+| **F2** | `.sisyphus/plans/skeletons/F2-packetStream.ts` | `common/src/packets/packetStream.ts` | ~120 | `8eaa89b319427215` | Suroi 派生 |
+| **F3** | `.sisyphus/plans/skeletons/F3-grid.ts` | `server/src/utils/grid.ts` | ~185 | `7184db104efe1985` | Suroi 派生 |
+| **F4** | `.sisyphus/plans/skeletons/F4-baseBullet.ts` | `common/src/utils/baseBullet.ts` | ~165 | `e87bc9d4f126bcf3` | Suroi 派生 |
+| **F5-stub-gameObject** | `.sisyphus/plans/skeletons/F5-stub-gameObject.ts` | `server/src/objects/gameObject.ts` | ~35 | `f09647801cd34216` | tank-io stub |
+| **F5-stub-player** | `.sisyphus/plans/skeletons/F5-stub-player.ts` | `server/src/objects/player.ts` | ~30 | `8344c30585034b3f` | tank-io stub |
+| **F5-stub-bullet** | `.sisyphus/plans/skeletons/F5-stub-bullet.ts` | `server/src/objects/bullet.ts` | ~30 | `4e45d126a2db4a18` | tank-io stub |
+| **F5** | `.sisyphus/plans/skeletons/F5-game.ts` | `server/src/game.ts` | ~250 | `3ef6d0b18c165bcc` | Suroi 派生（依赖三 stub）|
+| **F6-playwright.config** | `.sisyphus/plans/skeletons/F6-playwright.config.ts` | `playwright.config.ts` | ~50 | `2fb2f98480cdbf10` | tank-io 配置 |
+| **F6-smoke.spec** | `.sisyphus/plans/skeletons/F6-smoke.spec.ts` | `tests/e2e/smoke.spec.ts` | ~75 | `fb2f0bcaaeab07a8` | tank-io E2E 骨架 |
+
+> **完整 SHA-256 校验**：`shasum -a 256 .sisyphus/plans/skeletons/*.ts` 的输出应能与本表前 16 位匹配；任何不匹配 = 文件被外部修改，立即 `git diff` 排查。
+
+**E1-S1.5 任务执行命令（W1 Day 5，Playwright 工具链 bootstrap）**：
+```bash
+# 前置：E1-S1.1 monorepo + E1-S1.2 三包骨架已完成
+mkdir -p tests/e2e
+
+# F6.1：playwright.config.ts（仓库根）
+cp .sisyphus/plans/skeletons/F6-playwright.config.ts playwright.config.ts
+
+# F6.2：最小冒烟脚本骨架
+cp .sisyphus/plans/skeletons/F6-smoke.spec.ts tests/e2e/smoke.spec.ts
+
+# 安装依赖 + 浏览器 binary
+pnpm add -D -w @playwright/test
+pnpm exec playwright install chromium
+
+# 在仓库根 package.json 增加 script：
+#   "test:e2e": "playwright test"
+#   "test:e2e:ui": "playwright test --ui"
+```
+
+**E1-S5 任务执行命令（W2 Day 1–3 起逐文件执行，严格按依赖顺序）**：
+```bash
+# 前置：E1-S1.1 monorepo + E1-S1.2 三包骨架已完成
+mkdir -p common/src/utils common/src/packets server/src/utils server/src/objects
+
+# === Day 1：通信底座（F1 + F2） ===
+
+# F1：byteStream（Day 1 上午）
+cp .sisyphus/plans/skeletons/F1-byteStream.ts common/src/utils/byteStream.ts
+
+# F2：packetStream（Day 1 下午，依赖 F1）
+cp .sisyphus/plans/skeletons/F2-packetStream.ts common/src/packets/packetStream.ts
+
+# === Day 2：空间与弹丸（F3 + F4） ===
+
+# F3：grid（Day 2 上午）
+cp .sisyphus/plans/skeletons/F3-grid.ts server/src/utils/grid.ts
+
+# F4：baseBullet（Day 2 下午）
+cp .sisyphus/plans/skeletons/F4-baseBullet.ts common/src/utils/baseBullet.ts
+
+# === Day 3：Game 主循环（先 stub 后 F5，顺序不可调换） ===
+
+# F5-stub-gameObject：GameObject 接口 stub（Day 3 上午第 1 步）
+# 必须先于 F5-game.ts 落地，否则 F5 import 报错
+cp .sisyphus/plans/skeletons/F5-stub-gameObject.ts server/src/objects/gameObject.ts
+
+# F5-stub-player：Player 接口 stub（Day 3 上午第 2 步）
+cp .sisyphus/plans/skeletons/F5-stub-player.ts server/src/objects/player.ts
+
+# F5-stub-bullet：Bullet 接口 stub（Day 3 上午第 3 步，依赖 F4 BaseBullet）
+cp .sisyphus/plans/skeletons/F5-stub-bullet.ts server/src/objects/bullet.ts
+
+# F5：game 主循环（Day 3 下午，依赖 F3+F4 + 三个 stub）
+cp .sisyphus/plans/skeletons/F5-game.ts server/src/game.ts
+
+# 校验：tsc --noEmit 应通过（stub 提供最小接口，真实实现由 E5/E7 各 Story 替换）
+pnpm -F @tank-io/server typecheck
+```
+
+> **三个 stub 的替换路线图**：
+> - `gameObject.ts` stub → 真实实现见 **E5-S5.4 ECS-lite 实体基类**
+> - `player.ts` stub → 真实实现见 **E2-S2.4 + E7-S7.1～S7.8** 多 Story 累计完成
+> - `bullet.ts` stub → 真实实现见 **E7-S7.3 弹丸生成 + S7.4 swept 碰撞**
+> - 替换时**不可改 stub 的接口契约**（id/type/position/dead/damageable 等字段以及 update/secondUpdate/postPacket 三遍方法名）；如需扩展，追加 ADR-011-amend-N 条目。
+
+**粘贴后的强制修正清单**（每个文件粘贴完都要做）：
+1. 调整 import 路径（如 `@common/utils/hitbox` 改为项目实际 alias）
+2. 确认 `tsc --noEmit` 通过（允许 import 报错——尚未实现的依赖文件，但语法/类型必须通过）
+3. 在文件开头添加 `// Source: .sisyphus/plans/skeletons/F<N>-*.ts` 引用回链
+4. 不允许在粘贴阶段做任何"顺手优化"——任何修改必须开新任务（追加 ADR-011-amend-N 条目）
+
+**ADR-011 钉版约束**：以上 5 个骨架代码是"立项时的 Suroi 派生快照"。若 Suroi 后续主干变化、或我们因实现需要修订骨架，必须：
+- 在本节追加修订记录（例：`F4 v2 - 2026-05-15 引入 hitbox 缓存`）
+- 在 §13.B ADR-011 下追加 amend 条目
+- 不得静默覆盖原文件（保留 git 历史可追溯）
+
+### D. 地图蓝图与 UI 草图（C 任务交付物）
+
+> 锁定决策见 §2.5 表 DC6.1–DC6.6；本节是其视觉/空间表达。
+
+#### D.1 房间地图布局（80×80 格 ASCII 蓝图）
+
+地图采用**对称的中央争夺区 + 8 个出生点 + 8 个掩体簇**布局，1 格 = 32px，整图 80×80 格 = 2560×2560 px。
+
+```
+        N
+   ┌───────────────────────────────────────┐
+   │  S1  ····  ████  ····  G  ····  S2    │   ← 顶边（北）
+   │  ··  ◊◊◊·  ····  ····  ··  ████  ··   │
+   │  ··  ····  ····  ████  ··  ····  ··   │
+   │  ··  ◊◊◊·  ████  ····  ··  ◊◊◊◊  ··   │
+   │  S8  ····  ····  ····  ··  ····  S3   │   ← 西/东中点
+W  │  ··  ····  ##############  ····  ··   │  E
+   │  ··  ████  ##  ◊  K  ◊  ##  ████  ··  │   ← 中央 12×12 争夺区
+   │  ··  ····  ##  ◊  ●  ◊  ##  ····  ··  │     K=空投落点·●=雕像
+   │  ··  ◊◊◊◊  ##  ◊◊◊◊◊◊◊  ##  ◊◊◊·  ··  │     ##=石墙·◊=草丛
+   │  ··  ····  ##############  ····  ··   │
+   │  S7  ····  ····  ··  ····  ····  S4   │
+   │  ··  ◊◊◊·  ····  ··  ████  ◊◊◊◊  ··   │
+   │  ··  ····  ████  ··  ····  ····  ··   │
+   │  ··  ████  ····  ··  ····  ████  ··   │
+   │  S6  ····  ····  G  ····  ····  S5    │   ← 底边（南）
+   └───────────────────────────────────────┘
+        S
+图例：
+  S1–S8 = 8 个固定出生点（DC6.3）            ████ = 树木簇（不可通行+阻挡子弹）
+  ◊◊◊◊  = 草丛（可通行+隐身 DC6.1）          ##   = 石墙（不可通行+阻挡子弹）
+  G     = 边缘宝箱点（弹药刷新候选）          ●    = 中央雕像（高价值视觉锚）
+  K     = 空投默认落点（偏中央 DC4.2）        ··   = 草地（可通行）
+  外框 ─│┌┐└┘ = 围墙（不可破坏，地图边界）
+```
+
+**关键空间属性**：
+- **出生点距中央距离**：S1–S8 距 K 点欧氏距离均 ≥ 25 格，避免开局秒遇敌（DC6.3）。
+- **掩体簇分布**：8 个掩体簇（4 树木 + 4 草丛 + 4 混合）均匀环绕中央，提供绕后/侧翼路径。
+- **中央争夺区**：12×12 格的石墙环（4 个开口朝四方），内含中央雕像和空投落点；进入争夺区暴露在 ≥4 个方向的火力下（高风险高回报，对应 §2.1 美学目标 #2"空投紧张"）。
+- **草丛带**：8 处草丛簇分布在出生点与争夺区之间的过渡带，鼓励"潜行 → 偷袭"玩法（DC6.1）。
+- **不含水域**（DC6.2）：MVP 简化，所有可通行区域 = 草地；草丛可通行但隐身。
+
+**坐标系**（与 Suroi 一致）：原点 (0,0) 在左上角，x 向右，y 向下；θ=0 指向上方（-y），θ=π/2 指向右方（+x）。
+
+#### D.2 升级菜单 UI 草图（DC6.4 / DC6.5）
+
+升级时弹出 3 选 1 浮层；自机输入冻结但世界继续运行；5 秒未选自动随机选 1 张。
+
+```
+普通等级（L1–L4）的 3 选 1 弹窗：
+┌──────────────────────────────────────────────────┐
+│                                                  │
+│           ⚙ LEVEL UP ⚙   (Lv 1 → Lv 2)           │
+│                                                  │
+│  ┌────────────┐  ┌────────────┐  ┌────────────┐  │
+│  │            │  │            │  │            │  │
+│  │   🔧       │  │   ⚡       │  │   🎯       │  │
+│  │            │  │            │  │            │  │
+│  │  快速装填  │  │  锐眼瞄准  │  │  穿甲弹头  │  │
+│  │            │  │            │  │            │  │
+│  │ 装填时间   │  │  炮塔旋转  │  │  子弹伤害  │  │
+│  │   -20%     │  │  速度 +30% │  │   +25%     │  │
+│  │            │  │            │  │            │  │
+│  │  [按 1]    │  │   [按 2]   │  │   [按 3]   │  │
+│  └────────────┘  └────────────┘  └────────────┘  │
+│                                                  │
+│              ⏱ 自动选择倒计时: 4s                │
+│                                                  │
+└──────────────────────────────────────────────────┘
+       ↑                ↑                ↑
+      普通卡          普通卡           普通卡
+   （灰白边框）    （灰白边框）     （灰白边框）
+
+终极等级（L5）的金色卡片：
+┌──────────────────────────────────────────────────┐
+│                                                  │
+│       ★ ULTIMATE UNLOCK ★   (Lv 4 → Lv 5)        │
+│                                                  │
+│  ┌╔══════════╗┐  ┌╔══════════╗┐  ┌╔══════════╗┐  │
+│  ║            ║  ║            ║  ║            ║  │
+│  ║   ✦✦✦      ║  ║   ✦✦✦      ║  ║   ✦✦✦      ║  │
+│  ║            ║  ║            ║  ║            ║  │
+│  ║  雷霆双管  ║  ║  钢铁壁垒  ║  ║  幻影突击  ║  │
+│  ║            ║  ║            ║  ║            ║  │
+│  ║  弹夹翻倍  ║  ║  常驻 30%  ║  ║  开火不再  ║  │
+│  ║  装填减半  ║  ║  伤害减免  ║  ║  定身车体  ║  │
+│  ║            ║  ║            ║  ║            ║  │
+│  ║  [按 1]    ║  ║  [按 2]    ║  ║  [按 3]    ║  │
+│  ╚════════════╝  ╚════════════╝  ╚════════════╝  │
+│   ↑ 金色边框 + 粒子光效（粒子从边框向外飘出）    │
+│                                                  │
+│              ⏱ 自动选择倒计时: 4s                │
+│                                                  │
+└──────────────────────────────────────────────────┘
+```
+
+**视觉规范**：
+- **普通卡**：边框 #808080（中灰），背景 rgba(20,20,30,0.85)，icon 单色描边图形（避免位图美术资源 §5）
+- **终极卡**：边框 #FFD700（金）+ 4 像素发光，背景 rgba(40,30,10,0.9)，**粒子光效**（PixiJS Graphics 画 8–12 个金色光点从边框向外径向漂出，1.5s 循环，与 §5 纯代码绘制约束一致）
+- **倒计时**：底部第二行白色文字，剩余 ≤ 1s 时变红色脉冲
+- **冻结提示**（其他玩家视角）：升级中玩家头顶替换 HP 条为文字 "升级中..." 1.5 倍 alpha 闪烁（每 0.5s 闪一次），持续到选择完成或 5s 自动选
+
+#### D.3 HUD 头顶显示规范（DC6.6）
+
+```
+自机视角自身头顶（上方对应炮塔朝向）：
+        ▲ (炮塔朝向)
+       ┌──────┐
+       │ Lv 3 │       ← 等级数字（白色 12pt）
+       └──────┘
+       ███░░░          ← HP 条（80×6 px，绿→黄→红渐变）
+       ◐               ← 装填进度环（圆环填充，自机独占 DC6.6）
+
+自机视角他人头顶：
+       ┌──────┐
+       │ Lv 4 │       ← 等级数字
+       └──────┘
+       █████░          ← HP 条
+       （无装填环 — 不暴露读条信息）
+
+被击杀玩家头顶（持续 2s）：
+       ┌──────┐
+       │░Lv 3░│       ← 红色高亮边框（脉冲）
+       └──────┘
+       （HP 条已隐藏 — 玩家已死）
+```
+
+**渲染层级**（Pixi container 自下而上）：
+1. 地面层：草地、草丛、空投落点指示
+2. 物体层：石墙、树木、围墙
+3. 实体层：坦克车体、坦克炮塔
+4. 弹道层：子弹、爆炸特效
+5. HUD 层：HP 条、等级、装填环、名牌、击杀红框、升级"升级中..."文字
+6. 顶层 UI：升级菜单浮层、击杀提示、小地图、计分板
+
+#### D.4 待 v1.1 扩展项（明确不在 MVP）
+
+- 水域 / 河流 / 桥 → DC6.2 标记
+- 可破坏掩体（树/石被子弹打几次后摧毁）
+- 动态光照 / 昼夜循环
+- 装备槽 / 多种坦克车型选择
+- 队伍模式（Duo / Squad）
+
+### E. 术语表
 | 术语 | 定义 |
 |---|---|
 | **Tick** | 服务端模拟的最小时间单位，1/30 秒 |
@@ -1055,5 +1392,16 @@ chore(ci): bump pnpm to 9.x
 
 ---
 
-**文档版本**：v1.0 · 立项初稿
-**下一步**：Momus 评审 → 根据反馈定稿 → W1 开工
+**文档版本**：v1.5 · MVP 立项稿（骨架 + stub + Playwright bootstrap 全落盘 / Momus v1.4 双阻塞已修）
+**下一步**：Momus v1.5 复审 → 通过后 W1 开工（E1 脚手架按 §13.C.6 命令清单 cp 骨架；Day 5 执行 E1-S1.5 Playwright bootstrap）
+
+---
+
+## v1.5 Changelog（针对 Momus v1.4 REJECT）
+
+| Momus REJECT 项 | v1.5 修复动作 | 落地证据 |
+|---|---|---|
+| **#1** F5-game.ts import `./objects/{player,bullet,gameObject}` 但 E1-S5 无 stub 落地步骤 | (a) 新增 3 个 stub 骨架文件落盘；(b) §13.C.6 cp 命令清单插入"Day 3 上午先 cp 三 stub，再 cp F5"严格时序；(c) §13.C.6 SHA-256 表追加 3 行；(d) 标注三 stub 的"真实实现替换路线图"（指向 E5-S5.4 / E2-S2.4+E7-S7.x / E7-S7.3+S7.4） | `.sisyphus/plans/skeletons/F5-stub-{gameObject,player,bullet}.ts` (SHA-256: `f09647801cd34216` / `8344c30585034b3f` / `4e45d126a2db4a18`) |
+| **#2** E3/E6/E8 QA 场景（S3.1/S6.3/S8.8）依赖 Playwright，但 E1 工具链未含其配置 | (a) 新增 `F6-playwright.config.ts`（含 `webServer` 双端启动）+ `F6-smoke.spec.ts`（含 2 个可立即跑的冒烟用例 + 1 个 skip 的双 tab 模板）；(b) §9 E1 增加 **E1-S1.5 playwright-bootstrap** Story；(c) §9 E1 增加 **E1-S1.6 一键启动脚本** Story（`webServer` 依赖）；(d) §9.5 QA 表追加 S1.5 / S1.6 验证步骤；(e) §13.C.6 增加 W1 Day 5 cp 命令 + `pnpm add -D -w @playwright/test` + `pnpm exec playwright install chromium` | `.sisyphus/plans/skeletons/F6-playwright.config.ts` (SHA-256: `2fb2f98480cdbf10`) · `.sisyphus/plans/skeletons/F6-smoke.spec.ts` (SHA-256: `fb2f0bcaaeab07a8`) |
+
+**v1.5 不动项**（保持 v1.4 已通过决策）：§2.5 16 条 DC、§13.B 11 条 ADR、Suroi commit `afe53e6e7044953112dcfeb8d7b78c0b7f074829` 钉版、5 个 Suroi 派生骨架（F1–F5）原文不动。
