@@ -18,7 +18,10 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "dev": "run-p dev:server dev:client",
+    "dev:server": "pnpm --filter @tank-io/server dev",
+    "dev:client": "pnpm --filter @tank-io/client dev"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -26,6 +29,7 @@
     "eslint": "^10.3.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-import": "^2.32.0",
+    "npm-run-all2": "^8.0.4",
     "prettier": "^3.8.3",
     "typescript": "5.6.3",
     "typescript-eslint": "^8.59.2"
