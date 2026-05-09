@@ -318,7 +318,7 @@
 ### 3.3 关键依赖版本锁定（pnpm-lock 必须提交）
 ```
 node@22.x (LTS)            # 运行时；package.json engines.node = ">=22"
-pnpm@10.x                  # 包管理器；packageManager 字段固定 minor
+pnpm@11.x                  # 包管理器；packageManager 字段固定 minor（v1.6 同步本地 npm i -g 实测版本）
 pixi.js@8.x
 uWebSockets.js@20.51
 typescript@5.6
@@ -1418,7 +1418,7 @@ W  │  ··  ····  ##############  ····  ··   │  E
 | 变更项 | v1.6 修订动作 | 落地位置 |
 |---|---|---|
 | **运行时升级**：Node v20 LTS → **v22 LTS** | 2026 年 v22 已是 active LTS（v20 进入 maintenance）；CI 与本地 engines 同步升级 | §3.1 表 "服务端运行时" 行 + §3.3 版本锁定块（追加 `node@22.x`） |
-| **包管理器显式锁定**：`pnpm@10.x` | 立项时 §3.1 仅说 "pnpm workspaces"，未锁主版本；W1 实现需 `packageManager` 字段固定 minor（CI 由 corepack/setup-node 一致激活） | §3.3 版本锁定块（追加 `pnpm@10.x`） |
+| **包管理器显式锁定**：`pnpm@11.x` | 立项时 §3.1 仅说 "pnpm workspaces"，未锁主版本；W1 实现需 `packageManager` 字段固定 minor（CI 由 corepack/setup-node 一致激活）；2026-05 实测 `npm i -g pnpm@latest` = 11.0.9 | §3.3 版本锁定块（追加 `pnpm@11.x`） |
 | **Playwright 显式锁定**：`@playwright/test@1.x` | F6 已落 Playwright 配置，但 §3.3 未列；与 §13.C.6 安装命令对齐 | §3.3 版本锁定块（追加 `@playwright/test@1.x`） |
 | **下一步指引** | "v1.6 下一步" 改为 W1 Day 1 实操；移除 Momus v1.5 复审待办（v1.5 已 OKAY） | §13 末尾 |
 
