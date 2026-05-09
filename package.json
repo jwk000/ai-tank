@@ -16,5 +16,15 @@
   },
   "devDependencies": {
     "typescript": "5.6.3"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "@esbuild/darwin-arm64",
+      "@esbuild/darwin-x64",
+      "@esbuild/linux-x64",
+      "@esbuild/linux-arm64",
+      "@esbuild/win32-x64"
+    ]
   }
 }
