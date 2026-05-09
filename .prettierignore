@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+coverage
+*.tsbuildinfo
+pnpm-lock.yaml
+.sisyphus
+docs
+playwright-report
+test-results
+AGENTS.md
