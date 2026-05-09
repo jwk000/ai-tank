@@ -296,7 +296,7 @@
 | **客户端渲染** | PixiJS | v8.x |
 | **客户端构建** | Vite | v5.x |
 | **客户端语言** | TypeScript | v5.x |
-| **服务端运行时** | Node.js | v20 LTS |
+| **服务端运行时** | Node.js | v22 LTS |
 | **服务端 WS** | uWebSockets.js | v20.x |
 | **共享代码** | TypeScript（monorepo via pnpm workspaces） | — |
 | **协议序列化** | 自研二进制（DataView + 预定义 schema） | — |
@@ -317,13 +317,18 @@
 
 ### 3.3 关键依赖版本锁定（pnpm-lock 必须提交）
 ```
+node@22.x (LTS)            # 运行时；package.json engines.node = ">=22"
+pnpm@10.x                  # 包管理器；packageManager 字段固定 minor
 pixi.js@8.x
 uWebSockets.js@20.51
 typescript@5.6
 better-sqlite3@11.x
 vite@5.x
 vitest@2.x
+@playwright/test@1.x
 ```
+
+> **Node 版本说明（v1.6 修订）**：原 v1.5 锁 Node v20 LTS；2026 年起 Node v22 已成为现行 active LTS（v20 进入 maintenance），统一升级为 v22 LTS。CI（GitHub Actions setup-node）与本地 engines 字段同步。**本地开发机若已是 v22+ 可直接使用；CI 严格按 v22 LTS 执行。**
 
 ---
 
@@ -1392,8 +1397,8 @@ W  │  ··  ····  ##############  ····  ··   │  E
 
 ---
 
-**文档版本**：v1.5 · MVP 立项稿（骨架 + stub + Playwright bootstrap 全落盘 / Momus v1.4 双阻塞已修）
-**下一步**：Momus v1.5 复审 → 通过后 W1 开工（E1 脚手架按 §13.C.6 命令清单 cp 骨架；Day 5 执行 E1-S1.5 Playwright bootstrap）
+**文档版本**：v1.6 · MVP 立项稿（v1.5 + Node v22 LTS 升级 / W1 开工前的版本对齐）
+**下一步**：W1 Day 1 开工 — E1-S1.1 monorepo 初始化（pnpm workspaces，Node v22 LTS）
 
 ---
 
@@ -1405,3 +1410,18 @@ W  │  ··  ····  ##############  ····  ··   │  E
 | **#2** E3/E6/E8 QA 场景（S3.1/S6.3/S8.8）依赖 Playwright，但 E1 工具链未含其配置 | (a) 新增 `F6-playwright.config.ts`（含 `webServer` 双端启动）+ `F6-smoke.spec.ts`（含 2 个可立即跑的冒烟用例 + 1 个 skip 的双 tab 模板）；(b) §9 E1 增加 **E1-S1.5 playwright-bootstrap** Story；(c) §9 E1 增加 **E1-S1.6 一键启动脚本** Story（`webServer` 依赖）；(d) §9.5 QA 表追加 S1.5 / S1.6 验证步骤；(e) §13.C.6 增加 W1 Day 5 cp 命令 + `pnpm add -D -w @playwright/test` + `pnpm exec playwright install chromium` | `.sisyphus/plans/skeletons/F6-playwright.config.ts` (SHA-256: `2fb2f98480cdbf10`) · `.sisyphus/plans/skeletons/F6-smoke.spec.ts` (SHA-256: `fb2f0bcaaeab07a8`) |
 
 **v1.5 不动项**（保持 v1.4 已通过决策）：§2.5 16 条 DC、§13.B 11 条 ADR、Suroi commit `afe53e6e7044953112dcfeb8d7b78c0b7f074829` 钉版、5 个 Suroi 派生骨架（F1–F5）原文不动。
+
+---
+
+## v1.6 Changelog（W1 开工前的版本对齐）
+
+| 变更项 | v1.6 修订动作 | 落地位置 |
+|---|---|---|
+| **运行时升级**：Node v20 LTS → **v22 LTS** | 2026 年 v22 已是 active LTS（v20 进入 maintenance）；CI 与本地 engines 同步升级 | §3.1 表 "服务端运行时" 行 + §3.3 版本锁定块（追加 `node@22.x`） |
+| **包管理器显式锁定**：`pnpm@10.x` | 立项时 §3.1 仅说 "pnpm workspaces"，未锁主版本；W1 实现需 `packageManager` 字段固定 minor（CI 由 corepack/setup-node 一致激活） | §3.3 版本锁定块（追加 `pnpm@10.x`） |
+| **Playwright 显式锁定**：`@playwright/test@1.x` | F6 已落 Playwright 配置，但 §3.3 未列；与 §13.C.6 安装命令对齐 | §3.3 版本锁定块（追加 `@playwright/test@1.x`） |
+| **下一步指引** | "v1.6 下一步" 改为 W1 Day 1 实操；移除 Momus v1.5 复审待办（v1.5 已 OKAY） | §13 末尾 |
+
+**v1.6 不动项**（保持 v1.5 决策）：§2.5 DC、§13.B 11 ADR（含 ADR-002 30Hz/12Hz、ADR-007 二进制协议、ADR-011 Suroi 派生）、§13.C.6 cp 时序、F1–F6 全部 10 个骨架文件原文不动（仅版本字符串升级，骨架代码本身无 Node API 变更需求）。
+
+**ADR 变更标注**：本次 v1.6 不涉及 ADR-002 ~ ADR-011 任何决策反转；仅是 §3.3 依赖锁定的版本对齐，按 §11.4 文档规范，单点修订无需新增 ADR 条目，但需在本 Changelog 留痕。
