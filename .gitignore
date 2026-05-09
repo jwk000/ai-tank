@@ -1,0 +1,40 @@
+# 依赖
+node_modules/
+.pnpm-store/
+
+# 构建产物
+dist/
+build/
+*.tsbuildinfo
+
+# 测试 / 报告
+coverage/
+playwright-report/
+test-results/
+.nyc_output/
+
+# Playwright 浏览器缓存（独立路径，避免污染 git）
+.cache/
+
+# 数据
+server/data/
+*.db
+*.db-journal
+
+# 日志
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# 环境变量
+.env
+.env.local
+.env.*.local
+
+# 编辑器 / 系统
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.swp
+*.swo
