@@ -14,9 +14,11 @@
   },
   "dependencies": {
     "@tank-io/common": "workspace:*",
+    "bcrypt": "^5.1.1",
     "better-sqlite3": "^11.10.0"
   },
   "devDependencies": {
+    "@types/bcrypt": "5.0.2",
     "@types/better-sqlite3": "7.6.0",
     "@types/node": "22.9.0",
     "tsx": "4.19.2",

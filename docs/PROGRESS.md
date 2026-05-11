@@ -58,11 +58,11 @@
 
 ### M1 · 账号系统（E2）
 
-| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
-|---|---|---|---|---|
-| E2-S2.1 SQLite 初始化 | Backend | 进行中 | `tankio.db` 含 users/stats 表 | §9.5 E2 / §4.5 |
-| E2-S2.2 注册接口 | Backend | 待办 | 重复注册 409 | §9.5 E2 |
-| E2-S2.3 登录接口 | Backend | 待办 | JWT 返回；错误密码 401 | §9.5 E2 |
+| 任务名 | 负责 Agent | 状态 | 验收实证 / 标准 | 关联文档 | 关联 commit |
+|---|---|---|---|---|---|
+| E2-S2.1 SQLite 初始化 | Backend | 已完成 | `server/data/tankio.db` 生成；`.tables` 显示 `stats users`；users/stats schema 与 §4.5 一字不差；§4.5 补充 WAL+FK pragma 实现要求 | §9.5 E2 / §4.5 | `88bb3bd` |
+| E2-S2.2 注册接口 | Backend | 已完成 | 6 场景实测：alice 首注册 200、重复 409、`u` 短/`p` 短各 400、空 body 400、未知路由 404；DB 校验 `users(id=1,alice,hashlen=60)` + `stats(1,0,0,0,0)` 事务双写成功；§4.6 校验链：username `[A-Za-z0-9_]{3,20}` / password [6,128] / body ≤4KB / bcrypt rounds=10 | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `f1899ef` |
+| E2-S2.3 登录接口 | Backend | 进行中（下一步） | JWT 返回；错误密码 401 | §9.5 E2 |
 | E2-S2.4 JWT 鉴权 | Backend | 待办 | 伪造 token WS close 4001 | §9.5 E2 / §4.6 |
 
 ### M1 · 骨架拷贝 + WS 通信与协议（E1-S5 + E4）
@@ -129,15 +129,43 @@
 
 ---
 
-## 本次对话产出概要（2026-05-11 12:50）
+## 本次对话产出概要（2026-05-11 12:50 起）
 
 ### 决策
 - 用户确认 M1 "Hello Tank" 为最小可玩包目标（4 人同房间见到彼此静态坦克）
 - 用户确认 **E5 不裁剪**，按文档完整 7 Story 实施（grid + 地图 + 碰撞 + swept 子弹一次到位）
 - 任务顺序：E2 → E1-S5 skeletons → E4 → E5 → E3 → M1 收束
 
+### 已完成（本对话）
+1. `1b654a5` — board-keeper: 登记 M1 'Hello Tank' 里程碑目标 + 任务拆解
+2. `88bb3bd` — **E2-S2.1 SQLite 初始化**
+   - 依赖：`better-sqlite3@^11.10.0` + `@types/better-sqlite3@7.6.0`（落在 §3.3 锁定的 11.x）
+   - 代码：`server/src/db/index.ts`（getDb 单例 + WAL + FK + IF NOT EXISTS 幂等建表）
+   - 文档：§4.5 增补 Pragma 默认值实现要求
+   - 验收：`server/data/tankio.db` 生成；sqlite3 CLI 验证 `users` `stats` 两表 schema 与 §4.5 一字不差
+   - 全链路：pnpm-r typecheck/build/test/lint/format:check 全绿；LSP 无诊断
+3. `f1899ef` — **E2-S2.2 注册接口**
+   - 依赖：`bcrypt@^5.1.1` + `@types/bcrypt@5.0.2`
+   - pnpm 11 配置修正：移除 `package.json#pnpm`，迁移到 `pnpm-workspace.yaml` 使用 `allowBuilds` map（pnpm 11 新字段，替代旧 `onlyBuiltDependencies`）
+   - 代码：
+     - `server/src/auth/userRepo.ts`：`findUserByUsername` + `createUser`（事务内 users + stats 双写，保证 §4.5 FK 引用一致）
+     - `server/src/auth/routes.ts`：`handleRegister`（输入校验 + bcrypt hash + 200/400/409/500 contract）
+     - `server/src/main.ts`：HTTP server 路由分发接入 POST /register
+   - 协议 contract（与 §9.5 E2 验收命令对齐）：`{u: string, p: string}` 短字段
+   - 响应 contract：成功 `{ok:true, id, username}`；失败 `{ok:false, error:"<CODE>", message?}`
+   - 校验链（§4.6 反作弊基线）：`USERNAME_REGEX=/^[A-Za-z0-9_]{3,20}$/`、`PASSWORD_MIN=6` / `PASSWORD_MAX=128`、`BODY_BYTES_LIMIT=4KB`、`BCRYPT_ROUNDS=10`
+   - 验收 6 场景实测（黑盒 curl）：
+     - R1 alice 首注册 → 200 `{ok,id:1,username:alice}`
+     - R2 alice 重复 → 409 `{error:USERNAME_TAKEN}`
+     - R3 username="ab" → 400 `{error:INVALID_USERNAME}`
+     - R4 password="12" → 400 `{error:INVALID_PASSWORD}`
+     - R5 空 body → 400 `{error:INVALID_BODY}`
+     - R6 未知路由 → 404
+   - DB 校验：`users(id=1, alice, hashlen=60)` + `stats(1, 0, 0, 0, 0)` 事务双写成功
+   - 全链路：pnpm typecheck/lint/build 全绿
+
 ### 即将开始
-- 任务 1：E2-S2.1 SQLite 初始化（进行中）
+- E2-S2.3 登录接口（POST /login + JWT 签发，进行中）
 
 ---
 
