@@ -1,7 +1,7 @@
 import { createServer } from "node:http";
 import { TICK_HZ, PROTOCOL_VERSION } from "@tank-io/common";
 import { getDb, getActiveDbPath } from "./db/index.js";
-import { handleRegister } from "./auth/routes.js";
+import { handleLogin, handleRegister } from "./auth/routes.js";
 
 const HTTP_PORT = Number(process.env.PORT ?? 8080);
 
@@ -20,6 +20,11 @@ const server = createServer((req, res) => {
 
     if (method === "POST" && url === "/register") {
         void handleRegister(req, res);
+        return;
+    }
+
+    if (method === "POST" && url === "/login") {
+        void handleLogin(req, res);
         return;
     }
 
