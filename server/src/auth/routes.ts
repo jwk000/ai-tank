@@ -52,14 +52,14 @@ function isCredentialsBody(value: unknown): value is CredentialsBody {
 
 function validateCredentialsShape(
     body: CredentialsBody,
-    res: ServerResponse,
+    res: ServerResponse
 ): { username: string; password: string } | null {
     const { u: username, p: password } = body;
     if (!USERNAME_REGEX.test(username)) {
         sendJson(res, 400, {
             ok: false,
             error: "INVALID_USERNAME",
-            message: "username must be 3-20 chars of [A-Za-z0-9_]",
+            message: "username must be 3-20 chars of [A-Za-z0-9_]"
         });
         return null;
     }
@@ -67,7 +67,7 @@ function validateCredentialsShape(
         sendJson(res, 400, {
             ok: false,
             error: "INVALID_PASSWORD",
-            message: `password length must be in [${String(PASSWORD_MIN)}, ${String(PASSWORD_MAX)}]`,
+            message: `password length must be in [${String(PASSWORD_MIN)}, ${String(PASSWORD_MAX)}]`
         });
         return null;
     }
@@ -76,7 +76,7 @@ function validateCredentialsShape(
 
 async function parseCredentials(
     req: IncomingMessage,
-    res: ServerResponse,
+    res: ServerResponse
 ): Promise<{ username: string; password: string } | null> {
     let body: unknown;
     try {

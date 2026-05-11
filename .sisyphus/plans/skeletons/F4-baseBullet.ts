@@ -7,7 +7,14 @@
 //
 // W2 Day 2 任务 E1-S5: paste-suroi-skeletons —— 直接复制本文件到目标路径
 
-import { type BulletDefinition } from "../definitions/bullets";
+// ADR-011-amend-2 (§13.C.7 M1): 本地最小契约定义，替代 Suroi 上游 ../definitions/bullets 模块
+// 真实字段扩展见 §13.C.4 / E7-S7.3 弹丸定义 Story
+export interface BulletDefinition {
+    readonly range: number;
+    readonly speed: number;
+    readonly damage: number;
+}
+
 import { Collision, Geometry, type IntersectionResponse, Numeric } from "./math";
 import { Vec, type Vector } from "./vector";
 import { type Hitbox } from "./hitbox";
@@ -28,7 +35,8 @@ export interface BulletOptions {
  * 碰撞信息
  */
 interface BulletCollision {
-    readonly intersection: IntersectionResponse;
+    // ADR-011-amend-2 (§13.C.7 M2): 收窄为 NonNullable，因 L146 if (intersection) 已过滤 null 分支
+    readonly intersection: NonNullable<IntersectionResponse>;
     readonly object: GameObject;
     readonly dealDamage: boolean;
 }

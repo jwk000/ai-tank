@@ -13,7 +13,18 @@ export default tseslint.config(
             "**/playwright-report/**",
             "**/test-results/**",
             ".sisyphus/**",
-            "docs/**"
+            "docs/**",
+            // ADR-011-amend-3 (§13.C.8) vendor lint 例外：Suroi 派生 verbatim，禁修改
+            "common/src/utils/baseBullet.ts",
+            "common/src/utils/byteStream.ts",
+            "common/src/utils/hitbox.ts",
+            "common/src/utils/math.ts",
+            "common/src/utils/misc.ts",
+            "common/src/utils/random.ts",
+            "common/src/utils/vector.ts",
+            "common/src/packets/packetStream.ts",
+            "server/src/utils/grid.ts",
+            "server/src/game.ts"
         ]
     },
     js.configs.recommended,

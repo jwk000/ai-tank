@@ -6,11 +6,11 @@ const JWT_ALG = "HS256";
 const rawSecret = process.env.TANKIO_JWT_SECRET ?? "";
 if (rawSecret.length === 0) {
     console.warn(
-        "[tank-io/server] TANKIO_JWT_SECRET not set, using dev fallback (DO NOT USE IN PRODUCTION)",
+        "[tank-io/server] TANKIO_JWT_SECRET not set, using dev fallback (DO NOT USE IN PRODUCTION)"
     );
 }
 const SECRET = new TextEncoder().encode(
-    rawSecret.length > 0 ? rawSecret : "tank-io-dev-secret-change-me",
+    rawSecret.length > 0 ? rawSecret : "tank-io-dev-secret-change-me"
 );
 
 export interface TokenPayload {

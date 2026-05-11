@@ -7,8 +7,19 @@
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
+      "development": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./utils/*": {
+      "development": "./src/utils/*.ts",
+      "types": "./dist/utils/*.d.ts",
+      "import": "./dist/utils/*.js"
+    },
+    "./packets/*": {
+      "development": "./src/packets/*.ts",
+      "types": "./dist/packets/*.d.ts",
+      "import": "./dist/packets/*.js"
     }
   },
   "files": [
