@@ -1,7 +1,7 @@
 # tank-io 项目进度看板
 
 > 由 `board-keeper` 维护。每次对话结束时刷新本文件，并将历史快照归档至 `docs/progress-history/`。
-> 当前快照对应：**2026-05-11 12:50** 对话轮次（M1 "Hello Tank" 最小可玩包目标启动）。
+> 当前快照对应：**2026-05-11 20:25** 对话轮次（E1-S5 paste-suroi-skeletons 闭环 + ADR-011 amend-1/2/3 系列落地）。
 
 ---
 
@@ -67,9 +67,12 @@
 
 ### M1 · 骨架拷贝 + WS 通信与协议（E1-S5 + E4）
 
-| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
-|---|---|---|---|---|
-| E1-S5 paste-suroi-skeletons | Backend | 待办 | 按 §13.C.6 cp 清单逐文件拷贝 + `pnpm -F server typecheck` 通过 | §13.C.6 |
+| 任务名 | 负责 Agent | 状态 | 验收实证 / 标准 | 关联文档 | 关联 commit |
+|---|---|---|---|---|---|
+| E1-S5 paste-suroi-skeletons | Backend | 已完成 | F1-F5 骨架（含 3 stub）+ F7-F11 vendor + 6 packet stub 全部落盘；4 个验收门 0 退出：`pnpm -r typecheck` / `pnpm -r build` / `pnpm lint` / `pnpm format:check`；F4 SHA-256=`f1fdee88fd728141`（amend-2 修订后）；F7-F11 vendor SHA 与 §13.C.6.1 来源映射表一致 | §13.C.6 + ADR-011 amend-1/2/3 | `7e79536` / `a991644` / `8266fde` / `5bbdc61` / `245a4c5` / `5a06532` / `684efc3` / `3e1409e` |
+| ADR-011-amend-1 vendor 扩边界（F7-F11 + §C.6.3 development condition + §C.6.4 全项目关 noUncheckedIndexedAccess） | 主 Agent + doc-reviewer + Oracle | 已完成 | doc-reviewer 16/16 + 16/16 + 18/20→20/20 三轮 PASS；Oracle 诊断 references 冲突；server/common 双向 typecheck 0 退出 | §13.C.6.1 / §13.C.6.3 / §13.C.6.4 | `7e79536` / `a991644` / `8266fde` / `5bbdc61` |
+| ADR-011-amend-2 §C.7 E1-S5 收尾补丁（F4 骨架补完 M1+M2 + 6 packet stub M3 + Game.warn M4） | 主 Agent + doc-reviewer | 已完成 | doc-reviewer 20/20 PASS；M1：F4 删 `../definitions/bullets` import + 本地 BulletDefinition；M2：`BulletCollision.intersection` 收窄为 `NonNullable<IntersectionResponse>`；M3：6 stub 含 serialize/deserialize；M4：Game.warn(msg) | §13.C.7 | `245a4c5` |
+| ADR-011-amend-3 §C.8 vendor lint/format 例外（ESLint + Prettier 静默豁免 + F3 复核更正） | 主 Agent + doc-reviewer | 已完成 | doc-reviewer 20/20 PASS + 复审 17/17 PASS；`eslint.config.js` ignores + `.prettierignore` 各加 10 条 vendor 路径（含 F3）；vendor 文件 0 修改；非 vendor 自研代码仍 100% 强制 lint/format | §13.C.8 | `5a06532` / `684efc3` |
 | E4-S4.1 二进制编解码（common） | Network + Backend | 待办 | Vitest 往返；fuzz 1000 次无断言失败 | §9.5 E4 |
 | E4-S4.2 量化函数 | Network + Backend | 待办 | Vitest 误差 < 0.5 像素 | §9.5 E4 |
 | E4-S4.3 Ping/Pong | Network + Backend | 待办 | HUD 调试栏显示 RTT | §9.5 E4 |
@@ -129,12 +132,84 @@
 
 ---
 
-## 本次对话产出概要（2026-05-11 12:50 起）
+## 本次对话产出概要（2026-05-11 20:25 起 · 续）
 
-### 决策
-- 用户确认 M1 "Hello Tank" 为最小可玩包目标（4 人同房间见到彼此静态坦克）
-- 用户确认 **E5 不裁剪**，按文档完整 7 Story 实施（grid + 地图 + 碰撞 + swept 子弹一次到位）
-- 任务顺序：E2 → E1-S5 skeletons → E4 → E5 → E3 → M1 收束
+### 关键决策（本轮新增 11 个）
+- 决策 1：恢复中断会话 → 选 A 继续 E1-S5
+- 决策 2：选 1 文件 patch + Suroi 钉版抓取完整三文件
+- 决策 3：选 B 受控 vendor amend（扩 vendor 边界）
+- 决策 4：选 扩展 common exports 暴露 ./utils/*
+- 决策 5：选 登记 amend 后 SHA-256，附 amend 前 SHA-256 注脚
+- 决策 6：选 vendor cp ./misc 与 ./random 依赖零件，保留 hitbox 完整性
+- 决策 7：选 加 development condition 指向 src/
+- 决策 8：选 移除 server references，仅保留 development condition
+- 决策 9 → 10：先选 common 包内局部关 → doc-reviewer 18/20 驳回 → 修订为全项目关 noUncheckedIndexedAccess
+- 决策 11：选 「一并修完」F2 包类 stub + F4 骨架修复 + Game.warn
+- 决策 12（自决）：lint/format 冲突 → ADR-011-amend-3 vendor 静默豁免（其他 3 选项均破坏既有约束）
+
+### 已完成（本对话 · 续）
+
+#### W2 Day 1 · E1-S5 paste-suroi-skeletons 闭环（8 commits）
+
+5. `7e79536` — **ADR-011-amend-1 扩展 vendor 边界至 F7-F11**
+   - 把 5 个 Suroi 上游零件（vector / math / hitbox / misc / random）verbatim 入库 `common/src/utils/`
+   - §13.C.2 文件清单、§13.C.6 完整骨架代码索引、§13.C.6.1 amend-1 vendor 来源映射表（SHA-256 前 16）全部登记
+   - 落盘 SHA（前 16）：F7=`c618a416613418b6` F8=`65e2e07aa28933ed` F9=`945c9b4aede8062d` F10=`e27e9b75911d7978` F11=`a368702d1a9608dc`
+   - 上游 verbatim SHA（前 16）：vector=`198941622a65b4f2` math=`00f802422d8b8b0e` hitbox=`e1a1367f0873e5a3` misc=`224786afbc33c2d4` random=`a368702d1a9608dc`
+   - doc-reviewer 16/16 PASS
+
+6. `a991644` — **ADR-011-amend-1 §13.C.6.3 development condition 解析策略**
+   - `common/package.json` 三子路径 exports（`.`/`./utils/*`/`./packets/*`）加 `development` 条件指向 `./src/*.ts`
+   - `tsconfig.base.json` 加 `customConditions: ["development"]`
+   - 解决 server typecheck 通过 import 图谱解析 common/src/*.ts 时的子路径未识别问题
+   - doc-reviewer 16/16 PASS
+
+7. `8266fde` — **ADR-011-amend-1 §13.C.6.3 补充移除 server references 决策**
+   - Oracle 后台诊断（`ses_1e925f51affe53YPK5tMqkCJ2U`）定位 `references` 与 package exports 子路径条件解析冲突
+   - `server/tsconfig.json` 删 `references: [{ path: "../common" }]`，仅保留 development condition 解析路径
+   - 文档补充 references 与 customConditions 不兼容的根因分析
+
+8. `5bbdc61` — **ADR-011-amend-1 §13.C.6.4 vendor strict 例外（全项目关 noUncheckedIndexedAccess）**
+   - `tsconfig.base.json` 删除 `noUncheckedIndexedAccess: true`
+   - doc-reviewer 首版 18/20 驳回（项 1/3 FAIL：误认为子项目 tsconfig 显式开 flag 能让 server typecheck 不重检 common 源码）→ 修订为「全项目关」后 20/20 PASS
+   - 保留 `strict: true` 主体（7 子 flag）+ 其他独立 strict flags；只豁免 noUncheckedIndexedAccess 一项
+   - 修复后 server typecheck 错误从 31 降至 4（server 视角）/ 9（common 视角）
+
+9. `245a4c5` — **ADR-011-amend-2 §13.C.7 E1-S5 收尾补丁**
+   - M1: F4-baseBullet.ts 删 `import { type BulletDefinition } from "../definitions/bullets"`（Suroi-only path），本地定义 `BulletDefinition { range, speed, damage }` 接口
+   - M2: `BulletCollision.intersection` 类型从 `IntersectionResponse` 收窄为 `NonNullable<IntersectionResponse>`（修 TS18047，L146 `if (intersection)` 过滤已保证非空）
+   - M3: 创建 6 个 packet stub（gameOver/input/joined/join/kill/update）—— 对象字面量 + 静态 serialize/deserialize 空体方法，与 F2 packetStream `Packets[type]` 调用约定对齐
+   - M4: server/src/game.ts 加 `warn(msg: string): void { console.warn(...) }`
+   - F4 落盘 SHA-256 由 amend-2 修订后变化：`e87bc9d4f126bcf3` → `f1fdee88fd728141`，§13.C.6 索引表对应行已更新
+   - doc-reviewer 20/20 PASS
+
+10. `5a06532` — **ADR-011-amend-3 §13.C.8 vendor lint/format 例外**
+    - 验收阶段触发的第三类冲突：amend-1 立项起即不兼容（ESLint `no-explicit-any` / Prettier 风格 vs Suroi vendor verbatim 约束）
+    - 决策：`eslint.config.js` `ignores` + `.prettierignore` 静默豁免 9 条 vendor 路径；不改任何 vendor 代码
+    - 4 个备选方案（auto-fix / 全局放宽 / 跳过验收 / 例外登记）的对照分析全部纳入文档
+    - doc-reviewer 20/20 PASS
+
+11. `684efc3` — **ADR-011-amend-3 §13.C.8 F3 复核更正：豁免清单 9→10**
+    - 落地配置阶段实测 prettier 输出包含 `server/src/utils/grid.ts`（与 amend-3 初版文档自相矛盾）
+    - 修正：grid.ts 同属 Suroi 派生（§13.C.6 索引 F3），适用 §13.C.6 防滑坡，加入豁免清单（9→10）
+    - 「F3 grid.ts 复核更正」内嵌修订段 + 验收清单数字同步更新
+
+12. `3e1409e` — **E1-S5 paste-suroi-skeletons 代码落地**（27 文件改动 + 4114 行新增）
+    - 新增 19 文件：
+      - `common/src/utils/`：baseBullet.ts（amend-2 修订）+ byteStream.ts + vector.ts + math.ts + hitbox.ts + misc.ts + random.ts（7 个；F1 F4 F7-F11）
+      - `common/src/packets/`：packetStream.ts + 6 个 packet stub（gameOver/input/joined/join/kill/update）
+      - `server/src/`：game.ts + objects/{gameObject,player,bullet}.ts + utils/grid.ts（5 个；F5 + 3 stub + F3）
+    - 改动 8 文件：amend-2 F4 skeleton、common/package.json（amend-1 §C.6.3）、tsconfig.base.json（amend-1 §C.6.3/4）、server/tsconfig.json（amend-1 §C.6.3）、eslint.config.js + .prettierignore（amend-3 §C.8）、server/src/auth/{jwt,routes}.ts（prettier --write 常规风格修复，非 vendor）
+    - **4 个验收门 0 退出**：typecheck 3/3 包 + build 3/3 包（vite 5 modules transformed）+ lint 0 errors + format:check All matched
+    - doc-reviewer 17/17 PASS（Part A §13.C.8 F3 复核 + Part B 12 项代码-文档一致性）
+
+### Oracle / Subagent 调用记录
+- `ses_1e935d199ffeu7LqZWs2VNbO1q` — Oracle 复审 F7-F11 受控 vendor amend 边界
+- `ses_1e925f51affe53YPK5tMqkCJ2U` — Oracle 后台 `bg_34c0fb48` 诊断 customConditions + composite/references 冲突
+- `ses_1e92801c6ffeCM4aOWRDyXYYax` — doc-reviewer §C.6.4 18/20 → 修订 20/20 PASS
+- `ses_1e90ee41cffepG3IFvnFyzWmFZ` — doc-reviewer §C.7 amend-2 20/20 PASS
+- `ses_1e907994fffeqdPPttQeLqg595` — doc-reviewer §C.8 amend-3 20/20 PASS
+- `ses_1e903d5cfffeGbQ8xHcRvUs66I` — doc-reviewer 最终代码审 17/17 PASS（Part A + Part B）
 
 ### 已完成（本对话）
 1. `1b654a5` — board-keeper: 登记 M1 'Hello Tank' 里程碑目标 + 任务拆解
@@ -183,6 +258,8 @@
 
 ### 即将开始
 - E2-S2.4 JWT WS 鉴权（伪造/过期 token close 4001）
+- 或：E4-S4.1 二进制编解码（基于 F1 byteStream + F2 packetStream 骨架展开）
+- 或：E5-S5.1 30Hz 主循环（基于 F5 game.ts 骨架）
 
 ---
 
@@ -191,5 +268,8 @@
 - `docs/progress-history/2026-05-09-2119.md` — v1.5 Momus OKAY，立项收束
 - `docs/progress-history/2026-05-11-1047.md` — W1 E1 工程脚手架 6 Story 全完成
 - `docs/progress-history/2026-05-11-1250.md` — M1 "Hello Tank" 启动前快照（本次对话起点）
+- `docs/progress-history/2026-05-11-1304.md` — E2-S2.1 SQLite 初始化完成
+- `docs/progress-history/2026-05-11-1330.md` — E2-S2.2 注册接口完成
+- `docs/progress-history/2026-05-11-2025.md` — E2-S2.3 登录接口完成（E1-S5 启动前快照）
 
 > 历史只追加、不覆盖、不删除。
