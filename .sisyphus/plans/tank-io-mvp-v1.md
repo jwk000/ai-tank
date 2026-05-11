@@ -1067,6 +1067,7 @@ chore(ci): bump pnpm to 9.x
 - ADR-009：空投定向化 — 防抖触发 + 3 秒预警 + 偏中央加权 + 多箱分散（DC4.1 / DC4.2）
 - ADR-010：死亡观战 60 秒 — 默认击杀者 + A/D 切换（DC5.1 / DC5.2）
 - ADR-011：Suroi 派生代码骨架 — byteStream / packetStream / grid / baseBullet / game.ts 5 文件，commit `afe53e6e7044953112dcfeb8d7b78c0b7f074829` 钉版（详见 §13.C）
+  - **amend-1**（2026-05-11，E1-S5 paste-suroi-skeletons 执行期）：扩展 vendor 边界，新增 F7-F11 五个 `common/src/utils/` 依赖文件（vector / math / hitbox / misc / random）。F7/F8/F9/F10 含受控删改（A/B/C 三类切上游耦合），F11 verbatim。详见 §13.C.6.1 来源映射表。
 
 ### C. Suroi 派生代码骨架（W2 直接粘贴）
 
@@ -1097,6 +1098,11 @@ File 5: server/src/game.ts                      （房间主循环）
 | **F3** | `server/src/utils/grid.ts` | 同名（169 行） | ~150 | 单元尺寸保留 32×32；移除图层过滤、spawnHitbox；`ObjectPool<ObjectMapping>` → `Set<GameObject>` |
 | **F4** | `common/src/utils/baseBullet.ts` | 同名（496 行） | ~200 | 移除近战反射、`reflectionCount`、`modifiers`、图层；保留扫掠 `intersectsLine(oldPos,newPos)` + 最近优先排序；序列化字段从 13+ 减到 5–7 个 |
 | **F5** | `server/src/game.ts` | 同名（1358 行核心 ~400） | ~300 | 模拟频率 40Hz → 30Hz；移除毒气/空投/爆炸/perks/插件；保留三遍玩家更新（move → serialize → cleanup）+ 漂移修正 setTimeout 循环 |
+| **F7** | `common/src/utils/vector.ts` | 同名（234 行） | 234→241 | **amend-1 type A**：内联 `type Orientation = 0\|1\|2\|3`，删 `../typings` import；算法本体逐字保留 |
+| **F8** | `common/src/utils/math.ts` | 同名（1108 行） | 1108→888 | **amend-1 type A+B**：内联 Orientation；删 `calculateDoorHitboxes` (上游 L808-871) + `resolveStairInteraction` (上游 L873-1037)；删 `../definitions/obstacles` 与 `./hitbox` (RectangleHitbox) 两个失活 import |
+| **F9** | `common/src/utils/hitbox.ts` | 同名（800 行） | 800→808 | **amend-1 type A**：内联 Orientation；保留 BaseHitbox 类型契约/clone 机制完整 |
+| **F10** | `common/src/utils/misc.ts` | 同名（656 行） | 656→644 | **amend-1 type C**：删 `import type { ObjectDefinition }` 及其耦合的 SDeepPartial/SMutable/SDeepMutable 三个类型工具；其余 verbatim |
+| **F11** | `common/src/utils/random.ts` | 同名（113 行） | 113→113 | **amend-1 type D**：verbatim cp（零删改，落盘 SHA 等于上游 SHA） |
 
 #### C.3 关键设计契约（不可改）
 
@@ -1164,8 +1170,75 @@ File 5: server/src/game.ts                      （房间主循环）
 | **F5** | `.sisyphus/plans/skeletons/F5-game.ts` | `server/src/game.ts` | ~250 | `3ef6d0b18c165bcc` | Suroi 派生（依赖三 stub）|
 | **F6-playwright.config** | `.sisyphus/plans/skeletons/F6-playwright.config.ts` | `playwright.config.ts` | ~50 | `2fb2f98480cdbf10` | tank-io 配置 |
 | **F6-smoke.spec** | `.sisyphus/plans/skeletons/F6-smoke.spec.ts` | `tests/e2e/smoke.spec.ts` | ~75 | `fb2f0bcaaeab07a8` | tank-io E2E 骨架 |
+| **F7** | `.sisyphus/plans/skeletons/F7-vector.ts` | `common/src/utils/vector.ts` | 241 | `c618a416613418b6` | Suroi 派生 (amend-1 A) |
+| **F8** | `.sisyphus/plans/skeletons/F8-math.ts` | `common/src/utils/math.ts` | 888 | `65e2e07aa28933ed` | Suroi 派生 (amend-1 A+B) |
+| **F9** | `.sisyphus/plans/skeletons/F9-hitbox.ts` | `common/src/utils/hitbox.ts` | 808 | `945c9b4aede8062d` | Suroi 派生 (amend-1 A) |
+| **F10** | `.sisyphus/plans/skeletons/F10-misc.ts` | `common/src/utils/misc.ts` | 644 | `e27e9b75911d7978` | Suroi 派生 (amend-1 C) |
+| **F11** | `.sisyphus/plans/skeletons/F11-random.ts` | `common/src/utils/random.ts` | 113 | `a368702d1a9608dc` | Suroi 派生 (amend-1 D verbatim) |
 
-> **完整 SHA-256 校验**：`shasum -a 256 .sisyphus/plans/skeletons/*.ts` 的输出应能与本表前 16 位匹配；任何不匹配 = 文件被外部修改，立即 `git diff` 排查。
+> **完整 SHA-256 校验**：`shasum -a 256 .sisyphus/plans/skeletons/*.ts` 的输出应能与本表前 16 位匹配；任何不匹配 = 文件被外部修改，立即 `git diff` 排查。F7-F10 表中登记的是 **amend 后落盘 SHA-256**；上游原始 SHA-256 见 §13.C.6.1 来源映射表（doc-reviewer 据其追溯 amend 差异）。
+
+#### C.6.1 ADR-011-amend-1 vendor 来源映射表
+
+> **背景**：E1-S5 paste-suroi-skeletons 执行期发现已粘贴的 F1-F5 骨架引用了上游 `common/src/utils/{vector,math,hitbox}` 等未在 §13.C.6 列出的依赖文件，导致 server typecheck 失败（6 个 TS2307 模块缺失）。经 Oracle 复审（task `bg_28fedc35`），采用"受控 vendor amend"方案，将工作面从 3 扩到 5：F9/F10 保持接近 verbatim 引入，F7/F8 做局部受控删改以切上游 `../typings` 与 `../definitions/obstacles` 耦合。本表为 doc-reviewer 与未来 vendor diff 审计提供逐文件追溯锚点。
+>
+> **amend 类型语义**：
+> - **A**：内联 Orientation 字面量类型 → 切 `../typings` 依赖
+> - **B**：删除 Suroi 障碍物专用函数 → 切 `../definitions/obstacles` 依赖
+> - **C**：删除 Suroi 物件定义专用类型工具 → 切 `./objectDefinitions` 依赖
+> - **D**：无 amend，verbatim cp（落盘 SHA-256 ≡ 上游 SHA-256）
+
+| 文件 | 上游 path | 上游 commit | 上游 SHA-256 | 落盘 SHA-256 | amend 类型 | 保留区段 | 删除区段（上游行号）| 删除原因 | 切断的依赖 | 受影响本地文件 | 验收方式 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| F7 vector.ts | `common/src/utils/vector.ts` | `afe53e6e` | `198941622a65b4f25d8ef8a5765aced8bd856f592e235341a5eea1eee4b2f20d` | `c618a416613418b6c5ab92d519432fcc8cb0fcd6a34c3a3a2446416e6f581401` | A | L2-L234 整体保留（`Vector` 接口 / `Vec` 函数对象，含 `add`/`scale`/`rotate`/`addAdjust` 等全 20 个方法） | L1 (`import { type Orientation } from "../typings"`) | `../typings` 是 Suroi 全局类型聚合包，含我们不需要的 Layer/PlayerActions/等枚举 | `../typings` | F1-F5（透过 `Vec`/`Vector` 间接）| `pnpm -F server typecheck` 0 退出；grep 确认 0 处 `from "\.\./typings"` |
+| F8 math.ts | `common/src/utils/math.ts` | `afe53e6e` | `00f802422d8b8b0eeaf53dc80a1a55ac7573c23e354533f1d466d477f151b44a` | `65e2e07aa28933ed1a6d04bf589b28c1fddf538184fd80c242c0291d373fc7df` | A+B | L4 (`import { Vec, type Vector } from "./vector"`)；L6-L807（`π`/`τ`/`PI`/`HALF_PI`/`TAU` 常量 + `Angle`/`Numeric`/`Geometry`/`Statistics`/`Collision` 五大对象 + `CollisionRecord`/`CollisionResponse`/`IntersectionResponse` 三类型）；L1038-L1108（`NameGenerator`/`generatePolynomialEasingTriplet`/`EaseFunctions` 缓动函数族）| L1 (`import { type ObstacleDefinition }`)；L2 (`import { type Orientation }`)；L3 (`import { RectangleHitbox } from "./hitbox"`)；L808-L871 (`calculateDoorHitboxes` 函数体 64 行)；L873-L1037 (`resolveStairInteraction` 函数体含 JSDoc 共 165 行) | (1) `calculateDoorHitboxes` 服务于 Suroi 门类障碍物开合判定，tank-io 无门；(2) `resolveStairInteraction` 服务于 Suroi 楼梯图层切换，tank-io 单层无楼梯；(3) 删函数后 `RectangleHitbox`/`ObstacleDefinition` 两个 import 自动失活 | `../typings`、`../definitions/obstacles`、`./hitbox` (math→hitbox 反向边，消除循环引用) | F1-F5（透过 `Numeric`/`τ`/`Geometry`/`Statistics`/`Collision`/`IntersectionResponse` 间接） | `pnpm -F server typecheck` 0 退出；grep 确认 0 处代码体引用 `calculateDoorHitboxes`/`resolveStairInteraction`/`ObstacleDefinition`/`RectangleHitbox`（header 注释中 3 处提及为允许元数据）|
+| F9 hitbox.ts | `common/src/utils/hitbox.ts` | `afe53e6e` | `e1a1367f0873e5a317b148c2c30272302eb39e474d9c1ea7b3e64ad938dae599` | `945c9b4aede8062df6f3311cabad439a4c228c1e5258d5b98f35f9555e2526c1` | A | L2-L800 整体保留（`HitboxType` enum / `Hitbox` 联合类型 / `BaseHitbox`/`CircleHitbox`/`RectangleHitbox`/`GroupHitbox`/`PolygonHitbox` 全 5 类含 `clone`/`[cloneSymbol]`/`[cloneDeepSymbol]`/`randomPoint`/碰撞方法）| L1 (`import { type Orientation } from "../typings"`) | 仅切 `../typings` 横向耦合；不动 hitbox 类型契约（用户决策：放弃"删 randomPoint + ./misc/./random" 大手术，改为 vendor cp F10/F11 保 hitbox 接近 verbatim）| `../typings` | F1-F5（仅透过 `Hitbox` 联合类型间接，目前未使用具体类）| `pnpm -F server typecheck` 0 退出；grep 确认 0 处 `from "\.\./typings"` |
+| F10 misc.ts | `common/src/utils/misc.ts` | `afe53e6e` | `224786afbc33c2d4add8a68d140483bb73dd2000bee366a5628ec58873bdd8ca` | `e27e9b75911d7978fd74cd4e53f1fd0747caaf1dd2f1f013110b1f1a29da33ef` | C | L2-L40, L47-L68, L88-L656（全部类型工具：DeepPartial/DeepRequired/DeepReadonly/Mutable/DeepMutable/Fn/Constructor/AbstractConstructor/WithPartial/GetEnumMemberName/ReadonlyRecord/Result/PrimitiveKey 等；工具函数：isObject/isArray/handleResult/mergeDeep/cloneDeep/freezeDeep/splitArray/groupArray/removeFrom；工具类：Stack/Queue/Timeout/ExtendedMap；clone Symbol：cloneDeepSymbol/cloneSymbol；Cloneable/DeepCloneable 接口）| L1 (`import type { ObjectDefinition } from "./objectDefinitions"`)；L41-L45 (`SDeepPartial`)；L69-L76 (`SMutable` 含 JSDoc)；L78-L85 (`SDeepMutable` 含 JSDoc) | SDeepPartial/SMutable/SDeepMutable 三个 S- 前缀类型工具的唯一作用是对 `ObjectDefinition` 后代做 short-circuit 不递归；tank-io 无 ObjectDefinition 体系，三类型属于 dead code；删除后 `./objectDefinitions` import 自动失活 | `./objectDefinitions` | F9 hitbox.ts（透过 `cloneDeepSymbol`/`cloneSymbol`/`Mutable`/`Cloneable`/`DeepCloneable` 间接） | `pnpm -F server typecheck` 0 退出；grep 确认 0 处 `ObjectDefinition`/`SDeepPartial`/`SMutable`/`SDeepMutable` 引用 |
+| F11 random.ts | `common/src/utils/random.ts` | `afe53e6e` | `a368702d1a9608dcbced862cb31f2be1e18086593810cdf6a6c1a83a0dbc4caf` | `a368702d1a9608dcbced862cb31f2be1e18086593810cdf6a6c1a83a0dbc4caf` | D | 全文 L1-L113（verbatim）| 无 | 上游无任何 Suroi-only 耦合：仅引用 `./math` 的 `Numeric` 和 `./vector` 的 `Vector` 类型（这两个我们已经在 F7/F8 落盘）| 无 | F9 hitbox.ts（透过 `pickRandomInArray`/`randomFloat`/`randomPointInsideCircle` 间接）| `shasum -a 256` 落盘 SHA ≡ 上游 SHA；`pnpm -F server typecheck` 0 退出 |
+
+> **总 amend 行数**：F7 -1 行 + F8 -3 imports -229 函数体 = -232 行 + F9 -1 行 + F10 -1 import -22 类型行 = -23 行 + F11 0 行 → 上游合计 -257 行（净删，不计 header 注释加行）。
+>
+> **保守原则**：本 amend-1 仅切断"已验证的、严格 Suroi-only 的"上游耦合，不做任何"看起来有用的"重构/优化/重命名。Oracle 评估结论：F10 misc.ts 保留 656→644 行（含 Stack/Queue/Timeout/ExtendedMap 等 hitbox 用不上的工具）是有意的 dead code 保留，以换取 vendor 一致性与未来追溯简化；若后续真有维护痛点，再单独立项 ADR-011-amend-2。
+>
+> **不允许的 amend 类型**（防滑坡）：
+> - ❌ 改算法、改循环结构、改数值常量
+> - ❌ "顺手"整理 import 顺序、格式化、重命名
+> - ❌ 抽取/拼装上游片段（必须以"删除"为唯一手术工具，禁止"重组"）
+> - ❌ 在 amend 中引入新依赖（包括 npm 包）
+> - ❌ 修改 JSDoc / 注释正文（仅允许删除随函数体一起删的 JSDoc）
+
+#### C.6.2 F7-F11 仓库落盘命令（在 §13.C E1-S5 任务执行命令末尾追加）
+
+```bash
+# === Day 3 后置：依赖文件（amend-1）===
+
+# F7：vector.ts (amend-1 type A)
+cp .sisyphus/plans/skeletons/F7-vector.ts common/src/utils/vector.ts
+
+# F8：math.ts (amend-1 type A+B)
+cp .sisyphus/plans/skeletons/F8-math.ts common/src/utils/math.ts
+
+# F9：hitbox.ts (amend-1 type A)
+cp .sisyphus/plans/skeletons/F9-hitbox.ts common/src/utils/hitbox.ts
+
+# F10：misc.ts (amend-1 type C)
+cp .sisyphus/plans/skeletons/F10-misc.ts common/src/utils/misc.ts
+
+# F11：random.ts (amend-1 type D verbatim)
+cp .sisyphus/plans/skeletons/F11-random.ts common/src/utils/random.ts
+
+# 配置：在 common/package.json 的 exports 字段追加 ./utils/* 子路径暴露
+#   "./utils/*": "./src/utils/*.ts"
+# （骨架 F1-F5 仍可继续使用 `@tank-io/common/utils/{vector,math,hitbox,...}` 风格 import）
+
+# 验收
+pnpm -F @tank-io/server typecheck   # 必须 0 退出
+shasum -a 256 .sisyphus/plans/skeletons/F7-vector.ts \
+              .sisyphus/plans/skeletons/F8-math.ts \
+              .sisyphus/plans/skeletons/F9-hitbox.ts \
+              .sisyphus/plans/skeletons/F10-misc.ts \
+              .sisyphus/plans/skeletons/F11-random.ts   # 与 §13.C.6 前 16 位匹配
+```
 
 **E1-S1.5 任务执行命令（W1 Day 5，Playwright 工具链 bootstrap）**：
 ```bash
