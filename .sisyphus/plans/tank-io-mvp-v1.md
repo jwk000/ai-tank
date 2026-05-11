@@ -1609,20 +1609,22 @@ pnpm -F @tank-io/server typecheck
 > common/src/utils/random.ts          (F11  Suroi vendor，amend-1 §13.C.6.1)
 > common/src/utils/vector.ts          (F7   Suroi vendor，amend-1 §13.C.6.1)
 > common/src/packets/packetStream.ts  (F2   Suroi 派生，ADR-011 §13.C.6)
+> server/src/utils/grid.ts            (F3   Suroi 派生，ADR-011 §13.C.6)
 > server/src/game.ts                  (F5   Suroi 派生，ADR-011 §13.C.6)
 > ```
 >
 > **不在豁免清单的 Suroi 派生文件**：
-> - `server/src/utils/grid.ts`（F3）—— 当前 lint 0 错、prettier 0 不通过，**暂不豁免**；若后续 Suroi 同步引入新违例再追加（amend-3 已建立的豁免框架可直接扩展，不需立 amend-4）。
 > - `server/src/objects/{gameObject,player,bullet}.ts`（F5-stub-*）—— tank-io 自研 stub，非 Suroi 派生，**不豁免**；其代码自始至终遵守项目 lint/format 规范。
+>
+> **F3 grid.ts 复核更正（amend-3 内嵌修订）**：初版 §13.C.8 误判 F3 `prettier check 通过`；实测 prettier --check 输出包含 `server/src/utils/grid.ts`（与 F1/F4/F7-F11 同列）。F3 同属 Suroi 派生（§13.C.6 索引行登记），适用 §13.C.6 防滑坡。**修正：F3 加入豁免清单，豁免文件数 9 → 10。** ESLint ignores 与 .prettierignore 同步追加 `server/src/utils/grid.ts`。复核于 §13.C.8 落地代码 patch 阶段发现并即时修正。
 >
 > **不在豁免清单但 prettier 不通过的非-vendor 文件**：
 > - `server/src/auth/jwt.ts` + `server/src/auth/routes.ts` —— 历史代码（非 vendor、非本次 E1-S5 改动），prettier 风格问题。**应在 E1-S5 commit 中一并 `prettier --write` 修复**（不属 amend-3 范畴，属常规风格修复）。
 >
 > **配置变更点**：
 >
-> 1. `/Users/happyelements/ai-games/ai-tank/eslint.config.js` 第 7-17 行的 `ignores` 数组追加 9 条 vendor 路径。
-> 2. `/Users/happyelements/ai-games/ai-tank/.prettierignore` 追加同样 9 条 vendor 路径 + 节标题注释。
+> 1. `/Users/happyelements/ai-games/ai-tank/eslint.config.js` 第 7-17 行的 `ignores` 数组追加 10 条 vendor 路径（含 F3 复核更正）。
+> 2. `/Users/happyelements/ai-games/ai-tank/.prettierignore` 追加同样 10 条 vendor 路径 + 节标题注释。
 >
 > **不允许的 amend-3 内容**（防滑坡）：
 > - ❌ 删除 vendor 文件中的 `any` / `@ts-expect-error`（这是 Suroi 上游既有，verbatim 必须保留）
@@ -1643,8 +1645,8 @@ pnpm -F @tank-io/server typecheck
 > - 若 ESLint / Prettier 规则集本身变化（如升级 eslint v9、改 rule set）→ 重新评估豁免范围。
 >
 > **验收**（doc-reviewer 关注点）：
-> - [ ] `eslint.config.js` `ignores` 数组含 9 条 vendor 路径（精确匹配文件，非 glob 扩大）。
-> - [ ] `.prettierignore` 追加同样 9 条 vendor 路径。
+> - [ ] `eslint.config.js` `ignores` 数组含 10 条 vendor 路径（精确匹配文件，非 glob 扩大；F3 复核更正后纳入）。
+> - [ ] `.prettierignore` 追加同样 10 条 vendor 路径。
 > - [ ] vendor 文件本身**未被修改**（git diff 仅显示 eslint.config.js 与 .prettierignore 的增补）。
 > - [ ] `pnpm lint` 0 退出。
 > - [ ] `pnpm format:check` 0 退出。
