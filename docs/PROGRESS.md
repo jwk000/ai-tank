@@ -61,7 +61,7 @@
 | 任务名 | 负责 Agent | 状态 | 验收实证 / 标准 | 关联文档 | 关联 commit |
 |---|---|---|---|---|---|
 | E2-S2.1 SQLite 初始化 | Backend | 已完成 | `server/data/tankio.db` 生成；`.tables` 显示 `stats users`；users/stats schema 与 §4.5 一字不差；§4.5 补充 WAL+FK pragma 实现要求 | §9.5 E2 / §4.5 | `88bb3bd` |
-| E2-S2.2 注册接口 | Backend | 已完成 | 6 场景实测：alice 首注册 200、重复 409、`u` 短/`p` 短各 400、空 body 400、未知路由 404；DB 校验 `users(id=1,alice,hashlen=60)` + `stats(1,0,0,0,0)` 事务双写成功；§4.6 校验链：username `[A-Za-z0-9_]{3,20}` / password [6,128] / body ≤4KB / bcrypt rounds=10 | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `f1899ef` |
+| E2-S2.2 注册接口 | Backend | 已完成 | 6 场景实测：alice 首注册 200、重复 409、`u` 短/`p` 短各 400、空 body 400、未知路由 404；DB 校验 `users(id=1,alice,hashlen=60)` + `stats(1,0,0,0,0)` 事务双写成功；§4.6 校验链：username `[A-Za-z0-9_]{3,20}` / password [6,128] / body ≤4KB / bcrypt rounds=10 | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `8e13f6b` |
 | E2-S2.3 登录接口 | Backend | 进行中（下一步） | JWT 返回；错误密码 401 | §9.5 E2 |
 | E2-S2.4 JWT 鉴权 | Backend | 待办 | 伪造 token WS close 4001 | §9.5 E2 / §4.6 |
 
@@ -144,7 +144,7 @@
    - 文档：§4.5 增补 Pragma 默认值实现要求
    - 验收：`server/data/tankio.db` 生成；sqlite3 CLI 验证 `users` `stats` 两表 schema 与 §4.5 一字不差
    - 全链路：pnpm-r typecheck/build/test/lint/format:check 全绿；LSP 无诊断
-3. `f1899ef` — **E2-S2.2 注册接口**
+3. `8e13f6b` — **E2-S2.2 注册接口**
    - 依赖：`bcrypt@^5.1.1` + `@types/bcrypt@5.0.2`
    - pnpm 11 配置修正：移除 `package.json#pnpm`，迁移到 `pnpm-workspace.yaml` 使用 `allowBuilds` map（pnpm 11 新字段，替代旧 `onlyBuiltDependencies`）
    - 代码：
