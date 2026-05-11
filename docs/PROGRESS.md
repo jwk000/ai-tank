@@ -62,7 +62,7 @@
 |---|---|---|---|---|---|
 | E2-S2.1 SQLite 初始化 | Backend | 已完成 | `server/data/tankio.db` 生成；`.tables` 显示 `stats users`；users/stats schema 与 §4.5 一字不差；§4.5 补充 WAL+FK pragma 实现要求 | §9.5 E2 / §4.5 | `88bb3bd` |
 | E2-S2.2 注册接口 | Backend | 已完成 | 6 场景实测：alice 首注册 200、重复 409、`u` 短/`p` 短各 400、空 body 400、未知路由 404；DB 校验 `users(id=1,alice,hashlen=60)` + `stats(1,0,0,0,0)` 事务双写成功；§4.6 校验链：username `[A-Za-z0-9_]{3,20}` / password [6,128] / body ≤4KB / bcrypt rounds=10 | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `8e13f6b` |
-| E2-S2.3 登录接口 | Backend | 已完成 | 6 场景实测：正确密码 200+JWT、错误密码 401、不存在用户 401（信息泄露最小化，§4.6）、`u`/`p` 校验失败 400、空 body 400；JWT 解码验证 `header={alg:HS256}` + `payload={uid,username,iat,exp}` + TTL=86400s（§4.5 "token 过期时长=24h"）；sign/verify 闭环 4 场景全过（正常/篡改/垃圾/unknown）；jose@6.2.3（librarian 推荐，纯 ESM 零依赖） | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `<待填>` |
+| E2-S2.3 登录接口 | Backend | 已完成 | 6 场景实测：正确密码 200+JWT、错误密码 401、不存在用户 401（信息泄露最小化，§4.6）、`u`/`p` 校验失败 400、空 body 400；JWT 解码验证 `header={alg:HS256}` + `payload={uid,username,iat,exp}` + TTL=86400s（§4.5 "token 过期时长=24h"）；sign/verify 闭环 4 场景全过（正常/篡改/垃圾/unknown）；jose@6.2.3（librarian 推荐，纯 ESM 零依赖） | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `dd56be7` |
 | E2-S2.4 JWT 鉴权 | Backend | 进行中（下一步） | 伪造 token WS close 4001 | §9.5 E2 / §4.6 |
 
 ### M1 · 骨架拷贝 + WS 通信与协议（E1-S5 + E4）
@@ -164,7 +164,7 @@
    - DB 校验：`users(id=1, alice, hashlen=60)` + `stats(1, 0, 0, 0, 0)` 事务双写成功
    - 全链路：pnpm typecheck/lint/build 全绿
 
-4. `<待填>` — **E2-S2.3 登录接口**
+4. `dd56be7` — **E2-S2.3 登录接口**
    - 依赖选型（librarian 调研）：**`jose@6.2.3`** 替代 `jsonwebtoken`（后者 ESM 兼容性差，named import 失败；jose 纯 ESM + 零依赖 + 内置 TS 类型 + 70M 周下载）
    - 代码：
      - `server/src/auth/jwt.ts`：`signToken({uid,username})` + `verifyToken(token)` HS256，TTL=24h，secret 走 `TANKIO_JWT_SECRET` 环境变量（缺失时 dev fallback + console.warn）
