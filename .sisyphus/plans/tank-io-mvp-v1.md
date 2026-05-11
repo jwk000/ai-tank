@@ -1068,7 +1068,8 @@ chore(ci): bump pnpm to 9.x
 - ADR-010：死亡观战 60 秒 — 默认击杀者 + A/D 切换（DC5.1 / DC5.2）
 - ADR-011：Suroi 派生代码骨架 — byteStream / packetStream / grid / baseBullet / game.ts 5 文件，commit `afe53e6e7044953112dcfeb8d7b78c0b7f074829` 钉版（详见 §13.C）
   - **amend-1**（2026-05-11，E1-S5 paste-suroi-skeletons 执行期）：扩展 vendor 边界，新增 F7-F11 五个 `common/src/utils/` 依赖文件（vector / math / hitbox / misc / random）。F7/F8/F9/F10 含受控删改（A/B/C 三类切上游耦合），F11 verbatim。详见 §13.C.6.1 来源映射表。
-    - **amend-1 配套配置变更**：为使 server typecheck 不依赖 common 先 build，采用 `customConditions: ["development"]` + `exports.<path>.development → src/*.ts` 模式让 dev/typecheck 直接吃源码。详见 §13.C.6.3。
+    - **amend-1 配套配置变更（解析策略）**：为使 server typecheck 不依赖 common 先 build，采用 `customConditions: ["development"]` + `exports.<path>.development → src/*.ts` 模式让 dev/typecheck 直接吃源码；同时移除 server/tsconfig.json 的 `references` 字段避免 project reference 与 exports 解析冲突。详见 §13.C.6.3。
+    - **amend-1 配套配置变更（strict 例外）**：vendor F7-F11 在 `noUncheckedIndexedAccess: true` 下出 24 个 strict undefined 错误；§13.C.6.1 禁改 vendor 内容；TS `compilerOptions` 是 per-project 不能 per-import 豁免。决策：从 `tsconfig.base.json` 删除 `noUncheckedIndexedAccess: true`，全项目放弃该单项 strict flag。保留 `strict: true` 主体（7 个子 flag）+ 其他独立 flag。详见 §13.C.6.4。
 
 ### C. Suroi 派生代码骨架（W2 直接粘贴）
 
@@ -1334,6 +1335,66 @@ shasum -a 256 .sisyphus/plans/skeletons/F7-vector.ts \
 > - [ ] `server/tsconfig.json` **不含** `references` 字段（已移除对 common 的 project reference）。
 > - [ ] `pnpm -F @tank-io/server typecheck` 0 退出，且 7 个 `@tank-io/common/utils/*` TS2307 错误消失。
 > - [ ] `pnpm -F @tank-io/common typecheck` 0 退出（common 自身仍能独立类型检查）。
+
+#### C.6.4 ADR-011-amend-1 common 包 strict 例外（noUncheckedIndexedAccess）
+
+> **背景**：§13.C.6.3 落地后，server typecheck 不再报 TS2307，但因 customConditions 直接读 common 源码，TS 在 `noUncheckedIndexedAccess: true`（tsconfig.base.json）下对 F7-F11 五个 vendor 文件触发 **24 个 strict undefined 错误**（hitbox 8 / misc 5 / math 5 / random 3 / baseBullet 3）。
+> - **本质矛盾**：Suroi 上游不开 `noUncheckedIndexedAccess`，其代码在 `arr[i]` / `map.get(k)` 等场景下默认认为非 undefined；tank-io 项目开启此 flag 后，vendor 源码全面"违反"strict 约束。
+> - **§13.C.6.1 防滑坡约束**：明令 ❌ 改算法 / ❌ 顺手优化 / ❌ 重组拼装 / ❌ 修改 JSDoc，意味着不可在 vendor 文件内加 `!` 非空断言、`?? defaultValue` 兜底、或重构循环来"安抚"strict 检查。
+>
+> **TS 行为约束（关键诊断）**：
+> - TypeScript 的 `compilerOptions` 是 **per-project** 而非 **per-file**：当 server 跑 typecheck 时，它用 **server 自己的 compilerOptions** 检查整个编译图谱（含通过 customConditions 解析到的 `common/src/*.ts`）。
+> - **共同子表达式**：`moduleResolution: "Bundler"` + `customConditions: ["development"]` 让 server 直接吃 common 源码 ≠ TS 会用 common 的 tsconfig 检查那些源码。所有 strict flag 检查都是 server 视角执行的。
+> - **三种破解路径**：
+>   1. 让 server 看不到 common 源码（撤回 customConditions，回到 dist + .d.ts + skipLibCheck）。
+>   2. 在 vendor 文件内打 escape hatch（`!` / `// @ts-nocheck`），违反 §13.C.6.1 verbatim 原则。
+>   3. 全项目关 `noUncheckedIndexedAccess`，让 vendor 与业务代码同等豁免该单项 flag。
+>
+> **决策（用户拍板，2026-05-11）**：**采用第 3 条路径——从 `tsconfig.base.json` 删除 `"noUncheckedIndexedAccess": true`，全项目放弃该单项 strict 检查**。理由：
+> - **路径 1 副作用**：撤回 customConditions 意味着每次改 common 必须先 build；MVP 阶段开发体验损失大。
+> - **路径 2 副作用**：破坏 §13.C.6.1 verbatim 原则，引入 vendor 文件审计噪音，且未来 git rebase 上游时冲突点增多。
+> - **路径 3 副作用**：业务代码（server / 未来 client）失去 `noUncheckedIndexedAccess` 单项安全网；但项目仍保留 `strict: true` 主体（含 `strictNullChecks` / `strictFunctionTypes` / `strictBindCallApply` / `strictPropertyInitialization` / `noImplicitAny` / `noImplicitThis` / `alwaysStrict` 七项），以及 `noImplicitOverride` / `noFallthroughCasesInSwitch` 等额外 flag。代价可量化、可控。
+>
+> **配置变更（最终方案）**：
+>
+> **`tsconfig.base.json`** —— 移除 `noUncheckedIndexedAccess: true`：
+>
+> ```diff
+>  {
+>    "compilerOptions": {
+>      "strict": true,
+> -    "noUncheckedIndexedAccess": true,
+>      "noImplicitOverride": true,
+>      "noFallthroughCasesInSwitch": true,
+>      ...
+>    }
+>  }
+> ```
+>
+> `common/tsconfig.json`、`server/tsconfig.json` 等子项目 tsconfig **不动**（无需新增字段；从 base 继承）。
+>
+> **影响范围 / 副作用**：
+> - **common typecheck**：vendor 24 个错误消失。
+> - **server typecheck**：vendor 24 个错误消失；server 业务代码若依赖 `noUncheckedIndexedAccess` 捕获索引越界，这部分安全网消失（当前 grid.ts 中 4 处 strict undefined 错误正属此类，将一并消失——但这些是 vendor-style 代码，由 Suroi 派生且模式相同，可接受）。
+> - **未来 client/web 包**：同样默认豁免该 flag；与 server 一致。
+> - **prod 发布**：不影响（仅 type-check 链路相关）。
+>
+> **可量化的 strict 安全网损失**：
+> - **失去**：`arr[i]` / `Map.get()` / 索引访问返回 `T | undefined` 的细粒度检查（约影响代码风格习惯，不影响运行时安全——JS 引擎仍按实际值执行）。
+> - **保留**：`strictNullChecks` 仍捕获显式声明为可选的字段 / 函数返回值；业务代码的所有 nullable 类型边界仍受约束。
+>
+> **失效条件 / 后续 amend 触发器**：
+> - 若团队在 W3+ 后认为 `noUncheckedIndexedAccess` 不可缺，需追加 ADR-011-amend-N 走"路径 1 撤回 customConditions"或"路径 4（未来 TS 引入文件级 strict 开关时启用 pragma）"。
+> - 若 TS 升级到能在 per-import 维度豁免单项 flag → 重新评估本节决策。
+>
+> **验收**（doc-reviewer 关注点）：
+> - [ ] `tsconfig.base.json` **不含** `noUncheckedIndexedAccess` 字段（依赖 TS 默认值 `false`）。
+> - [ ] `common/tsconfig.json` 不显式设置 `noUncheckedIndexedAccess`（继承 base 默认 false）。
+> - [ ] `server/tsconfig.json` 不显式设置 `noUncheckedIndexedAccess`（继承 base 默认 false）。
+> - [ ] `pnpm -F @tank-io/common typecheck` 0 退出。
+> - [ ] `pnpm -F @tank-io/server typecheck` 中 vendor 文件相关的 strict undefined 错误（hitbox 8 / misc 5 / math 5 / random 3 / baseBullet 3 = 24 个）全部消失。
+> - [ ] grid.ts 中 4 个 `noUncheckedIndexedAccess` 错误也一并消失（已纳入豁免范围）。
+> - [ ] grid.ts:58 `Game.warn`、game.ts:117 `Bullet.dead`、game.ts:159 `winner undefined` 等**非** `noUncheckedIndexedAccess` 类别错误**保留**（仍需在后续修复）。
 
 **E1-S1.5 任务执行命令（W1 Day 5，Playwright 工具链 bootstrap）**：
 ```bash
