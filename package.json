@@ -41,7 +41,8 @@
       "@esbuild/darwin-x64",
       "@esbuild/linux-x64",
       "@esbuild/linux-arm64",
-      "@esbuild/win32-x64"
+      "@esbuild/win32-x64",
+      "better-sqlite3"
     ]
   }
 }

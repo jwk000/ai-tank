@@ -1,7 +1,11 @@
 import { createServer } from "node:http";
 import { TICK_HZ, PROTOCOL_VERSION } from "@tank-io/common";
+import { getDb, getActiveDbPath } from "./db/index.js";
 
 const HTTP_PORT = Number(process.env.PORT ?? 8080);
+
+getDb();
+console.log(`[tank-io/server] db ready at ${getActiveDbPath() ?? "(unknown)"}`);
 
 const server = createServer((req, res) => {
     if (req.url === "/health") {

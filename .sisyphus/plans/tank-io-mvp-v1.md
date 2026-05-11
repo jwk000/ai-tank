@@ -543,6 +543,11 @@ CREATE TABLE stats (
 );
 ```
 
+**Pragma 默认值（实现要求）**：
+- `journal_mode = WAL`：提升并发读写吞吐，单服多房并发 SQL 写入必备。
+- `foreign_keys = ON`：保证 `stats.user_id → users.id` 引用一致性；SQLite 默认关闭外键约束，必须显式开启。
+- 建表使用 `IF NOT EXISTS`：开发期重启幂等；生产期 schema 升级走独立 migration（MVP 后置）。
+
 ### 4.6 反作弊基线（MVP 必须项）
 
 | 检查项 | 实现位置 | 说明 |
