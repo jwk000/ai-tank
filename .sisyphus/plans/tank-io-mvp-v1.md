@@ -1068,6 +1068,7 @@ chore(ci): bump pnpm to 9.x
 - ADR-010：死亡观战 60 秒 — 默认击杀者 + A/D 切换（DC5.1 / DC5.2）
 - ADR-011：Suroi 派生代码骨架 — byteStream / packetStream / grid / baseBullet / game.ts 5 文件，commit `afe53e6e7044953112dcfeb8d7b78c0b7f074829` 钉版（详见 §13.C）
   - **amend-1**（2026-05-11，E1-S5 paste-suroi-skeletons 执行期）：扩展 vendor 边界，新增 F7-F11 五个 `common/src/utils/` 依赖文件（vector / math / hitbox / misc / random）。F7/F8/F9/F10 含受控删改（A/B/C 三类切上游耦合），F11 verbatim。详见 §13.C.6.1 来源映射表。
+    - **amend-1 配套配置变更**：为使 server typecheck 不依赖 common 先 build，采用 `customConditions: ["development"]` + `exports.<path>.development → src/*.ts` 模式让 dev/typecheck 直接吃源码。详见 §13.C.6.3。
 
 ### C. Suroi 派生代码骨架（W2 直接粘贴）
 
@@ -1227,9 +1228,16 @@ cp .sisyphus/plans/skeletons/F10-misc.ts common/src/utils/misc.ts
 # F11：random.ts (amend-1 type D verbatim)
 cp .sisyphus/plans/skeletons/F11-random.ts common/src/utils/random.ts
 
-# 配置：在 common/package.json 的 exports 字段追加 ./utils/* 子路径暴露
-#   "./utils/*": "./src/utils/*.ts"
+# 配置：在 common/package.json 的 exports 字段追加 ./utils/* + ./packets/* 子路径暴露
+#   "./utils/*": {
+#     "development": "./src/utils/*.ts",   // dev/typecheck/test 直接吃源码
+#     "types":       "./dist/utils/*.d.ts",
+#     "import":      "./dist/utils/*.js"
+#   },
+#   "./packets/*": { 同上结构 }
+# 配套 tsconfig.base.json: "customConditions": ["development"]
 # （骨架 F1-F5 仍可继续使用 `@tank-io/common/utils/{vector,math,hitbox,...}` 风格 import）
+# 详见 §13.C.6.3 monorepo 解析策略决策
 
 # 验收
 pnpm -F @tank-io/server typecheck   # 必须 0 退出
@@ -1239,6 +1247,68 @@ shasum -a 256 .sisyphus/plans/skeletons/F7-vector.ts \
               .sisyphus/plans/skeletons/F10-misc.ts \
               .sisyphus/plans/skeletons/F11-random.ts   # 与 §13.C.6 前 16 位匹配
 ```
+
+#### C.6.3 ADR-011-amend-1 monorepo 包解析策略（development condition）
+
+> **背景**：E1-S5 paste-suroi-skeletons 执行期，F7-F11 五个 vendor 文件落盘后，server typecheck 出现 7 个 TS2307 模块解析错误（`Cannot find module '@tank-io/common/utils/{vector,math,hitbox,misc,random}'`）。根因：`common/package.json` 的 `exports` 字段最初指向 `./dist/utils/*.{d.ts,js}`，但 `dist/` 尚未构建，且 monorepo dev/typecheck 链路不应依赖"先 build common 再 typecheck server"的串行约束。
+>
+> **决策**：采用 TypeScript 官方推荐的 **`customConditions` + development condition** 模式（参 [TS Handbook · Modules · package.json exports](https://www.typescriptlang.org/docs/handbook/modules/reference.html#packagejson-exports)），让 dev/typecheck/test 链路直接吃源码，prod build 走 `dist/`。
+>
+> **配置变更**：
+>
+> **(1) `common/package.json` 的 `exports` 字段** —— 在每个子路径条件块的 `types`/`import` 之前追加 `"development": "./src/<...>"` 条件：
+>
+> ```jsonc
+> {
+>   "exports": {
+>     ".": {
+>       "development": "./src/index.ts",
+>       "types":       "./dist/index.d.ts",
+>       "import":      "./dist/index.js"
+>     },
+>     "./utils/*": {
+>       "development": "./src/utils/*.ts",
+>       "types":       "./dist/utils/*.d.ts",
+>       "import":      "./dist/utils/*.js"
+>     },
+>     "./packets/*": {
+>       "development": "./src/packets/*.ts",
+>       "types":       "./dist/packets/*.d.ts",
+>       "import":      "./dist/packets/*.js"
+>     }
+>   }
+> }
+> ```
+>
+> **(2) `tsconfig.base.json` 的 `compilerOptions`** —— 追加：
+>
+> ```jsonc
+> {
+>   "compilerOptions": {
+>     "customConditions": ["development"]
+>   }
+> }
+> ```
+>
+> **语义**：
+> - `customConditions: ["development"]` 让 TS 在解析 monorepo 包时，**优先匹配** `exports` 中的 `"development"` 条件分支 → 直接读源码 `.ts`，**无需** common 先 build。
+> - 生产环境（Node runtime / bundler 不带 development condition）会**跳过** `"development"` 分支，落到 `types`/`import` 走 `dist/`，行为不变。
+> - `customConditions` 仅影响 TS 类型检查与依赖此 tsconfig 的工具链；运行时由 Node/bundler 各自决定 condition 优先级。
+>
+> **影响范围**：
+> - **受影响包**：所有 server-side 包（server）、未来的 client 包，以及任何 `extends "../tsconfig.base.json"` 的子项目。
+> - **不受影响**：common 包自身（它的内部 import 用相对路径，不走 exports）。
+> - **prod 发布**（若未来 common 发布到私服）：`npm publish` 后消费者拿不到 `src/`（受 `files: ["dist"]` 约束），自动 fallback 到 `types`/`import` 走 `dist/`，与本配置无冲突。
+>
+> **失效条件 / 后续 amend 触发器**：
+> - 若未来引入非 TS 工具链（如 esbuild bundler 不识别 customConditions）→ 需追加 `ADR-011-amend-N` 切换为"先 build common 再消费"策略。
+> - 若 TS 升级到 6.x 且 customConditions 语义变化 → 需复核本节配置。
+>
+> **验收**（doc-reviewer 关注点）：
+> - [ ] `common/package.json` exports 三个子路径（`.`, `./utils/*`, `./packets/*`）均含 `"development"` 条件分支，且顺序为 `development` → `types` → `import`（顺序敏感，`development` 必须在前）。
+> - [ ] `tsconfig.base.json` 含 `"customConditions": ["development"]`。
+> - [ ] `pnpm -F @tank-io/server typecheck` 0 退出，且 7 个 `@tank-io/common/utils/*` TS2307 错误消失。
+> - [ ] `pnpm -F @tank-io/common typecheck` 0 退出（common 自身仍能独立类型检查）。
 
 **E1-S1.5 任务执行命令（W1 Day 5，Playwright 工具链 bootstrap）**：
 ```bash
