@@ -1473,6 +1473,97 @@ pnpm -F @tank-io/server typecheck
 - 在 §13.B ADR-011 下追加 amend 条目
 - 不得静默覆盖原文件（保留 git 历史可追溯）
 
+### C.7 ADR-011-amend-2：E1-S5 收尾补丁（骨架修复 + 包类 stub + Game.warn）
+
+> **背景**：§13.C.6.3 + §13.C.6.4 落地后（commits `a991644` / `8266fde` / `5bbdc61`），server typecheck 错误从 31 降到 4（server 视角）/ 9（common 视角）。剩余错误经诊断属于**三类预存在缺口**，与 §13.C.6.1 amend-1 vendor 来源映射无关：
+>
+> 1. **F2 packetStream 骨架的下游依赖未提供**：F2 在 `import` 段引用 6 个 packet 类（`./gameOverPacket`、`./inputPacket`、`./joinedPacket`、`./joinPacket`、`./killPacket`、`./updatePacket`），但 §13.C.6 完整骨架代码索引中**未列出**这 6 个文件，§13.C.6.2 cp 命令中也未涉及。这是 F2 骨架在 W2 立项时的**已知缺口**，被早期 TS2307 模块解析错误（`@tank-io/common/utils/*` 7 个错误）的级联报错所**屏蔽**。
+>
+> 2. **F4 baseBullet 骨架的两个 Suroi 残留**：
+>    - 第 10 行 `import { type BulletDefinition } from "../definitions/bullets"` 引用 Suroi 项目特有路径，tank-io 无此模块。
+>    - 第 158-159 行 `a.intersection.point` / `b.intersection.point` 在 `BulletCollision.intersection: IntersectionResponse`（= `{point, normal} | null`）类型下，TS `strictNullChecks` 无法穿透 `if (intersection)` 过滤推断出元素非空。
+>    - 同样被早期 TS2307 级联屏蔽，本质是 F4 骨架在 W2 立项时的**漏改**。
+>
+> 3. **server/src/game.ts 缺 `warn()` 方法**：F3 grid.ts 第 58 行调用 `this.game.warn(...)`，但 F5 game.ts 骨架未提供该方法（Suroi 上游 `Game` 类有 logger 体系，tank-io 简化时遗漏对应签名）。
+>
+> **决策**：将上述三类问题统一纳入 ADR-011-amend-2 范畴，最小化修复并完整登记。amend-2 与 amend-1 的关键差异：
+> - **amend-1** = 扩 vendor 边界（F7-F11 +5 文件入库）+ 配套配置（§C.6.3 / §C.6.4）
+> - **amend-2** = 修复**已入库的 F2/F4/F5 骨架自身**的预存在缺口；不扩 vendor 边界、不动 F7-F11、不动 §C.6.1 来源映射表。
+>
+> **修复清单**：
+>
+> | # | 文件 | 问题 | 修复方式 | 类型 |
+> |---|---|---|---|---|
+> | M1 | `.sisyphus/plans/skeletons/F4-baseBullet.ts` + `common/src/utils/baseBullet.ts` | L10 `import { type BulletDefinition } from "../definitions/bullets"` 模块不存在 | 删除该 import；在文件内**本地定义** `BulletDefinition` 接口（最小契约：`range: number; speed: number; damage: number`）；保留所有引用点的字段访问 | 骨架补完（非 vendor amend） |
+> | M2 | `.sisyphus/plans/skeletons/F4-baseBullet.ts` + `common/src/utils/baseBullet.ts` | L31 `BulletCollision.intersection: IntersectionResponse` 含 null 分支，L158-159 排序回调访问 `.point` 报 TS18047 | 收窄 `BulletCollision.intersection` 字段类型为 `NonNullable<IntersectionResponse>`（即 `{point, normal}` 无 null）；L146 `if (intersection)` 过滤后插入的元素本就非空，此收窄符合实际数据流 | 骨架补完 |
+> | M3 | `common/src/packets/{gameOverPacket,inputPacket,joinedPacket,joinPacket,killPacket,updatePacket}.ts` (6 个新文件) | F2 packetStream 引用但缺失 | 创建 6 个**最小占位 stub** 类，每个含静态 `serialize(stream, data)` / `deserialize(stream)` 两个空体方法 + `type: PacketType.XXX` 字段；真实包字段在 E2-S2.4 / E7-S7.X 各 Story 中按 §13.C.4 包契约填充 | tank-io 自研 stub |
+> | M4 | `server/src/game.ts` | grid.ts 调用 `this.game.warn(msg)` 但 Game 类无此方法 | 在 Game 类中添加 `warn(msg: string): void { console.warn(\`[Game ${this.id}] ${msg}\`); }`（替代 Suroi logger 的最小占位） | 骨架补完 |
+>
+> **不允许的 amend-2 内容**（防滑坡）：
+> - ❌ 改 F7-F11 vendor 文件（这些是 amend-1 vendor 来源，仍受 §13.C.6.1 verbatim 约束）
+> - ❌ 改 F1-F3 骨架（无报错就不动；本次 amend-2 仅修 F4 / 创建 packet stubs / 改 F5-game）
+> - ❌ 引入新依赖（npm 包）
+> - ❌ 在 packet stub 中提前实现完整序列化逻辑（保持 stub 性质，真实实现见后续 Story）
+>
+> **修复后 SHA-256 重算**：
+> - F4-baseBullet.ts 落盘 SHA-256 会变化（原 `e87bc9d4f126bcf3` → 新值），需要更新 §13.C.6 「完整骨架代码索引」对应行的 SHA-256 列。其他文件 SHA-256 不变。
+> - 新增的 6 个 packet stub 不进 §13.C.6 索引（它们是 tank-io 自研、非 Suroi 派生）；登记到 §13.C.7 的新增"M3 packet stub 清单"。
+>
+> **M3 packet stub 清单**（6 个新建文件）：
+>
+> | 文件 | PacketType ID | 方向 | 用途 |
+> |---|---|---|---|
+> | `common/src/packets/gameOverPacket.ts` | 1 | S→C | 战局结束 |
+> | `common/src/packets/inputPacket.ts` | 2 | C→S | 客户端每帧输入 |
+> | `common/src/packets/joinedPacket.ts` | 3 | S→C | 服务端确认进入房间 |
+> | `common/src/packets/joinPacket.ts` | 4 | C→S | 客户端请求进入房间 |
+> | `common/src/packets/killPacket.ts` | 5 | S→C | 击杀事件 |
+> | `common/src/packets/updatePacket.ts` | 6 | S→C | 12Hz 快照下行 |
+>
+> **stub 统一模板**（每个文件遵循）：
+>
+> ```ts
+> // File: common/src/packets/<name>Packet.ts (STUB)
+> // 用途：F2 packetStream 引用的最小占位 stub，将由 E2-S2.4 / E7-S7.X 替换为真实实现
+> // 替换时机：见 §13.C.4 包类型契约
+>
+> import { type TankIOByteStream } from "../utils/byteStream";
+> import { PacketType } from "./packetStream";
+>
+> export interface XxxPacketData {
+>     readonly type: PacketType.Xxx;
+>     // 真实字段见 §13.C.4 + 各 Story
+> }
+>
+> export const XxxPacket = {
+>     serialize(_stream: TankIOByteStream, _data: XxxPacketData): void {
+>         // STUB: 真实实现见 ... Story
+>     },
+>     deserialize(_stream: TankIOByteStream): XxxPacketData {
+>         // STUB: 真实实现见 ... Story
+>         return { type: PacketType.Xxx };
+>     }
+> };
+> ```
+>
+> > **注**：F2 packetStream 的 `Packets` 注册表使用 `Packets[type].serialize(stream, data)` 调用约定，所以 stub 用对象字面量 + 静态方法（不需要 class 语法）即可满足。
+>
+> **失效条件 / 后续 amend 触发器**：
+> - 若 §13.C.4 包契约后续扩展（如新增 Pickup / Spectate / Map 包）→ 在 amend-2 已建立的"自研 stub"框架下追加同样模式的 stub，无需新立 amend-N。
+> - 若 BulletDefinition 接口需求扩展（如增加 trail/sound 字段）→ 在 F4 本地定义中追加字段，仍属 amend-2 范畴，不需新立 amend-N。
+> - 若发现还有更多 F1-F5 骨架预存在缺口 → 立 ADR-011-amend-3，独立 patch。
+>
+> **验收**（doc-reviewer 关注点）：
+> - [ ] F4-baseBullet.ts 骨架与 common/src/utils/baseBullet.ts 落盘版本 SHA-256 一致。
+> - [ ] §13.C.6 索引表中 F4 行的 SHA-256 已更新为新值。
+> - [ ] common/src/packets/ 下含 7 个文件（packetStream + 6 个 packet stub）。
+> - [ ] 6 个 packet stub 文件均含 `serialize` / `deserialize` 两个方法且方法体为 stub。
+> - [ ] server/src/game.ts 含 `warn(msg: string): void` 方法实现。
+> - [ ] `pnpm -F @tank-io/common typecheck` 0 退出。
+> - [ ] `pnpm -F @tank-io/server typecheck` 0 退出。
+> - [ ] §13.C.7 amend-2 修复清单 M1-M4 + M3 stub 清单完整且与代码实现一致。
+> - [ ] amend-2 不引入对 §13.C.6.1 vendor 来源映射表的任何修改。
+
 ### D. 地图蓝图与 UI 草图（C 任务交付物）
 
 > 锁定决策见 §2.5 表 DC6.1–DC6.6；本节是其视觉/空间表达。
