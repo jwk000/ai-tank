@@ -1290,6 +1290,30 @@ shasum -a 256 .sisyphus/plans/skeletons/F7-vector.ts \
 > }
 > ```
 >
+> **(3) `server/tsconfig.json`** —— **移除 `references: [{ path: "../common" }]`**（Oracle 诊断结论，详见下方"诊断依据"段）：
+>
+> ```jsonc
+> // 变更前
+> {
+>   "extends": "../tsconfig.base.json",
+>   "compilerOptions": { ..., "composite": true },
+>   "references": [{ "path": "../common" }],   // ← 删除此行
+>   "include": ["src/**/*"]
+> }
+> // 变更后
+> {
+>   "extends": "../tsconfig.base.json",
+>   "compilerOptions": { ..., "composite": true },
+>   "include": ["src/**/*"]
+> }
+> ```
+>
+> **诊断依据（Oracle `bg_34c0fb48`，session `ses_1e925f51affe53YPK5tMqkCJ2U`）**：
+> - 现象：加完 customConditions 后，`@tank-io/common`（根入口）能解析，但 `@tank-io/common/utils/*` 子路径全报 TS2307。
+> - 根因：`references: [{ path: "../common" }]` 让 TS 把 common 当作"被引用工程"消费，**project reference 解析路径优先于 package.json exports 子路径条件解析**——子路径 exports 不会被 customConditions 触发，TS 退而求 `common/dist/utils/*.d.ts`，但 dist 不存在 → TS2307。
+> - 解法：去掉 server 对 common 的 `references` 条目，让 server 完全按 workspace 包 + exports + customConditions 解析 common 的所有子路径。
+> - 副作用：丢失 `tsc -b` 对 server↔common 的跨包增量构建拓扑能力。MVP 阶段用 `pnpm -r typecheck` / `pnpm -r build` 替代足够（每次全量 typecheck/build 三个包，无明显性能损失）。若未来 build 时长成为瓶颈，再单独立项 ADR-011-amend-N 引入"双 tsconfig"方案（`tsconfig.json` 开发用 / `tsconfig.build.json` 构建用 + references）。
+>
 > **语义**：
 > - `customConditions: ["development"]` 让 TS 在解析 monorepo 包时，**优先匹配** `exports` 中的 `"development"` 条件分支 → 直接读源码 `.ts`，**无需** common 先 build。
 > - 生产环境（Node runtime / bundler 不带 development condition）会**跳过** `"development"` 分支，落到 `types`/`import` 走 `dist/`，行为不变。
@@ -1307,6 +1331,7 @@ shasum -a 256 .sisyphus/plans/skeletons/F7-vector.ts \
 > **验收**（doc-reviewer 关注点）：
 > - [ ] `common/package.json` exports 三个子路径（`.`, `./utils/*`, `./packets/*`）均含 `"development"` 条件分支，且顺序为 `development` → `types` → `import`（顺序敏感，`development` 必须在前）。
 > - [ ] `tsconfig.base.json` 含 `"customConditions": ["development"]`。
+> - [ ] `server/tsconfig.json` **不含** `references` 字段（已移除对 common 的 project reference）。
 > - [ ] `pnpm -F @tank-io/server typecheck` 0 退出，且 7 个 `@tank-io/common/utils/*` TS2307 错误消失。
 > - [ ] `pnpm -F @tank-io/common typecheck` 0 退出（common 自身仍能独立类型检查）。
 
