@@ -1,19 +1,32 @@
 # tank-io 项目进度看板
 
 > 由 `board-keeper` 维护。每次对话结束时刷新本文件，并将历史快照归档至 `docs/progress-history/`。
-> 当前快照对应：**2026-05-11 10:47** 对话轮次（W1 E1 工程脚手架与工具链 6 Story 全部完成）。
+> 当前快照对应：**2026-05-11 12:50** 对话轮次（M1 "Hello Tank" 最小可玩包目标启动）。
 
 ---
 
-## 当前里程碑：W1 工程脚手架（E1 已收束 → E2 启动）
+## 当前里程碑：M1 "Hello Tank" 最小可玩包
 
-- **MVP 目标周期**：W1–W6（4–6 周）
-- **当前位置**：W1 Day 1–5 任务全部完成（E1-S1.1 ~ E1-S1.6 6 Story 全过）；下一对话开启 W1 后半段 — E2 账号系统（S2.1 ~ S2.4）
-- **关键交付**：
-  - 文档：MVP 立项计划书 **v1.6**（Node v22 LTS 升级 + pnpm@11.x + Playwright@1.x 显式锁定）
-  - 代码：pnpm workspaces monorepo（client/server/common 三包，build/typecheck/lint/format/e2e 全链可跑）
-  - CI：GitHub Actions `.github/workflows/ci.yml`（lint + format:check + typecheck + build + test + e2e）
-  - 自动化：`pnpm dev` 一键启动双端（实测 2 秒就绪，5 秒上限内）
+- **目标**：4 名玩家分别注册→登录→进同一房间→**看到彼此 4 辆静止坦克**；离开/掉线 5s 内被其他玩家观察到坦克消失。
+- **对应文档**：`tank-io-mvp-v1.md` §8.2 M1 验收 + §1.2 MVP 成功标准（核心循环最小子集）。
+- **范围（用户已确认"不裁剪"，按文档完整 E2/E4/E5/E3）**：
+  1. E2 全 4 Story（账号系统）
+  2. E1-S5 paste-suroi-skeletons（§13.C.6 拷贝 F1~F5）
+  3. E4 全 3 Story（二进制协议 + 量化 + Ping/Pong）
+  4. E5 全 7 Story（30Hz 主循环 + grid + 地图 + ECS-lite + 碰撞 + swept 子弹 + 房间生命周期）
+  5. E3 全 3 Story（登录页 / 大厅页 / 重连提示）
+  6. M1 收束：战斗场景容器 + 静态坦克多人可见 + 4-tab Playwright 验收
+- **工作量估算**：约 7 个工作日（与 §8.1 甘特图 M1 占 W1 全周一致）
+- **关键交付**：浏览器 4 tab 同房间看到 4 辆静态坦克；服务端 30Hz tick 稳定；下行 < 1KB/s/玩家空闲态。
+- **M1 验收脚本（Playwright + 手动）**：
+  ```
+  1. 4 个浏览器 tab 各自注册不同账号（验 E2）
+  2. 全部登录并点"加入战斗"进入同一房间（验 E3 + E4 鉴权 + E5 房间）
+  3. 每个 tab 看到 4 辆坦克（自己 + 3 个他人）（验 E5 广播 + 客户端渲染）
+  4. 关闭任一 tab，其余 3 tab 在 5s 内看到该坦克消失（验 E5 生命周期 + 离线广播）
+  5. 服务端 /health 持续 200，tick 计数稳定 30Hz ± 1
+  6. WS 字节统计：空闲态下行 < 1KB/s/玩家
+  ```
 
 ---
 
@@ -43,34 +56,60 @@
 | **E1-S1.5 Playwright bootstrap** | Backend | 已完成 | 按 §13.C.6 cp F6 双文件，SHA-256 校验匹配（`2fb2f98480cdbf10` / `fb2f0bcaaeab07a8`）；`pnpm test:e2e`：2 pass + 1 skip（双 tab 模板，待 E3/E6） | §9.5 E1 / S1.5、§13.C.6 | `c149def` |
 | **E1-S1.6 一键启动脚本** | Backend | 已完成 | `pnpm dev` 实测 **2s 内**双端就绪（5s 上限内）；`http://localhost:5173` 200；`http://localhost:8080/health` 200 + `{ok,tickHz:30,protocol:1}` | §9.5 E1 / S1.6 | `5d6a74d` |
 
-### W1 · 账号系统（E2，下次对话开始）
+### M1 · 账号系统（E2）
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
 |---|---|---|---|---|
-| E2-S2.1 SQLite 初始化 | Backend | 待办 | `tankio.db` 含 users/stats 表 | §9.5 E2 / §4.5 |
+| E2-S2.1 SQLite 初始化 | Backend | 进行中 | `tankio.db` 含 users/stats 表 | §9.5 E2 / §4.5 |
 | E2-S2.2 注册接口 | Backend | 待办 | 重复注册 409 | §9.5 E2 |
 | E2-S2.3 登录接口 | Backend | 待办 | JWT 返回；错误密码 401 | §9.5 E2 |
 | E2-S2.4 JWT 鉴权 | Backend | 待办 | 伪造 token WS close 4001 | §9.5 E2 / §4.6 |
 
-### W2 · 服务端模拟核心（待办）
+### M1 · 骨架拷贝 + WS 通信与协议（E1-S5 + E4）
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
 |---|---|---|---|---|
-| E1-S5 paste-suroi-skeletons | Backend | 待办（W2 Day 1–3） | 按 §13.C.6 cp 清单逐文件拷贝 + `pnpm -F server typecheck` 通过 | §13.C.6 |
-| E5-S5.1 ~ S5.7 | Backend | 待办 | 30Hz 主循环 + grid CRUD + 程序生成地图 + ECS-lite + 圆/AABB + swept 子弹 + 房间生命周期 | §9.5 E5 |
+| E1-S5 paste-suroi-skeletons | Backend | 待办 | 按 §13.C.6 cp 清单逐文件拷贝 + `pnpm -F server typecheck` 通过 | §13.C.6 |
+| E4-S4.1 二进制编解码（common） | Network + Backend | 待办 | Vitest 往返；fuzz 1000 次无断言失败 | §9.5 E4 |
+| E4-S4.2 量化函数 | Network + Backend | 待办 | Vitest 误差 < 0.5 像素 | §9.5 E4 |
+| E4-S4.3 Ping/Pong | Network + Backend | 待办 | HUD 调试栏显示 RTT | §9.5 E4 |
 
-### W2–W6 · 后续 Epic（概览）
+### M1 · 服务端模拟核心（E5）
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
+|---|---|---|---|---|
+| E5-S5.1 30Hz 主循环 | Backend | 待办 | 60s 后 tick = 1800 ± 30 | §9.5 E5 |
+| E5-S5.2 grid CRUD | Backend | 待办 | 100 实体 + 32 单位邻域查询；查询 < 1ms | §9.5 E5 |
+| E5-S5.3 程序生成地图 | Backend | 待办 | 同 seed 同布局；无重叠 | §9.5 E5 |
+| E5-S5.4 ECS-lite | Backend | 待办 | 1000 次增删无内存泄漏 | §9.5 E5 |
+| E5-S5.5 圆-AABB 碰撞 | Backend | 待办 | 12 边界用例全过 | §9.5 E5 |
+| E5-S5.6 swept 子弹 | Backend | 待办 | 100/100 次命中，不穿透 | §9.5 E5 |
+| E5-S5.7 房间生命周期 | Backend | 待办 | 满员开战；最后一人结算；空房 30s 销毁 | §9.5 E5 |
+
+### M1 · 客户端骨架（E3）
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
+|---|---|---|---|---|
+| E3-S3.1 登录页 | Frontend | 待办 | 注册→大厅；localStorage 含 token | §9.5 E3 |
+| E3-S3.2 大厅页 | Frontend | 待办 | 加入战斗→战斗场景容器；背景 `#0E1116` 已渲染 | §9.5 E3 |
+| E3-S3.3 重连提示 | Frontend | 待办 | server STOP 后 5s 内弹模态 + 重试按钮 | §9.5 E3 |
+
+### M1 · 收束（多人可见验收）
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 |
+|---|---|---|---|---|
+| 战斗场景静态坦克渲染（4 tab 多人可见） | Frontend + Backend | 待办 | 4 tab 同房间，每 tab 看到 4 辆坦克；任一 tab 关闭后其余 5s 内见消失 | §8.2 M1 |
+| Playwright two-tab join same room 解 skip + 4-tab 脚本 | Backend | 待办 | `pnpm test:e2e` 全通过；4-tab 脚本作为补充手测清单 | §9.5 E1 / S1.5 |
+
+### W2–W6 · 后续 Epic（M2 起，概览）
 
 | Epic | 周 | 状态 |
 |---|---|---|
-| E3 客户端骨架（大厅/登录 UI） | W1 (末) ~ W2 | 待办 |
-| E4 WS 通信与协议 | W1–W2 | 待办 |
-| E5 服务端模拟核心 | W2 | 待办 |
-| E6 移动同步 | W2–W3 | 待办 |
-| E7 战斗系统 | W3 | 待办 |
-| E8 物资 / 拾取 / buff / XP / 升级 / 空投 / 结算 | W4 | 待办 |
-| E9 反作弊基线 | W5 | 待办 |
-| E10 抛光 | W5–W6 | 待办 |
+| E6 移动同步（预测+插值+纠正） | W2–W3 | 待办（M2 启动） |
+| E7 战斗系统 | W3 | 待办（M2） |
+| E8 物资 / 拾取 / buff / XP / 升级 / 空投 / 结算 | W4 | 待办（M3） |
+| E9 反作弊基线 | W5 | 待办（M4） |
+| E10 抛光（音效/调参/部署/内测） | W5–W6 | 待办（M4） |
 
 ---
 
@@ -82,42 +121,30 @@
 
 任务标记为 **已完成** 必须同时满足：
 
-- [x] 设计文档已更新且经 `doc-reviewer` 通过
-- [x] 代码实现与文档一致（`doc-reviewer` 通过）
-- [x] 自动验收全部通过
-- [x] 已执行 `git commit`，message 为任务名
-- [x] `board-keeper` 已更新 `docs/PROGRESS.md` 并归档历史
-
-（以上 5 条对 W1 E1 全部 6 Story 与本对话的文档变更，逐 commit 满足）
+- [ ] 设计文档已更新且经 `doc-reviewer` 通过
+- [ ] 代码实现与文档一致（`doc-reviewer` 通过）
+- [ ] 自动验收全部通过
+- [ ] 已执行 `git commit`，message 为任务名
+- [ ] `board-keeper` 已更新 `docs/PROGRESS.md` 并归档历史
 
 ---
 
-## 本次对话产出概要（2026-05-11）
+## 本次对话产出概要（2026-05-11 12:50）
 
-### 文档（2 commit）
-1. `d1b489c` — §3.1/§3.3 Node v20 LTS → v22 LTS（v1.6 Changelog 留痕，先文档后代码）
-2. `dae529a` — pnpm@10.x → @11.x（与本地 `npm i -g pnpm@latest` 实测 11.0.9 对齐）
+### 决策
+- 用户确认 M1 "Hello Tank" 为最小可玩包目标（4 人同房间见到彼此静态坦克）
+- 用户确认 **E5 不裁剪**，按文档完整 7 Story 实施（grid + 地图 + 碰撞 + swept 子弹一次到位）
+- 任务顺序：E2 → E1-S5 skeletons → E4 → E5 → E3 → M1 收束
 
-### 代码（6 commit，逐 Story 提交）
-1. `37eadfd` — E1-S1.1 monorepo 初始化（package.json + pnpm-workspace.yaml + tsconfig.base.json + .gitignore + .npmrc）
-2. `c5d060e` — E1-S1.2 三包骨架（client + server + common，含 vite + tsx + composite tsconfig）
-3. `83d6cf0` — E1-S1.3 ESLint + Prettier（flat config + canary 验证 3 种逃逸）
-4. `3907b50` — E1-S1.4 GitHub Actions CI（`.github/workflows/ci.yml`）
-5. `c149def` — E1-S1.5 Playwright bootstrap（cp F6 双文件 + SHA-256 校验）
-6. `5d6a74d` — E1-S1.6 一键启动脚本（`run-p dev:server dev:client`，2s 内就绪）
-
-### 关键技术决策（已就绪）
-- pnpm 11.0.9 + Node v22+（本地）/ Node 22 LTS（CI）
-- `engine-strict=true`，禁止跨包 hoist（`shamefully-hoist=false`），与 §11.2 模块边界一致
-- `@typescript-eslint/no-explicit-any: error` + `ban-ts-comment` 全 4 项禁用
-- TypeScript composite projects（common ← server / client 引用，支持 incremental tsc -b）
-- Playwright webServer 双端并行启动 + reuseExistingServer（本地 reuse, CI 新起）
+### 即将开始
+- 任务 1：E2-S2.1 SQLite 初始化（进行中）
 
 ---
 
 ## 历史归档
 
 - `docs/progress-history/2026-05-09-2119.md` — v1.5 Momus OKAY，立项收束
-- `docs/progress-history/2026-05-11-1047.md` — W1 E1 工程脚手架 6 Story 全完成（本次对话快照）
+- `docs/progress-history/2026-05-11-1047.md` — W1 E1 工程脚手架 6 Story 全完成
+- `docs/progress-history/2026-05-11-1250.md` — M1 "Hello Tank" 启动前快照（本次对话起点）
 
 > 历史只追加、不覆盖、不删除。
