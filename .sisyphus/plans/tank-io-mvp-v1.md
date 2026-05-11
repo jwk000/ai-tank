@@ -1165,7 +1165,7 @@ File 5: server/src/game.ts                      （房间主循环）
 | **F1** | `.sisyphus/plans/skeletons/F1-byteStream.ts` | `common/src/utils/byteStream.ts` | ~410 | `eb36a8cfaa3d6e20` | Suroi 派生 |
 | **F2** | `.sisyphus/plans/skeletons/F2-packetStream.ts` | `common/src/packets/packetStream.ts` | ~120 | `8eaa89b319427215` | Suroi 派生 |
 | **F3** | `.sisyphus/plans/skeletons/F3-grid.ts` | `server/src/utils/grid.ts` | ~185 | `7184db104efe1985` | Suroi 派生 |
-| **F4** | `.sisyphus/plans/skeletons/F4-baseBullet.ts` | `common/src/utils/baseBullet.ts` | ~165 | `e87bc9d4f126bcf3` | Suroi 派生 |
+| **F4** | `.sisyphus/plans/skeletons/F4-baseBullet.ts` | `common/src/utils/baseBullet.ts` | ~172 | `f1fdee88fd728141` | Suroi 派生（ADR-011-amend-2 已修订；amend 前 `e87bc9d4f126bcf3`） |
 | **F5-stub-gameObject** | `.sisyphus/plans/skeletons/F5-stub-gameObject.ts` | `server/src/objects/gameObject.ts` | ~35 | `f09647801cd34216` | tank-io stub |
 | **F5-stub-player** | `.sisyphus/plans/skeletons/F5-stub-player.ts` | `server/src/objects/player.ts` | ~30 | `8344c30585034b3f` | tank-io stub |
 | **F5-stub-bullet** | `.sisyphus/plans/skeletons/F5-stub-bullet.ts` | `server/src/objects/bullet.ts` | ~30 | `4e45d126a2db4a18` | tank-io stub |
@@ -1563,6 +1563,94 @@ pnpm -F @tank-io/server typecheck
 > - [ ] `pnpm -F @tank-io/server typecheck` 0 退出。
 > - [ ] §13.C.7 amend-2 修复清单 M1-M4 + M3 stub 清单完整且与代码实现一致。
 > - [ ] amend-2 不引入对 §13.C.6.1 vendor 来源映射表的任何修改。
+
+### C.8 ADR-011-amend-3：vendor lint/format 例外（ESLint + Prettier 静默豁免）
+
+> **背景**：§13.C.7 amend-2 代码落地后，`pnpm -r typecheck` + `pnpm -r build` 全部 0 退出，但 `pnpm lint` 与 `pnpm format:check` 报错 25 + 12 条，分布如下：
+>
+> | 来源类别 | 文件清单 | ESLint 错误 | Prettier 不通过 | 关联 ADR |
+> |---|---|---|---|---|
+> | F1 vendor (byteStream) | `common/src/utils/byteStream.ts` | 3 | ✗ | §13.C.6 |
+> | F2 skeleton (packetStream) | `common/src/packets/packetStream.ts` | 2 (any) | ✗ | §13.C.6 |
+> | F4 vendor (baseBullet) | `common/src/utils/baseBullet.ts` | 2 | ✗ | §13.C.6 + amend-2 |
+> | F5 skeleton (game.ts) | `server/src/game.ts` | 7 | ✗ | §13.C.6 + amend-2 |
+> | F7 vendor (vector) | `common/src/utils/vector.ts` | 0 | ✗ | §13.C.6.1 amend-1 |
+> | F8 vendor (math) | `common/src/utils/math.ts` | 0 | ✗ | §13.C.6.1 amend-1 |
+> | F9 vendor (hitbox) | `common/src/utils/hitbox.ts` | 1 (@ts-expect-error) | ✗ | §13.C.6.1 amend-1 |
+> | F10 vendor (misc) | `common/src/utils/misc.ts` | 9 (any + 表达式) | ✗ | §13.C.6.1 amend-1 |
+> | F11 vendor (random) | `common/src/utils/random.ts` | 1 | ✗ | §13.C.6.1 amend-1 |
+>
+> 上述报错绝大多数是 **Suroi 上游既有风格**（多用 `any` 协助序列化泛型；保留 `@ts-expect-error` 在 hitbox 不可避免的位置）。修复任一条都将违反以下三条已立项约束：
+>
+> 1. **§13.C.6 防滑坡**："不允许在粘贴阶段做任何'顺手优化'"
+> 2. **§13.C.6.1 amend-1 防滑坡**："❌ '顺手'整理 import 顺序、格式化、重命名"
+> 3. **§13.C.7 amend-2 防滑坡**："❌ 改 F7-F11 vendor 文件"
+>
+> 同时 AGENTS.md §5 要求 `pnpm lint` + `pnpm format:check` 0 退出作为任务完成判定。**两条约束自 amend-1 立项起即冲突**，因报错被早期 TS2307 雪崩屏蔽未及时显现，amend-3 是补登记。
+>
+> **决策**：在 `eslint.config.js` 的 `ignores` 段与 `.prettierignore` 文件中显式登记 vendor 路径白名单，作为静默豁免；不修改任何 vendor / skeleton 代码内容。
+>
+> **amend-3 与 amend-1/amend-2 的关键差异**：
+>
+> | Amend | 范畴 | 输出 |
+> |---|---|---|
+> | amend-1 | 扩 vendor 边界（F7-F11 入库） | §C.6.1 来源映射 + §C.6.3/4 配置 |
+> | amend-2 | 修复已入库骨架自身缺口（F4 + 6 stub + Game.warn） | §C.7 修复清单 |
+> | **amend-3** | **质量门豁免**（不改代码、改 lint/format 配置） | **§C.8 豁免清单 + 配置 patch** |
+>
+> **豁免清单**（ESLint `ignores` 数组 + `.prettierignore` 同步增补）：
+>
+> ```
+> common/src/utils/baseBullet.ts      (F4   Suroi 派生，ADR-011 §13.C.6)
+> common/src/utils/byteStream.ts      (F1   Suroi 派生，ADR-011 §13.C.6)
+> common/src/utils/hitbox.ts          (F9   Suroi vendor，amend-1 §13.C.6.1)
+> common/src/utils/math.ts            (F8   Suroi vendor，amend-1 §13.C.6.1)
+> common/src/utils/misc.ts            (F10  Suroi vendor，amend-1 §13.C.6.1)
+> common/src/utils/random.ts          (F11  Suroi vendor，amend-1 §13.C.6.1)
+> common/src/utils/vector.ts          (F7   Suroi vendor，amend-1 §13.C.6.1)
+> common/src/packets/packetStream.ts  (F2   Suroi 派生，ADR-011 §13.C.6)
+> server/src/game.ts                  (F5   Suroi 派生，ADR-011 §13.C.6)
+> ```
+>
+> **不在豁免清单的 Suroi 派生文件**：
+> - `server/src/utils/grid.ts`（F3）—— 当前 lint 0 错、prettier 0 不通过，**暂不豁免**；若后续 Suroi 同步引入新违例再追加（amend-3 已建立的豁免框架可直接扩展，不需立 amend-4）。
+> - `server/src/objects/{gameObject,player,bullet}.ts`（F5-stub-*）—— tank-io 自研 stub，非 Suroi 派生，**不豁免**；其代码自始至终遵守项目 lint/format 规范。
+>
+> **不在豁免清单但 prettier 不通过的非-vendor 文件**：
+> - `server/src/auth/jwt.ts` + `server/src/auth/routes.ts` —— 历史代码（非 vendor、非本次 E1-S5 改动），prettier 风格问题。**应在 E1-S5 commit 中一并 `prettier --write` 修复**（不属 amend-3 范畴，属常规风格修复）。
+>
+> **配置变更点**：
+>
+> 1. `/Users/happyelements/ai-games/ai-tank/eslint.config.js` 第 7-17 行的 `ignores` 数组追加 9 条 vendor 路径。
+> 2. `/Users/happyelements/ai-games/ai-tank/.prettierignore` 追加同样 9 条 vendor 路径 + 节标题注释。
+>
+> **不允许的 amend-3 内容**（防滑坡）：
+> - ❌ 删除 vendor 文件中的 `any` / `@ts-expect-error`（这是 Suroi 上游既有，verbatim 必须保留）
+> - ❌ `eslint --fix` 或 `prettier --write` 应用到 vendor 文件
+> - ❌ 把豁免扩大到非-vendor 项目自研代码（auth/grid/objects/utils/client 等）
+> - ❌ 把 ESLint `no-explicit-any` 改为 `warn` / `off` 全局（应该用 ignores 局部豁免，保持非 vendor 代码严格）
+> - ❌ 引入新依赖
+>
+> **质量影响评估**：
+> - 豁免 vendor 后，**项目自研代码的 ESLint + Prettier 仍 100% 强制**（auth/grid/objects/utils 等 tank-io 自研路径 unchanged）。
+> - 豁免文件仍受 TypeScript strict 检查（typecheck 仍 0 退出，amend-1 §13.C.6.4 已确保）。
+> - 若 Suroi 主干 future 同步引入新 vendor 文件，**需在本节豁免清单追加路径**（amend-3 框架不变，不需立 amend-N）。
+> - 若 vendor 文件因 amend 必要而需要修改（如 amend-2 修 F4 那样），仍走 ADR-011-amend-N 流程；amend-3 只豁免静态检查，不豁免文档登记义务。
+>
+> **失效条件 / 后续 amend 触发器**：
+> - 若 Suroi 上游接受我们的 PR 修复其 `any` 用法 → 同步上游 + 从 amend-3 豁免清单移除对应文件 + 重跑 lint 验收。
+> - 若决定走「fork Suroi + 全面 lint 化」路线（重大架构变更）→ 立 ADR-011-amend-N 撤销 amend-3。
+> - 若 ESLint / Prettier 规则集本身变化（如升级 eslint v9、改 rule set）→ 重新评估豁免范围。
+>
+> **验收**（doc-reviewer 关注点）：
+> - [ ] `eslint.config.js` `ignores` 数组含 9 条 vendor 路径（精确匹配文件，非 glob 扩大）。
+> - [ ] `.prettierignore` 追加同样 9 条 vendor 路径。
+> - [ ] vendor 文件本身**未被修改**（git diff 仅显示 eslint.config.js 与 .prettierignore 的增补）。
+> - [ ] `pnpm lint` 0 退出。
+> - [ ] `pnpm format:check` 0 退出。
+> - [ ] 非 vendor 文件（grid.ts、auth/*、objects/*、客户端等）仍参与 lint + format 检查（豁免不扩大）。
+> - [ ] amend-3 §13.C.8 节登记完整且与配置 patch 一致。
+> - [ ] amend-3 不修改 §13.C.6.1 vendor 来源映射表，不修改 §13.C.7 amend-2 清单。
 
 ### D. 地图蓝图与 UI 草图（C 任务交付物）
 
