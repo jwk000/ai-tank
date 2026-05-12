@@ -1,21 +1,23 @@
-// File: common/src/packets/joinPacket.ts (STUB)
-// 用途：F2 packetStream 引用的最小占位 stub，将由 E2-S2.4 替换为真实实现
-// 替换时机：见 §13.C.4 包类型契约 + ADR-011-amend-2 §13.C.7
+// File: common/src/packets/joinPacket.ts
+// 用途：JoinPacket（C→S, PacketType.Join = 4）— 客户端 WS upgrade 后首个 binary frame，携带 JWT 完成鉴权
+// 契约：§4.7.1 JoinPacket 字段表 + §4.4.2 鉴权时序
+// stub → real 升级登记：§13.C.7.1 M3 stub 升级路线图（E2-S2.4）
 
 import { type TankIOByteStream } from "../utils/byteStream";
 import { PacketType } from "./packetStream";
 
 export interface JoinPacketData {
     readonly type: PacketType.Join;
-    // 真实字段见 §13.C.4 + E2-S2.4
+    /** jose HS256 JWT；§4.6 BODY_BYTES_LIMIT=4KB 业务上限（F2 writeString u16 prefix 上限 65535，超 4096 字节由业务层校验 → close 4001 AUTH_FAILED） */
+    readonly token: string;
 }
 
 export const JoinPacket = {
-    serialize(_stream: TankIOByteStream, _data: JoinPacketData): void {
-        // STUB: 真实实现见 E2-S2.4 Story
+    serialize(stream: TankIOByteStream, data: JoinPacketData): void {
+        stream.writeString(data.token);
     },
-    deserialize(_stream: TankIOByteStream): JoinPacketData {
-        // STUB: 真实实现见 E2-S2.4 Story
-        return { type: PacketType.Join };
+    deserialize(stream: TankIOByteStream): JoinPacketData {
+        const token = stream.readString();
+        return { type: PacketType.Join, token };
     }
 };

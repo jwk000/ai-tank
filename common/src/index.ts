@@ -12,3 +12,9 @@ export const TICK_HZ = 30;
 
 /** 服务端快照下发频率（Hz），见 ADR-002 / §4.4 */
 export const SNAPSHOT_HZ = 12;
+
+// 协议层公共导出（§4.7 / §4.7.1 / §13.C.4 包契约，E2-S2.4 起按需追加）
+export { TankIOByteStream } from "./utils/byteStream.js";
+export { PacketStream, PacketType } from "./packets/packetStream.js";
+export type { JoinPacketData } from "./packets/joinPacket.js";
+export type { JoinedPacketData } from "./packets/joinedPacket.js";
