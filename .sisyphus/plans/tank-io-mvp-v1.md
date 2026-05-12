@@ -518,6 +518,138 @@ setInterval(() => {
 - 协议开销 / 抖动余量 5 KB/s
 - **合计 ≈ 13 KB/s**，远低于 50 KB/s 上限 ✅
 
+#### 4.4.2 WS 底座装配（uWebSockets.js@20.51 单端口模式）
+
+> 落实 §3.1 / §3.3 "服务端 WS = uWebSockets.js@20.51" 选型；定义 main.ts 入口 / HTTP 路由 / WS 路由的装配方式与生命周期。对应 E2-S2.4 / E4 / E5-S5.7 三 Story 的代码底座。
+
+**装配模式**：单端口 uWS App 同时服务 HTTP + WS
+
+```
+                    ┌────────────────────────────────┐
+                    │  uWS.App() 监听 :8080          │
+                    │                                │
+client (browser)    │   ├─ GET  /health    (HTTP)   │
+─── HTTP/WS ──────▶ │   ├─ POST /register  (HTTP)   │
+                    │   ├─ POST /login     (HTTP)   │
+                    │   └─ WS   /ws        (binary) │
+                    └────────────────────────────────┘
+                                  │
+                                  ▼
+                            Game (30Hz tick)
+```
+
+**为什么单端口**：
+- uWS 是独立 Node addon（非 Node http server 包装），不能与 `http.createServer` 共存同端口。
+- 双端口（HTTP :8080 + WS :8081）会引入两个 base URL，前端 / Caddy / Docker compose 都要双配置，运维成本不值得。
+- uWS 的 `.get()` / `.post()` 路由 API 足以覆盖 §4.5 现有 3 个 HTTP 端点（/health /register /login），迁移成本 < 2h。
+
+**入口文件结构（server/src/main.ts）**：
+
+```typescript
+import uWS from "uWebSockets.js";
+import { TICK_HZ, PROTOCOL_VERSION } from "@tank-io/common";
+import { getDb, getActiveDbPath } from "./db/index.js";
+import { handleLoginUws, handleRegisterUws } from "./auth/routes.js";
+import { attachWebSocketRoutes } from "./ws/server.js";
+
+const HTTP_PORT = Number(process.env.PORT ?? 8080);
+
+getDb();
+
+const app = uWS.App();
+
+// HTTP 路由（迁移自原 node:http 实现）
+app.get("/health", (res) => {
+    res.cork(() => {
+        res.writeStatus("200 OK")
+           .writeHeader("Content-Type", "application/json")
+           .end(JSON.stringify({ ok: true, tickHz: TICK_HZ, protocol: PROTOCOL_VERSION }));
+    });
+});
+app.post("/register", handleRegisterUws);
+app.post("/login", handleLoginUws);
+
+// WS 路由（E2-S2.4 落地）
+attachWebSocketRoutes(app);
+
+app.listen(HTTP_PORT, (token) => {
+    if (!token) throw new Error(`[tank-io/server] failed to listen on :${HTTP_PORT}`);
+    console.log(`[tank-io/server] listening on http://localhost:${HTTP_PORT} (tickHz=${TICK_HZ})`);
+});
+```
+
+**WS 路由结构（server/src/ws/server.ts）**：
+
+```typescript
+import type { TemplatedApp } from "uWebSockets.js";
+
+interface AuthState {
+    readonly status: "AWAITING_AUTH" | "AUTHED";
+    readonly uid: number;       // 0 until AUTHED
+    readonly username: string;  // "" until AUTHED
+    readonly authDeadlineMs: number; // open + 3000ms; 超时 close 4001
+}
+
+export function attachWebSocketRoutes(app: TemplatedApp): void {
+    app.ws<AuthState>("/ws", {
+        idleTimeout: 120,
+        maxPayloadLength: 16 * 1024,
+        compression: 0, // uWS.DISABLED；二进制协议不压缩
+        upgrade: (res, req, context) => {
+            // 不在 upgrade 阶段验 JWT（§4.7 行 573：JWT 走首包）
+            // 仅完成 ws handshake，设置初始 UserData
+            const secKey = req.getHeader("sec-websocket-key");
+            const secProto = req.getHeader("sec-websocket-protocol");
+            const secExt = req.getHeader("sec-websocket-extensions");
+            res.cork(() => {
+                res.upgrade<AuthState>(
+                    { status: "AWAITING_AUTH", uid: 0, username: "", authDeadlineMs: Date.now() + 3000 },
+                    secKey, secProto, secExt, context
+                );
+            });
+        },
+        open: (ws) => {
+            // 启动 3s 鉴权超时（未在 3s 内收到 0x01 JoinPacket 则 close 4001）
+            // 实现细节见 E2-S2.4 代码
+        },
+        message: (ws, message, isBinary) => {
+            // 首包必须 binary + type=0x01 (JoinPacket)，否则 close 4001
+            // 验收 JWT → ws.getUserData() 升级为 AUTHED
+            // 详见 E2-S2.4 代码
+        },
+        close: (ws, code, _message) => {
+            // 清理 §4.5 进程内 Map 中的会话条目
+        },
+    });
+}
+```
+
+**鉴权时序**（与 §4.6 表格 "WS 鉴权" 行协同 — 实际鉴权落点是 **message handler 的首个 binary frame**，open 仅设置 3s 超时定时器；§4.6 该行已由本节延伸细化）：
+
+```
+client                                  server (uWS)
+  │── HTTP Upgrade ──▶│                  upgrade handler: setUserData(AWAITING_AUTH, deadline=now+3s)
+  │◀──── 101 ─────────│                  open handler: schedule deadline check (setTimeout 3s)
+  │── binary first ──▶│                  message handler:
+  │  (PacketStream:    │                    if !isBinary → ws.end(4001, "AUTH_FAILED")
+  │   u8 type=4,JWT)   │                    PacketStream.deserialize() → { type=Join=4, token }
+  │                    │                    if type ≠ Join → ws.end(4001, "AUTH_FAILED")
+  │                    │                    if !token | len>4096 → ws.end(4001, "AUTH_FAILED")
+  │                    │                    await verifyToken(token) → { uid, username } | null
+  │                    │                    if null → ws.end(4001, "AUTH_FAILED")
+  │                    │                    if 已有同 uid 活跃 ws → 老 ws.end(4002, "REPLACED")
+  │                    │                    setUserData(AUTHED, uid, username); clear deadline
+  │◀── binary Joined ──│                    send JoinedPacket { type=3, playerId, tick=0 }
+```
+
+**关键约束**：
+- **3s 鉴权超时**：未在握手后 3s 内收到合法 JoinPacket（type=4）→ close 4001。防止未鉴权连接占用资源 / DoS。
+- **首包之外的任何消息在 AWAITING_AUTH 状态被拒**：close 4001 "AUTH_FAILED"。即使 ping/pong 也不放过。
+- **`res.upgrade` 阶段不验 JWT**：保 §4.7 协议层的"JWT 走首包"语义；upgrade 阶段任何拒绝都改用 close 4001 在 open 后立即触发（保持 §9.5 E2-S2.4 验收"close 4001"语义不变）。
+- **`ws.getUserData()` 模式**：避免在 ws 外部维护 Map 引用，uWS 推荐用法（见 librarian 报告 task `ses_1e8d9c6daffedZHBNG69GjdoE2`）。
+- **`res.cork()`**：所有 cork 调用均包裹 res.write / res.upgrade，单次 syscall 批量写出。uWS 强约束。
+- **`req` 栈分配**：upgrade handler 内必须同步把 req 信息（`getHeader` 三件）拷出，await 之后 req 已失效。
+
 ### 4.5 数据存储与会话
 | 数据 | 位置 |
 |---|---|
@@ -552,8 +684,8 @@ CREATE TABLE stats (
 
 | 检查项 | 实现位置 | 说明 |
 |---|---|---|
-| WS 鉴权 | wsHandler open | 仅接受携带有效 JWT 的连接 |
-| 单账号唯一会话 | RoomManager | 同账号二次连入踢掉旧连接 |
+| WS 鉴权 | wsHandler message (首包 Join=4) | JWT 走 §4.7 / §4.7.1 JoinPacket 首包传递（§4.4.2 时序图 + §4.7.1 字段契约）。AWAITING_AUTH → AUTHED；任一失败 `ws.end(4001, "AUTH_FAILED")`；3s 鉴权超时同 close 4001。E2-S2.4 落地。 |
+| 单账号唯一会话 | RoomManager | 同账号二次连入：老连接 `ws.end(4002, "REPLACED")`，新连接接管。E5-S5.7 落地。 |
 | 输入频率限速 | rateLimit | 每客户端 ≤ 50 Hz 输入消息 |
 | 移动速度 cap | MovementSystem | 期望速度 = clamp(基础 × 修饰, 0, maxSpeed) |
 | 距离合法性 | MovementSystem | 单 tick 位移 ≤ maxSpeed×dt×1.5，否则忽略输入 |
@@ -568,17 +700,21 @@ CREATE TABLE stats (
 ### 4.7 协议设计（二进制）
 
 #### 消息类型
-| 方向 | ID | 名称 | 说明 |
-|---|---|---|---|
-| C→S | 0x01 | JoinRoom | 携带 JWT |
-| C→S | 0x02 | InputState | 序号 + WASD + 炮塔角 + 开火位 |
-| C→S | 0x03 | RequestUpgrade | 升级哪个属性 |
-| C→S | 0xFE | Ping | timestamp |
-| S→C | 0x81 | RoomSnapshot | tick + delta entities |
-| S→C | 0x82 | EventBatch | 击杀/爆炸/拾取/buff/空投 |
-| S→C | 0x83 | YouDied | 凶手 / 排名 / 经验结算 |
-| S→C | 0x84 | RoomEnd | 排名 |
-| S→C | 0xFF | Pong | echo |
+
+> **现状（v1.5+）**：原表为 v1.3 立项草案；E1-S5 落盘后实际 PacketType 由 `common/src/packets/packetStream.ts` F2 骨架（Suroi verbatim）钉死为下表。原草案 ID（0x01/0x02/...）已废止，统一采用 F2 enum：
+
+| 方向 | PacketType | enum 值 | 落地 Story | 状态 | 说明 |
+|---|---|---|---|---|---|
+| S→C | `GameOver` | 1 | E8 | stub | 战局结束（排名 / 经验结算） |
+| C→S | `Input` | 2 | E4-S4.1 / E6 | stub | 每帧输入（序号 + WASD + 炮塔角 + 开火位） |
+| S→C | `Joined` | 3 | **E2-S2.4** / E5-S5.7 | E2-S2.4 仅最小契约 | 服务端鉴权通过 + 房间数据下发（playerId / tick） |
+| C→S | `Join` | 4 | **E2-S2.4** | E2-S2.4 真实化 | **JoinPacket，唯一字段 token: string（JWT）** |
+| S→C | `Kill` | 5 | E7 | stub | 击杀事件 |
+| S→C | `Update` | 6 | E5-S5.7 / E6 | stub | 12Hz 快照（增量实体） |
+
+> **后续 PacketType 扩展规则**：添加新包必须 (a) 在 F2 packetStream.ts `PacketType` enum 追加 + Packets 数组追加同序条目 + 触发 ADR-011-amend-N（§13.C.6 防滑坡：F2 vendor 改动须 amend） (b) 在本表追加行 (c) 在 §4.7.1 新增对应字段契约。
+
+> **保留草案的 Ping/Pong 等设计**：草案中的 Ping/Pong / RoomSnapshot / EventBatch 等暂未落盘 PacketType，由 E4-S4.3（Ping/Pong）/ E5（RoomSnapshot 映射 Update）/ E7（EventBatch 映射 Kill+GameOver）各 Story 在对应 amend 中追加 enum 条目时同步登记。
 
 #### 实体增量字段位（示例：Tank）
 ```
@@ -588,6 +724,43 @@ CREATE TABLE stats (
   if hp:     [hp u8]
   ...
 ```
+
+#### 4.7.1 包契约（首批：JoinPacket / JoinedPacket）
+
+> 落实 §4.7 "Join = enum 4 / Joined = enum 3"，对应 E2-S2.4 + §13.C.7 amend-2 M3 stub 升级路径。
+> 本节为 §13.C.4 "包类型契约"的首批正式落盘（amend-2 行 1499/1528 等历史引用均锚定本节）。后续 InputPacket / UpdatePacket / KillPacket / GameOverPacket 由 E4 / E5 / E7 / E8 各 Story 在本节追加。
+
+**JoinPacket（C→S `PacketType.Join` = enum 4）** — 客户端 WS upgrade 完成后发出的**第一个**二进制包；唯一目的：携带 JWT 完成鉴权
+
+| 字段 | 类型 | 编码（byteStream） | 说明 |
+|---|---|---|---|
+| `type` | `PacketType.Join` (= 4) | F2 packetStream 包头 u8 中传输 | — |
+| `token` | `string` | `writeASCIIString(token)` / `readASCIIString()`（最大长度 4096） | jose HS256 JWT；上限 4096 字节足以容纳 typ/alg + payload + sig（实测 ~250 字节）。超长视为伪造，close 4001 |
+
+> **编码量化**：
+> - JWT 上限 4096 字节延续 §4.6 BODY_BYTES_LIMIT=4KB，与 /register /login 一致。
+> - JoinPacket 不含房间 ID / 昵称 / 皮肤 — MVP 单房间默认匹配（§4.5 行 526 进程内 Map）。
+> - 不含 protocolVersion — 通过 /health 200 响应 `{tickHz, protocol}` 在登录前协商。
+
+**JoinedPacket（S→C `PacketType.Joined` = enum 3）** — 服务端 JWT 验收通过后下发的握手确认
+
+| 字段 | 类型 | 编码 | 说明 |
+|---|---|---|---|
+| `type` | `PacketType.Joined` (= 3) | 包头 | — |
+| `playerId` | `u16` | `writeUint16` | 服务端分配的玩家实体 ID（用于客户端识别自机） |
+| `tick` | `u32` | `writeUint32` | 当前服务端 tick（客户端用于对齐 §4.4 增量基线） |
+
+**E2-S2.4 范围内的 close 4001 触发条件**（任一即触发，reason 统一为 `"AUTH_FAILED"` 不区分细分原因）：
+- WS open 后 3 秒内未收到任何 binary frame（鉴权超时，§4.4.2 装配约束）
+- 首包不是 binary frame（含 text frame / 控制 frame）
+- 首包二进制头 `type` 字段 ≠ `PacketType.Join` (= 4)
+- `token` 字段缺失 / 长度 0 / 长度 > 4096
+- `verifyToken(token)` 返回 `null`（伪造签名 / 过期 / 用户已删 / 解析失败 — jose 报错统一吃掉）
+
+**close 4002 "REPLACED"**（单账号唯一会话，§4.6）：
+- 当 JWT 验收通过、但 §4.5 进程内 Map 已有同 uid 活跃 ws → **老 ws** 收 close 4002 "REPLACED"；新 ws 接管并下发 JoinedPacket。E2-S2.4 仅需登记 Map / 触发 close 4002；房间状态迁移由 E5-S5.7 落地。
+
+> **E2-S2.4 范围边界**：E2-S2.4 仅做 JoinPacket 真实化 + JWT 鉴权闭环 + 单账号唯一会话。JoinedPacket **仅最小契约下发**（playerId 由会话计数器递增分配；tick 取 0 占位）；真实 tick / 房间实体列表由 E5-S5.7 / E6 各 Story 在对应代码 Story 中接管。
 
 ---
 
@@ -1070,6 +1243,25 @@ chore(ci): bump pnpm to 9.x
   - **amend-1**（2026-05-11，E1-S5 paste-suroi-skeletons 执行期）：扩展 vendor 边界，新增 F7-F11 五个 `common/src/utils/` 依赖文件（vector / math / hitbox / misc / random）。F7/F8/F9/F10 含受控删改（A/B/C 三类切上游耦合），F11 verbatim。详见 §13.C.6.1 来源映射表。
     - **amend-1 配套配置变更（解析策略）**：为使 server typecheck 不依赖 common 先 build，采用 `customConditions: ["development"]` + `exports.<path>.development → src/*.ts` 模式让 dev/typecheck 直接吃源码；同时移除 server/tsconfig.json 的 `references` 字段避免 project reference 与 exports 解析冲突。详见 §13.C.6.3。
     - **amend-1 配套配置变更（strict 例外）**：vendor F7-F11 在 `noUncheckedIndexedAccess: true` 下出 24 个 strict undefined 错误；§13.C.6.1 禁改 vendor 内容；TS `compilerOptions` 是 per-project 不能 per-import 豁免。决策：从 `tsconfig.base.json` 删除 `noUncheckedIndexedAccess: true`，全项目放弃该单项 strict flag。保留 `strict: true` 主体（7 个子 flag）+ 其他独立 flag。详见 §13.C.6.4。
+- ADR-012：WS 鉴权采用 **首包 JWT 模式**（E2-S2.4，§4.7.1 + §4.4.2）
+  - **背景**：E2-S2.4 立项期，librarian 调研（session `ses_1e8d9c6daffedZHBNG69GjdoE2`）给出 uWS JWT 鉴权三选项 — (A) HTTP upgrade 阶段 query string `?token=` (B) `sec-websocket-protocol` header `Bearer <jwt>` (C) WS upgrade 完成后首个 binary frame 携带 JWT。
+  - **选项与权衡**：
+    - **A query string**：日志/referer/历史泄露，被 librarian 强烈反对。
+    - **B subprotocol header**：upgrade 阶段验证，未鉴权连接 0 资源占用；与 OAuth 2.0 RFC 6750 一致；但 close code 仅在 HTTP 401 而非 WS 4001（与 §9.5 E2-S2.4 钉死的 "close 4001" 语义不符）；且 §4.7 行 573 v1.3 立项即写明"JoinRoom 携带 JWT"。
+    - **C 首包 JWT（已选）**：与 §4.7 设计完全一致；close 4001 语义自洽；JoinPacket 字段契约 (§4.7.1) 已自然纳入 §13.C.4 包契约体系；未鉴权连接占用最多 3s（鉴权超时 close 4001）。代价：需要登录后 1 个 RTT 的鉴权交互（vs B 的 0 RTT），但 §4.5 JWT TTL=24h 下登录态稳定，此代价可忽略。
+  - **决策**：选 C。
+  - **后果**：
+    - JoinPacket 升级为真实实现（§13.C.7.1 M3 stub 升级路线图首批）
+    - 新增 §4.4.2 "WS 底座装配" 章节定义 uWS App 单端口模式 + 鉴权时序图
+    - §4.6 "WS 鉴权" 行从单字段变为完整时序（实现位置 = wsHandler message 首包 0x01）
+    - §4.7 PacketType 表格按 F2 packetStream enum 钉死（Join=4 / Joined=3，废弃 v1.3 草案的 0x01 编号）
+    - 未在 3s 内提交合法 JoinPacket → close 4001 "AUTH_FAILED"
+  - **关联代码**：
+    - `server/src/ws/server.ts`（E2-S2.4 新增）
+    - `server/src/main.ts`（uWS App 重写，节省 `node:http`）
+    - `server/src/auth/routes.ts`（适配 uWS HttpResponse 签名）
+    - `common/src/packets/joinPacket.ts`（stub → real）
+    - `common/src/packets/joinedPacket.ts`（stub → 最小 real）
 
 ### C. Suroi 派生代码骨架（W2 直接粘贴）
 
@@ -1563,6 +1755,47 @@ pnpm -F @tank-io/server typecheck
 > - [ ] `pnpm -F @tank-io/server typecheck` 0 退出。
 > - [ ] §13.C.7 amend-2 修复清单 M1-M4 + M3 stub 清单完整且与代码实现一致。
 > - [ ] amend-2 不引入对 §13.C.6.1 vendor 来源映射表的任何修改。
+
+#### C.7.1 M3 stub 升级路线图（E2-S2.4 首批：JoinPacket / JoinedPacket）
+
+> **背景**：行 1551-1554 amend-2 失效条件之一 — "若 §13.C.4 包契约后续扩展 → 在 amend-2 已建立的'自研 stub'框架下追加同样模式的 stub，无需新立 amend-N"。E2-S2.4 是这条规则的首次触发：将 §13.C.7 M3 stub 清单中 **JoinPacket / JoinedPacket** 升级为真实实现。本节为后续 stub→real 升级的范式。
+
+**升级范围**（E2-S2.4 内）：
+
+| stub 文件 | 升级方向 | 字段契约来源 |
+|---|---|---|
+| `common/src/packets/joinPacket.ts` | 真实实现 `{ type, token: string }` + serialize/deserialize | §4.7.1 JoinPacket |
+| `common/src/packets/joinedPacket.ts` | 真实实现 `{ type, playerId: u16, tick: u32 }` + serialize/deserialize | §4.7.1 JoinedPacket |
+
+**升级方式约束**：
+- 替换 stub 内的 `serialize` / `deserialize` 函数体（保持对象字面量结构，不引入 class）
+- 替换 `XxxPacketData` 接口字段（保留 `readonly type: PacketType.Xxx` 不动）
+- 调用 byteStream API（`writeASCIIString` / `readASCIIString` / `writeUint16` / `readUint16` / `writeUint32` / `readUint32`）
+- 不动 F2 packetStream.ts 的 enum / Packets 数组
+- 不动其他 4 个 stub（GameOver / Input / Kill / Update）— 仍 stub 状态
+
+**M3 stub 清单状态更新**（行 1681-1686 表格状态字段变化）：
+
+| 文件 | PacketType ID | 方向 | 升级 Story | 状态 |
+|---|---|---|---|---|
+| `common/src/packets/gameOverPacket.ts` | 1 | S→C | E8 | stub |
+| `common/src/packets/inputPacket.ts` | 2 | C→S | E4-S4.1 / E6 | stub |
+| `common/src/packets/joinedPacket.ts` | 3 | S→C | **E2-S2.4** | **real（仅 playerId/tick 最小契约）** |
+| `common/src/packets/joinPacket.ts` | 4 | C→S | **E2-S2.4** | **real（token）** |
+| `common/src/packets/killPacket.ts` | 5 | S→C | E7 | stub |
+| `common/src/packets/updatePacket.ts` | 6 | S→C | E5-S5.7 / E6 | stub |
+
+**不在 §13.C.7.1 范围**（防滑坡）：
+- ❌ 升级其他 4 个 stub（GameOver / Input / Kill / Update）— 仍由 E4/E5/E7/E8 各 Story 触发
+- ❌ 改动 F2 packetStream.ts enum / Packets 数组
+- ❌ 在 JoinPacket 内塞额外字段（playerName / skinId / etc.）— 见 §4.7.1 "JoinPacket 不含..."
+
+**验收**（doc-reviewer 关注点）：
+- [ ] joinPacket.ts 不再是 stub（serialize/deserialize 内有实际 byteStream 调用）
+- [ ] joinedPacket.ts 不再是 stub（serialize/deserialize 内有实际 byteStream 调用）
+- [ ] F2 packetStream.ts 文件 SHA-256 未变（vendor verbatim）
+- [ ] 其他 4 个 stub 文件 SHA-256 未变
+- [ ] §4.7 PacketType 表格 + §4.7.1 字段契约 + 本节 stub 状态表三处一致
 
 ### C.8 ADR-011-amend-3：vendor lint/format 例外（ESLint + Prettier 静默豁免）
 
