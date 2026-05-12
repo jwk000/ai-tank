@@ -1,7 +1,7 @@
 # 多人在线坦克大战生存游戏 · 开发计划书
 
 > **代号**：`tank-io`（暂定）
-> **版本**：v1.5 · MVP 立项（v1.0 Momus 反馈已并入；v1.2 锁定 §2.3 玩法决策；v1.3 并入 Suroi 派生骨架 §13.C + 地图/UI 蓝图 §13.D + DC6.1–DC6.6 + ADR-011；v1.4 修复 v1.3 阻塞 — 5 个 Suroi 骨架落盘含 SHA-256；v1.5 修复 Momus v1.4 双阻塞 — 增加 3 个 stub（player/bullet/gameObject）+ Playwright bootstrap 骨架 F6.1/F6.2 + §9 E1-S1.5/S1.6 Story + §13.C.6 cp 时序约束）
+> **版本**：v1.7 · MVP 立项（v1.0 Momus 反馈已并入；v1.2 锁定 §2.3 玩法决策；v1.3 并入 Suroi 派生骨架 §13.C + 地图/UI 蓝图 §13.D + DC6.1–DC6.6 + ADR-011；v1.4 修复 v1.3 阻塞 — 5 个 Suroi 骨架落盘含 SHA-256；v1.5 修复 Momus v1.4 双阻塞 — 增加 3 个 stub（player/bullet/gameObject）+ Playwright bootstrap 骨架 F6.1/F6.2 + §9 E1-S1.5/S1.6 Story + §13.C.6 cp 时序约束；v1.6 Node v22 LTS 升级 + pnpm/Playwright 版本锁定；v1.7 E2-S2.4 JWT 鉴权代码落地配套 — §4.7.1 byteStream API 名校正 + §4.4.2 AuthState 补 playerId）
 > **目标**：4–6 周交付可玩 MVP，验证核心循环与多人同步可行性
 > **团队**：制作人 + AI Agent 小队（3–5 个专业化 agent）
 > **依据**：Oracle 架构评审（task `bg_c7f6d03f`）+ Librarian 同类项目调研（task `bg_8a5c03f0`，Suroi 440★ 等产线证据）
@@ -587,6 +587,7 @@ interface AuthState {
     readonly status: "AWAITING_AUTH" | "AUTHED";
     readonly uid: number;       // 0 until AUTHED
     readonly username: string;  // "" until AUTHED
+    readonly playerId: number;  // 0 until AUTHED；AUTHED 后由 nextPlayerId++ 分配，承载 §4.7.1 JoinedPacket.playerId
     readonly authDeadlineMs: number; // open + 3000ms; 超时 close 4001
 }
 
@@ -603,7 +604,7 @@ export function attachWebSocketRoutes(app: TemplatedApp): void {
             const secExt = req.getHeader("sec-websocket-extensions");
             res.cork(() => {
                 res.upgrade<AuthState>(
-                    { status: "AWAITING_AUTH", uid: 0, username: "", authDeadlineMs: Date.now() + 3000 },
+                    { status: "AWAITING_AUTH", uid: 0, username: "", playerId: 0, authDeadlineMs: Date.now() + 3000 },
                     secKey, secProto, secExt, context
                 );
             });
@@ -735,7 +736,7 @@ CREATE TABLE stats (
 | 字段 | 类型 | 编码（byteStream） | 说明 |
 |---|---|---|---|
 | `type` | `PacketType.Join` (= 4) | F2 packetStream 包头 u8 中传输 | — |
-| `token` | `string` | `writeASCIIString(token)` / `readASCIIString()`（最大长度 4096） | jose HS256 JWT；上限 4096 字节足以容纳 typ/alg + payload + sig（实测 ~250 字节）。超长视为伪造，close 4001 |
+| `token` | `string` | `writeString(token)` / `readString()`（F2 byteStream API：u16 length-prefixed UTF-8；最大 65535 字节，业务上 ≤ 4096） | jose HS256 JWT；上限 4096 字节足以容纳 typ/alg + payload + sig（实测 ~250 字节）。读取后业务层校验 `length > 4096 → close 4001`（F2 API 本身不带长度上限参数） |
 
 > **编码量化**：
 > - JWT 上限 4096 字节延续 §4.6 BODY_BYTES_LIMIT=4KB，与 /register /login 一致。
@@ -1770,7 +1771,7 @@ pnpm -F @tank-io/server typecheck
 **升级方式约束**：
 - 替换 stub 内的 `serialize` / `deserialize` 函数体（保持对象字面量结构，不引入 class）
 - 替换 `XxxPacketData` 接口字段（保留 `readonly type: PacketType.Xxx` 不动）
-- 调用 byteStream API（`writeASCIIString` / `readASCIIString` / `writeUint16` / `readUint16` / `writeUint32` / `readUint32`）
+- 调用 byteStream API（F2 vendor 实际签名：`writeString` / `readString` / `writeUint16` / `readUint16` / `writeUint32` / `readUint32`）
 - 不动 F2 packetStream.ts 的 enum / Packets 数组
 - 不动其他 4 个 stub（GameOver / Input / Kill / Update）— 仍 stub 状态
 
@@ -2045,7 +2046,7 @@ W  │  ··  ····  ##############  ····  ··   │  E
 
 ---
 
-**文档版本**：v1.6 · MVP 立项稿（v1.5 + Node v22 LTS 升级 / W1 开工前的版本对齐）
+**文档版本**：v1.7 · MVP 立项稿（v1.6 + E2-S2.4 JWT 鉴权代码落地配套 — §4.7.1 byteStream API 名校正 + §4.4.2 AuthState 补 playerId）
 **下一步**：W1 Day 1 开工 — E1-S1.1 monorepo 初始化（pnpm workspaces，Node v22 LTS）
 
 ---
@@ -2073,3 +2074,23 @@ W  │  ··  ····  ##############  ····  ··   │  E
 **v1.6 不动项**（保持 v1.5 决策）：§2.5 DC、§13.B 11 ADR（含 ADR-002 30Hz/12Hz、ADR-007 二进制协议、ADR-011 Suroi 派生）、§13.C.6 cp 时序、F1–F6 全部 10 个骨架文件原文不动（仅版本字符串升级，骨架代码本身无 Node API 变更需求）。
 
 **ADR 变更标注**：本次 v1.6 不涉及 ADR-002 ~ ADR-011 任何决策反转；仅是 §3.3 依赖锁定的版本对齐，按 §11.4 文档规范，单点修订无需新增 ADR 条目，但需在本 Changelog 留痕。
+
+---
+
+## v1.7 Changelog（E2-S2.4 JWT 鉴权代码落地配套）
+
+| 变更项 | v1.7 修订动作 | 落地位置 |
+|---|---|---|
+| **§4.7.1 byteStream API 名修订** | 原稿 `writeASCIIString` / `readASCIIString` 与 vendor 实际签名不符；F2 packetStream byteStream 实际签名为 `writeString` / `readString`（u16 length-prefixed UTF-8，理论 65535 字节，业务上限 4096 字节由读取后业务校验） | §4.7.1 JoinPacket 字段表行 + §13.C.7.1 升级方式约束行 |
+| **§4.4.2 AuthState 接口补 `playerId` 字段** | 原稿 AuthState 4 字段（status/uid/username/authDeadlineMs），代码层需在 AUTHED 时持有 `playerId` 以构造 §4.7.1 JoinedPacket.playerId；时序图 line 642 已隐含使用，接口定义补齐 | §4.4.2 `interface AuthState` + `res.upgrade<AuthState>(...)` 示例字面量 |
+
+**v1.7 不动项**（保持 v1.6 决策）：§2.5 DC、§13.B 11 ADR（含 ADR-012 决策 C 不变）、§13.C.6 cp 时序、F1-F11 全部 vendor 文件原文不动、§9.5 E2-S2.4 验收标准 4 场景不变。
+
+**E2-S2.4 代码层落地附记**（非文档变更，仅本 Changelog 留痕）：
+
+- **Node 版本**：代码层验收脚本（`server/scripts/verify-e2-s2.4-jwt-auth.ts`）需在 Node v22 LTS 下执行；uWebSockets.js@20.51 预编译 binary 仅支持 Node 18/20/22/23，与项目 §3.3 锁定的 Node v22 区间一致；Node v25（NODE_MODULE_VERSION 141）无 binary。
+- **async-cork 异常修复**：代码 `server/src/ws/server.ts` 的 `safeEnd` 在 message 异步回调（`await verifyToken` 之后）调用 `ws.cork(() => ws.end(code, reason))` 会导致 close 帧未正确刷出（client readyState=CLOSING 永挂；对应 uWS upstream issue #1108 / #1063）。解法：异步路径下直接 `ws.end(code, reason)` 不要 cork（message handler 已被 uWS 自动 cork；end 单帧写入不需要二次 cork）。该修复仅在代码内通过 docs-first 锚定注释保留 4 行（security-critical 必要注释）。
+- **5 验收门全 0 退出**：typecheck / build / eslint / prettier / `pnpm --filter @tank-io/server test`（4 场景：valid / forged / expired / missing 全部 PASS）。
+- **新增 npm script**：`server/package.json` 的 `test` 替换为 `tsx scripts/verify-e2-s2.4-jwt-auth.ts`；同时暴露 `verify:e2-s2.4` 别名。
+
+**ADR 变更标注**：本次 v1.7 不涉及 ADR-002 ~ ADR-012 任何决策反转；仅是 §4.4.2 接口字段补齐 + §4.7.1 API 名校正，按 §11.4 文档规范，单点修订无需新增 ADR 条目，但需在本 Changelog 留痕。
