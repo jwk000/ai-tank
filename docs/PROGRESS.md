@@ -1,7 +1,7 @@
 # tank-io 项目进度看板
 
 > 由 `board-keeper` 维护。每次对话结束时刷新本文件，并将历史快照归档至 `docs/progress-history/`。
-> 当前快照对应：**2026-05-11 20:25** 对话轮次（E1-S5 paste-suroi-skeletons 闭环 + ADR-011 amend-1/2/3 系列落地）。
+> 当前快照对应：**2026-05-12 10:42** 对话轮次（E2-S2.4 JWT 鉴权代码层闭环 + 文档 v1.7 配套）。
 
 ---
 
@@ -63,7 +63,7 @@
 | E2-S2.1 SQLite 初始化 | Backend | 已完成 | `server/data/tankio.db` 生成；`.tables` 显示 `stats users`；users/stats schema 与 §4.5 一字不差；§4.5 补充 WAL+FK pragma 实现要求 | §9.5 E2 / §4.5 | `88bb3bd` |
 | E2-S2.2 注册接口 | Backend | 已完成 | 6 场景实测：alice 首注册 200、重复 409、`u` 短/`p` 短各 400、空 body 400、未知路由 404；DB 校验 `users(id=1,alice,hashlen=60)` + `stats(1,0,0,0,0)` 事务双写成功；§4.6 校验链：username `[A-Za-z0-9_]{3,20}` / password [6,128] / body ≤4KB / bcrypt rounds=10 | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `8e13f6b` |
 | E2-S2.3 登录接口 | Backend | 已完成 | 6 场景实测：正确密码 200+JWT、错误密码 401、不存在用户 401（信息泄露最小化，§4.6）、`u`/`p` 校验失败 400、空 body 400；JWT 解码验证 `header={alg:HS256}` + `payload={uid,username,iat,exp}` + TTL=86400s（§4.5 "token 过期时长=24h"）；sign/verify 闭环 4 场景全过（正常/篡改/垃圾/unknown）；jose@6.2.3（librarian 推荐，纯 ESM 零依赖） | §9.5 E2 / §4.3.1 / §4.5 / §4.6 | `dd56be7` |
-| E2-S2.4 JWT 鉴权 | Backend | 进行中（下一步） | 伪造 token WS close 4001 | §9.5 E2 / §4.6 |
+| E2-S2.4 JWT 鉴权 | Backend | 已完成 | 4 场景验收脚本 4/4 PASS（valid → JoinedPacket bytes / forged → close 4001 / expired → close 4001 / missing → close 4001 超时 3s）；全迁 uWebSockets.js@20.51 单端口 App；首包 binary JoinPacket（type=4 + JWT string）路径；状态机 `AWAITING_AUTH → AUTHENTICATED`；`activeSessions` Map by uid + 重复登录 close 4002 REPLACED；`safeEnd` 修复 uWS async-cork close 帧丢失（issue #1108/#1063）；Node v22.13.0（nvm install + rebuild better-sqlite3/bcrypt）；5 验收门 0 退出（typecheck/build/eslint/prettier/test）；doc-reviewer 二轮 PASS（代码 7/7 + doc patch 5/5） | §9.5 E2 / §4.4.2 / §4.6 / §4.7.1 / §13.C.7.1 | `5561894`（代码） / `06720ec`（docs v1.7） |
 
 ### M1 · 骨架拷贝 + WS 通信与协议（E1-S5 + E4）
 
@@ -257,9 +257,65 @@
    - 全链路：pnpm typecheck/lint/build 全绿
 
 ### 即将开始
-- E2-S2.4 JWT WS 鉴权（伪造/过期 token close 4001）
-- 或：E4-S4.1 二进制编解码（基于 F1 byteStream + F2 packetStream 骨架展开）
+- E4-S4.1 二进制编解码（基于 F1 byteStream + F2 packetStream 骨架展开）
 - 或：E5-S5.1 30Hz 主循环（基于 F5 game.ts 骨架）
+- 或：E3-S3.1 登录页（前端，可与 E4/E5 并行）
+
+---
+
+## 本次对话产出概要（2026-05-12 10:42）
+
+### 关键决策（本轮新增 8 个）
+- 决策 1：拒 ws@8 变更，保 §3.3 `uWebSockets.js@20.51`（用户拒受 librarian 推荐的 ws@8 切换）
+- 决策 2：保 §4.7 "JoinRoom 首包携带 JWT" 路径，不切 sec-websocket-protocol header
+- 决策 3：close 4001 适用首包 binary 验收失败；4002 适用重复登录
+- 决策 4：全迁 uWebSockets.js App（HTTP + WS 同端口同一 listener）
+- 决策 5：文档 / 代码 commit 分离（AGENTS.md §3）— 实际产出 3 commit：docs（`9e0e032`）+ 代码（`5561894`）+ docs v1.7 配套（`06720ec`）
+- 决策 6：Node 切 v22.13.0（uWS@20.51 NODE_MODULE_VERSION ABI 与 v25 不兼容），不降 engines
+- 决策 7：`safeEnd` 移除 cork — 直接 `ws.end(code, reason)` 单帧，规避 uWS async-cork close 帧丢失 bug
+- 决策 8：doc-reviewer FAIL 修复走「路径 1：改代码顺文档」（非「路径 2：改文档顺代码」），减少 docs commit 次数
+
+### 已完成（本对话）
+
+#### M1 · E2-S2.4 JWT WS 鉴权（3 commits）
+
+13. `9e0e032` — **E2-S2.4 JWT 鉴权（docs）**
+    - §4.4.2 WS 鉴权状态机（AWAITING_AUTH → AUTHENTICATED）+ AuthState 接口 + close 码表（4001/4002）
+    - §4.7 首包 binary JoinPacket（type=4）路径 + §4.7.1 JoinPacket/JoinedPacket 字段表
+    - §11.4 ADR-012：JWT 携带方式 = 选项 C（首包 binary）— 排除 sec-websocket-protocol（Suroi 用法但 §4.6 误用）+ query string（日志泄露 + CORS friction）
+    - §13.C.7 packet stub → real 转换计划：F1 byteStream + F2 packetStream + JoinPacket/JoinedPacket M1/M2/M3 三阶段
+    - v1.6 Changelog：本次 docs 变更登记
+    - doc-reviewer 20/20 PASS（commit 前）
+
+14. `5561894` — **E2-S2.4 JWT 鉴权（代码）**
+    - 新增 `server/src/ws/server.ts`：`AuthState` interface + `safeEnd` 辅助 + 状态机 + `activeSessions: Map<uid, WebSocket>` + 首包验收 + JoinedPacket 回包
+    - 改 `server/src/main.ts`：HTTP server → uWS `App()` 单端口，统一挂 `/health`/`/register`/`/login`/`/ws/*`
+    - 改 `server/src/auth/routes.ts`：从 Node `http.IncomingMessage` 适配到 uWS `(res, req)` + `res.onAborted` / `res.onData` / `res.cork`
+    - 改 `common/src/index.ts`：export 路径加 `.js` 后缀（NodeNext / Bundler customConditions 解析协调）
+    - 改 `common/src/packets/{joinPacket,joinedPacket}.ts`：stub → real（含 readonly playerId）
+    - 新增 `server/scripts/verify-e2-s2.4-jwt-auth.ts`：4 场景验收（valid / forged / expired / missing）端口 18080 + in-memory DB + ws client
+    - 改 `server/package.json`：`test` script wire 到验收脚本 + `verify:e2-s2.4` 别名
+    - 依赖：`uWebSockets.js@20.51`（已锁 §3.3）+ Node v22.13.0（nvm install + `pnpm -r rebuild` 重编 better-sqlite3 / bcrypt）
+    - **uWS async-cork bug 修复**：librarian 后台 `bg_8a6b4125` 锁定 uWS issue #1108 / #1063 — `ws.cork(() => ws.end(...))` 在 await 后调用导致 close 帧不刷出；解：直接 `ws.end(code, reason)` 单帧
+    - 常量：`AUTH_TIMEOUT_MS=3000`、`TOKEN_BYTES_LIMIT=4096`、`WS_MAX_PAYLOAD=16*1024`、`WS_IDLE_TIMEOUT_S=120`、`compression=0`
+    - **4 场景验收 4/4 PASS**：valid → JoinedPacket bytes / forged → close 4001 / expired → close 4001 / missing → close 4001 超时 3s
+    - **5 验收门 0 退出**：typecheck / build / eslint / prettier / `pnpm --filter @tank-io/server test`
+    - doc-reviewer 二轮复审：第一轮 4/7 FAIL（B 超纲 sendPingsAutomatically、C 命名 WsUserData/state/authDeadline、D 数值 maxPayload 16KB + compression:0）→ 9 项修复（删 sendPingsAutomatically、加 compression:0、WS_MAX_PAYLOAD 64→16KB、WsUserData→AuthState、state→status、authDeadline timer→authDeadlineMs number + fire-and-forget setTimeout）→ 第二轮 3/3 PASS（playerId 字段判 "文档应补"，不阻断 commit）
+
+15. `06720ec` — **E2-S2.4 JWT 鉴权（docs v1.7 配套）**
+    - 文档头 line 4：v1.5 → v1.7（v1.6 = §4.4.2 状态机加 ADR-012 / v1.7 = playerId + byteStream API 名修订 + E2-S2.4 落地附记）
+    - §4.4.2 line 590：`interface AuthState` 加 `readonly playerId: number` + 流转说明（rev 后由 join 流程注入）
+    - §4.4.2 line 606：`res.upgrade<AuthState>(...)` 字面量补 `playerId: 0`
+    - §4.7.1 line 738 + §13.C.7.1 line 1773：F2 byteStream API 名修订 `writeASCIIString` / `readASCIIString` → `writeString` / `readString`（vendor 实际签名 u16 length-prefixed UTF-8 理论 65535；业务上限 4096 由业务层校验，非 API 参数）
+    - line 2049 + line 2076：版本字符串 + v1.7 Changelog（4 项 doc 变更 + 不动项声明 + E2-S2.4 代码层落地附记 4 条 + ADR 变更标注：无新 ADR / ADR-012 决策 C 不变 / F1-F11 vendor verbatim 不动）
+    - doc-reviewer 5/5 PASS（A 字段同步 + B API 名一致 + C Changelog 完整 + D ADR-012 决策一致 + E §13.C 防滑坡）
+
+### Oracle / Subagent 调用记录
+- `bg_8a6b4125` — librarian — uWS async ws.end close 帧丢失根因调研（锁定 issue #1108/#1063；Solution 2 推荐：异步路径下不要 cork(end)）
+- `ses_1e611a881ffez9Mo0U3r0u9C9I` / `bg_51ed05b9` — librarian — uWebSockets.js@20.51 npm 装法调研
+- `bg_295a2701` — librarian — uWS WebSocketBehavior TS 签名 + Suroi Bun.serve 对照
+- `ses_1e8d9c6daffedZHBNG69GjdoE2` — librarian — JWT 携带方式 A/B/C 三选项调研（ADR-012 输入）
+- `ses_1e617ea7cffea3xyuEhdr1DFCI` — general (doc-reviewer) — 复用 session 完成 3 轮复审：docs v1.6 20/20 + 代码 7/7（修复后）+ docs v1.7 5/5
 
 ---
 
@@ -271,5 +327,6 @@
 - `docs/progress-history/2026-05-11-1304.md` — E2-S2.1 SQLite 初始化完成
 - `docs/progress-history/2026-05-11-1330.md` — E2-S2.2 注册接口完成
 - `docs/progress-history/2026-05-11-2025.md` — E2-S2.3 登录接口完成（E1-S5 启动前快照）
+- `docs/progress-history/2026-05-12-1042.md` — E2-S2.4 JWT 鉴权代码层闭环 + 文档 v1.7 配套
 
 > 历史只追加、不覆盖、不删除。
