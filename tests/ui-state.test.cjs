@@ -7,7 +7,18 @@ const engine = require('../src/engine.ts');
 const elements = new Map(), listeners = {};
 let downloadedSource='',downloadedName='';
 let game, frame, clock = 0;const paintedText=[], curves=[], translations=[], bursts=[], playedSounds=[];
-const context = new Proxy({fillText(text,x,y){paintedText.push({text,x,y,color:this.fillStyle});},bezierCurveTo(...args){curves.push(args);},translate(...args){translations.push(args);},measureText:text=>({width:text.length*11})}, { get: (obj, key) => obj[key] ?? (() => {}), set: (obj,key,value) => {obj[key]=value;return true;} });
+const canvasStack=[], paintedShapes=[];
+const context = new Proxy({globalAlpha:1,tx:0,ty:0,
+  save(){canvasStack.push({globalAlpha:this.globalAlpha,tx:this.tx,ty:this.ty,fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,font:this.font});},
+  restore(){Object.assign(this,canvasStack.pop());},
+  setTransform(){this.tx=this.ty=0;},
+  fill(){paintedShapes.push({x:this.tx,y:this.ty,alpha:this.globalAlpha,color:this.fillStyle});},
+  stroke(){paintedShapes.push({x:this.tx,y:this.ty,alpha:this.globalAlpha,color:this.strokeStyle});},
+  fillText(text,x,y){paintedText.push({text,x,y,color:this.fillStyle,alpha:this.globalAlpha});},
+  bezierCurveTo(...args){curves.push(args);},
+  translate(...args){translations.push(args);this.tx+=args[0];this.ty+=args[1];},
+  measureText:text=>({width:text.length*11})},
+  {get:(obj,key)=>obj[key]??(()=>{}),set:(obj,key,value)=>{obj[key]=value;return true;}});
 function element() {
   const classes=new Set(),attributes={};
   return {style:{setProperty(){}},attributes,clientWidth:1280,clientHeight:720,
@@ -40,7 +51,7 @@ const tick=ms=>{clock+=ms;frame(clock);};
 function startBattle(){get('start').onclick();game.preparationRemaining=0;}
 const {cameraView}=require('../src/camera.ts');
 const currentCamera=()=>cameraView(config,1280,720,game.tanks[0],game.preparationRemaining);
-const visibleTanks=()=>{const c=currentCamera();return game.alive().filter(t=>(t.x-c.x)*c.scale>=0&&(t.x-c.x)*c.scale<=1280&&(t.y-c.y)*c.scale>=0&&(t.y-c.y)*c.scale<=720);};
+const visibleTanks=()=>{const c=currentCamera();return game.alive().filter(t=>game.tankOpacity(t)>0&&(t.x-c.x)*c.scale>=0&&(t.x-c.x)*c.scale<=1280&&(t.y-c.y)*c.scale>=0&&(t.y-c.y)*c.scale<=720);};
 startBattle();tick(100);assert.equal(audioCalls.at(-1),true,'starting unlocks audio');
 assert.ok(game.time>0);
 press('KeyQ');const pausedTime=game.time;
@@ -96,7 +107,7 @@ assert.equal(paintedText[killVerb+1].color,config.presentation.teams[3].color);
 console.log('PASS attacker / target name colors follow current teams in combat log, floating kill text and rampage');
 
 // 使用真实渲染循环验证间歇表情及暂停、重开，不使用墙上时间计时。
-const faces=[];expressions.draw=(ctx,mood,c,x,y)=>{faces.push({mood,size:c.sizePixels,x,y});};
+const faces=[];expressions.draw=(ctx,mood,c,x,y)=>{faces.push({mood,size:c.sizePixels,x,y,alpha:ctx.globalAlpha});};
 startBattle();tick(100);assert.equal(faces.length,0,'开局不显示表情');
 press('KeyQ');game.time=5.25;tick(100);assert.equal(faces.length,visibleTanks().length);
 assert.equal(faces[0].size,14);assert.equal(faces[0].x,(game.tanks[0].x-currentCamera().x)*currentCamera().scale,'表情水平居中于坦克');
@@ -261,3 +272,37 @@ while(game.time<2.1)tick(20);
 paintedText.length=0;tick(20);assert.ok(!paintedText.some(p=>p.text==='开始战斗'));
 get('start').onclick();assert.equal(game.preparationRemaining,5);assert.equal(game.time,0);
 console.log('PASS 五秒倒计时、初始无伞无通知、冻结全部坦克、Q/Esc/失焦冻结、开始提示两秒及重开');
+
+// 草丛可见性通过真实页面绘制入口核对，包含独立绘制的附件。
+startBattle();press('KeyQ');
+game.time=5.25;game.pickups=[];game.events=[];game.bullets=[];
+game.tanks.forEach((t,i)=>Object.assign(t,{alive:i<3,hp:3,x:i<3?150+(i===1?30:i===2?-30:0):260,y:i<3?150:260,
+  team:i===1?1:0,nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity,shieldUntil:20,shieldCharges:1}));
+game.obstacles=[{id:900,type:'grass',x:150,y:150,w:100,h:30,hp:1,maxHp:1,solid:false,destructible:false}];
+const hiddenEnemy=game.tanks[1],grassAlly=game.tanks[2],alpha=config.presentation.grassAllyAlpha;
+function grassFrame(){paintedShapes.length=paintedText.length=faces.length=curves.length=0;tick(20);}
+grassFrame();
+for(const t of [game.tanks[0],grassAlly]){
+ const shapes=paintedShapes.filter(p=>p.x===t.x&&p.y===t.y);
+ assert.ok(shapes.length>0);assert.ok(shapes.every(p=>p.alpha===alpha),'车体、血条、护盾和标记半透明');
+ assert.ok(paintedText.some(p=>p.text.includes(t.name)&&p.alpha===alpha),'姓名半透明');
+}
+assert.ok(!paintedShapes.some(p=>p.x===hiddenEnemy.x&&p.y===hiddenEnemy.y),'敌方车体及护盾不绘制');
+assert.ok(!paintedText.some(p=>p.text.includes(hiddenEnemy.name)),'敌方姓名不绘制');
+assert.equal(faces.length,2);assert.ok(faces.every(p=>p.alpha===alpha),'己方血量表情半透明、敌方隐藏');
+for(const t of game.tanks.slice(0,3))chatterInstance.bubbles.set(t.id,{id:t.id,kind:'banana',time:game.time,text:'草丛气泡'+t.id});
+grassFrame();assert.equal(chatterRects.length,2);
+assert.ok(!paintedText.some(p=>p.text==='草丛气泡1'));
+assert.ok(paintedText.some(p=>p.text==='草丛气泡2'&&p.alpha===alpha));
+assert.equal(faces.length,0);
+// 拾取气流随当前坦克可见性更新，暂停也能正确渲染。
+game.emit('pickup',{id:1,kind:'shield',mystery:false});press('KeyQ');tick(20);press('KeyQ');grassFrame();
+assert.ok(!paintedShapes.some(p=>p.x===hiddenEnemy.x&&p.y===hiddenEnemy.y));
+hiddenEnemy.team=0;grassFrame();
+assert.ok(paintedShapes.some(p=>p.x===hiddenEnemy.x&&p.y===hiddenEnemy.y&&p.color==='#baffdf'&&p.alpha>0&&p.alpha<=alpha));
+assert.ok(paintedText.some(p=>p.text.includes(hiddenEnemy.name)&&p.alpha===alpha));
+hiddenEnemy.team=1;hiddenEnemy.x=210;grassFrame();
+assert.ok(paintedText.some(p=>p.text.includes(hiddenEnemy.name)&&p.alpha===1),'离开草丛恢复显示');
+const pausedGrassTime=game.time;tick(1000);assert.equal(game.time,pausedGrassTime);
+startBattle();assert.equal(game.time,0);assert.equal(chatterInstance.bubbles.size,0);
+console.log('PASS 草丛车体、血条、护盾、标记、姓名、表情、聊天和气流可见性，换阵营、离开、暂停及重开');

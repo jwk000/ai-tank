@@ -94,7 +94,7 @@ class TankEffects {
       for (const t of game.tanks) {
         const prev = this.trackPositions.get(t.id);
         this.trackPositions.set(t.id, { x: t.x, y: t.y });
-        if (!t.alive || !prev) continue;
+        if (!t.alive || !prev || game.isConcealed(t) || game.isConcealed({ ...t, ...prev })) continue;
         const dx = t.x - prev.x,
           dy = t.y - prev.y,
           distance = Math.hypot(dx, dy);

@@ -166,12 +166,13 @@ export interface BubbleRect { x: number; y: number; w: number; h: number }
 export function drawBubbles(
   ctx: CanvasRenderingContext2D, chatter: TankChatter, tanks: Tank[], time: number,
   width: number, height: number, scale: number, cameraY: number, cameraX = 0,
+  opacity: (t: Tank) => number = () => 1,
 ): BubbleRect[] {
   const boxes: BubbleRect[] = [], c = chatter.c;
   ctx.save(); ctx.font = `600 ${c.fontPixels}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const b of [...chatter.bubbles.values()].sort((a, b) => CHATTER[a.kind].priority - CHATTER[b.kind].priority)) {
     const t = tanks[b.id];
-    if (!t?.alive || t.hp <= 0) continue;
+    if (!t?.alive || t.hp <= 0 || !opacity(t)) continue;
     const tx = (t.x - cameraX) * scale, ty = (t.y - cameraY) * scale;
     if (tx < 0 || tx > width || ty < 0 || ty > height) continue;
     const lines: string[] = []; let current = '';
@@ -185,7 +186,7 @@ export function drawBubbles(
     const h = b.sticker ? 26 : lines.length * 15 + 8;
     const x = tx - w / 2, y = ty - 28 - h;
     boxes.push({ x, y, w, h });
-    ctx.globalAlpha = Math.max(0, Math.min(1, (c.seconds - (time - b.time)) / c.fadeSeconds));
+    ctx.globalAlpha = opacity(t) * Math.max(0, Math.min(1, (c.seconds - (time - b.time)) / c.fadeSeconds));
     ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 1;
     // 主体与尾巴一体填充，半透明背景不因重叠而出现深色接缝。

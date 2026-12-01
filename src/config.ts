@@ -48,6 +48,7 @@ const TANK_CONFIG = {
     wall: { count: 12, hp: 2, width: 16, height: 3, solid: true, destructible: false },
     tree: { count: 20, hp: 1, width: 6, height: 6, solid: true, destructible: false },
     rock: { count: 20, hp: 1, width: 3, height: 2.5, solid: false, destructible: true },
+    grass: { count: 12, hp: 1, width: 18, height: 14, solid: false, destructible: false },
     bin: { count: 20, hp: 1, width: 1.8, height: 1.8, solid: false, destructible: true },
   },
   powerups: {
@@ -314,6 +315,7 @@ const TANK_CONFIG = {
   },
   simulation: { step: 1 / 60, maxFrame: 0.1, maxSteps: 8 },
   presentation: {
+    grassAllyAlpha: 0.45,
     viewWidthRatio: 0.85,
     teams: [
       { name: '薄荷', color: '#60dfbf', symbol: '●' },

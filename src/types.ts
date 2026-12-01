@@ -68,6 +68,7 @@ export interface Tank extends Point {
   path: Point[];
   goal: Point | null;
   target: number | null;
+  followTarget: number | null;
   aim: number;
   moveX: number;
   moveY: number;

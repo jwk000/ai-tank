@@ -626,7 +626,15 @@ import TankChatter, { drawBubbles } from './chatter';
     const x = o.x - o.w / 2,
       y = o.y - o.h / 2;
     rect(x + 0.6, y + 0.8, o.w, o.h, '#14211c60', 0.5);
-    if (o.type === 'house') {
+    if (o.type === 'grass') {
+      rect(x, y, o.w, o.h, '#385a35', 1);
+      rect(x + 0.5, y + 0.5, o.w - 1, o.h - 1, '#507746', 0.8);
+      for (let gx = x + 1.5; gx < x + o.w - 1; gx += 2.5)
+        for (let gy = y + 2; gy < y + o.h - 0.5; gy += 2.5) {
+          line(gx - 0.7, gy - 0.9, gx, gy, '#8cac68', 0.25);
+          line(gx, gy, gx + 0.6, gy - 1.3, '#aac77c', 0.25);
+        }
+    } else if (o.type === 'house') {
       rect(x, y, o.w, o.h, '#68736a', 0.6);
       rect(x + 0.7, y + 0.7, o.w - 1.4, o.h - 1.4, '#939789', 0.3);
       rect(x + 1.3, y + 1.3, o.w - 2.6, o.h - 2.6, '#7b8377', 0.3);
@@ -786,10 +794,13 @@ import TankChatter, { drawBubbles } from './chatter';
     ctx.restore();
   }
   function drawTank(t: Tank) {
+    const opacity = game.tankOpacity(t);
+    if (!opacity) return;
     const s = config.tank.size,
       k = s / 5;
     ctx.save();
     ctx.translate(t.x, t.y);
+    ctx.globalAlpha = opacity;
     if (!t.alive) {
       const p = config.presentation;
       circle(0, 0, 3.4 * k, p.wreckScorch);
@@ -921,7 +932,7 @@ import TankChatter, { drawBubbles } from './chatter';
     if (p.alive) {
       const dx = Math.cos(p.angle) * config.weapon.range,
         dy = Math.sin(p.angle) * config.weapon.range,
-        h = game.ray(p.x, p.y, dx, dy, p.id);
+        h = game.ray(p.x, p.y, dx, dy, p.id, true, 'player');
       const f = h ? h.t : 1;
       ctx.setLineDash([1.5, 1.5]);
       line(
@@ -940,11 +951,13 @@ import TankChatter, { drawBubbles } from './chatter';
     pickupFlows = pickupFlows.filter((f) => game.time - f.time < config.pickups.collectSeconds);
     for (const f of pickupFlows) {
       const t = game.tanks[f.id], progress = (game.time - f.time) / config.pickups.collectSeconds;
+      const opacity = game.tankOpacity(t);
+      if (!opacity) continue;
       ctx.save();
       ctx.translate(t.x, t.y);
       ctx.strokeStyle = '#baffdf';
       ctx.lineWidth = 0.3;
-      ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, progress + 0.12));
+      ctx.globalAlpha = opacity * Math.sin(Math.PI * Math.min(1, progress + 0.12));
       for (let i = 0; i < 5; i++) {
         const x = (i - 2) * 1.1, rise = (progress + i * 0.13) % 1;
         const y = 2 - rise * 9;
@@ -979,12 +992,16 @@ import TankChatter, { drawBubbles } from './chatter';
     ctx.strokeStyle = '#17241f';
     ctx.font = `600 ${pres.nameFontPixels}px sans-serif`;
     for (const t of game.tanks.filter((t) => t.alive)) {
+      const opacity = game.tankOpacity(t);
+      if (!opacity) continue;
       const label = (t.id === 0 ? '' : aiLabel(t) + ' ') + t.name + (t.id === 0 ? ' · 你' : ''),
         face = pres.expressions;
       const tx = (t.x - cameraX) * worldScale, ty = (t.y - cameraY) * worldScale;
       if (tx < 0 || tx > w || ty < 0 || ty > h) continue;
       const x = tx,
         y = (t.y - cameraY) * worldScale + pres.labelOffsetPixels;
+      ctx.save();
+      ctx.globalAlpha = opacity;
       if (!chatter.bubbles.has(t.id) && TankExpressions.visible(game.time, face)) {
         const faceY =
           (t.y - cameraY - face.topOffsetWorld) * worldScale - face.gapPixels - face.sizePixels / 2;
@@ -1000,6 +1017,7 @@ import TankChatter, { drawBubbles } from './chatter';
       ctx.fillStyle = team(t).color;
       ctx.strokeText(label, x, y);
       ctx.fillText(label, x, y);
+      ctx.restore();
     }
     for (const item of game.pickups.filter(
       (p) => game.pickupReady(p) && game.pickupVisible(p) && config.powerups[p.type as PowerupKind]?.name,
@@ -1011,7 +1029,7 @@ import TankChatter, { drawBubbles } from './chatter';
       ctx.strokeText(def.name, x, y);
       ctx.fillText(def.name, x, y);
     }
-    drawBubbles(ctx, chatter, game.tanks, game.time, w, h, worldScale, cameraY, cameraX);
+    drawBubbles(ctx, chatter, game.tanks, game.time, w, h, worldScale, cameraY, cameraX, (t) => game.tankOpacity(t));
     killFloats = killFloats.filter((f) => game.time - f.time < pres.killFloatSeconds);
     ctx.font = `bold ${pres.floatFontPixels}px sans-serif`;
     ctx.fillStyle = pres.killColor;

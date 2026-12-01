@@ -21,7 +21,7 @@ fx.burst('muzzle',shot.x,shot.y,shot.angle,0);assert.equal(real.seed,seed,'cosme
 fx.reset();assert.equal(fx.particles.length,0);assert.equal(fx.trails.size,0);assert.equal(fx.bursts.length,0);
 console.log('PASS oriented muzzle, projectile trail, smoke, pause freeze, particle limits, expiry, reset, and isolated cosmetic RNG');
 const tracks=new Effects(config.effects,()=>.5),tank={id:0,alive:true,x:0,y:0,body:0};
-const moving={time:0,tanks:[tank],bullets:[],c:config};tracks.update(moving);
+const moving={time:0,tanks:[tank],bullets:[],c:config,isConcealed:()=>false};tracks.update(moving);
 for(let i=0;i<20;i++){tank.x+=.5;moving.time+=.05;tracks.update(moving);}
 assert.ok(tracks.trackMarks.length>0,'moving tanks leave track marks');
 const frozen=JSON.stringify(tracks.trackMarks);tracks.update(moving);assert.equal(JSON.stringify(tracks.trackMarks),frozen);
