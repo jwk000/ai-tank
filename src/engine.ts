@@ -192,8 +192,8 @@ function validateConfig(c: GameConfig) {
     c.powerups.shield.charges < 1
   )
     throw Error('随机道具刷新参数或效果无效');
-  if (!(c.presentation.viewWidthRatio > 0 && c.presentation.viewWidthRatio <= 1))
-    throw Error('视野宽度比例需大于 0 且不超过 1');
+  if (!(c.presentation.viewWidthRatio >= 0.1 && c.presentation.viewWidthRatio <= 1))
+    throw Error('视野比例需在 0.1～1 之间');
   if (c.pickups.blinkSeconds > c.pickups.lifetime)
     throw Error('道具闪烁时间不能超过存续时间');
   for (const kind of ['boost', 'rapid', 'shield'] as const)

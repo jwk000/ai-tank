@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const config = require('../src/config.ts').default;
-const { Game } = require('../src/engine.ts');
+const { Game, validateConfig } = require('../src/engine.ts');
 const { cameraView } = require('../src/camera.ts');
 function arena() {
   const c = structuredClone(config);
@@ -73,4 +73,22 @@ test('镜头平滑滑入、双轴居中、四边四角钳制及横竖屏适配',
   }
   const moved=cameraView(config,1440,960,{x:155,y:160},0);
   close((155-moved.x)*moved.scale,720);close((160-moved.y)*moved.scale,480);
+});
+
+test('视野比例两端有效、拒绝越界和非有限值，缩放及边界随比例变化', () => {
+  for (const ratio of [.1,.5,1]) {
+    const c=structuredClone(config); c.presentation.viewWidthRatio=ratio;
+    assert.equal(validateConfig(c),true);
+    const center=cameraView(c,1200,800,{x:150,y:150},0);
+    close(center.scale,1200/(300*ratio));
+    close((150-center.x)*center.scale,600);
+    close((150-center.y)*center.scale,400);
+    const edge=cameraView(c,1200,800,{x:300,y:300},0);
+    close(edge.x,300-300*ratio);
+    close(edge.y,300-800/edge.scale);
+  }
+  for (const ratio of [.09,0,1.01,-1,NaN,Infinity]) {
+    const c=structuredClone(config);c.presentation.viewWidthRatio=ratio;
+    assert.throws(()=>validateConfig(c));
+  }
 });

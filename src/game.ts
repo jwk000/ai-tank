@@ -175,6 +175,7 @@ import TankChatter, { drawBubbles } from './chatter';
   });
   const fields: [string, string, number, number, number][] = [
     ['match.tanks', '坦克总数', 2, 64, 1],
+    ['presentation.viewWidthRatio', '视野比例（1 为全屏）', 0.1, 1, 0.01],
     ['tank.hp', '最大生命', 1, 50, 1],
     ['tank.speed', '移动速度（m/s）', 1, 50, 1],
     ['tank.barrelTurnDeg', '炮管转速（°/s）', 15, 360, 5],
