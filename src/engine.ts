@@ -228,6 +228,7 @@ class Game {
   nextPowerup: number;
   gridN = 0;
   grid: boolean[] = [];
+  playerAim: { direction: number; seen: Set<number>; target: Tank | null; until: number } | null = null;
 
   constructor(config: GameConfig, seed = Date.now()) {
     validateConfig(config);
@@ -953,6 +954,73 @@ class Game {
     if (t.vx || t.vy) t.body = Math.atan2(t.vy, t.vx);
     return Math.hypot(t.x - ox, t.y - oy) > Number.EPSILON;
   }
+  aimTargetAngle(t: Tank, target: Tank) {
+    if (!target.alive || target.hp <= 0 || target.team === t.team) return null;
+    const angle = Math.atan2(target.y - t.y, target.x - t.x),
+      offset = this.c.tank.size / 2 + this.c.weapon.width / 2,
+      dx = Math.cos(angle),
+      dy = Math.sin(angle);
+    const hit = this.ray(
+      t.x + dx * offset, t.y + dy * offset,
+      dx * this.c.weapon.range, dy * this.c.weapon.range, t.id,
+    );
+    return hit?.object === target ? angle : null;
+  }
+  aimPlayer(t: Tank, input: Input, dt: number) {
+    const x = Number(!!input.right) - Number(!!input.left),
+      y = Number(!!input.down) - Number(!!input.up);
+    if (!input.aim || (!x && !y)) {
+      this.playerAim = null;
+      return;
+    }
+    const direction = Math.atan2(y, x), cone = deg(10), epsilon = 1e-9;
+    if (this.playerAim?.direction !== direction)
+      this.playerAim = { direction, seen: new Set(), target: null, until: 0 };
+    const state = this.playerAim;
+    if (state.target) {
+      const angle = this.aimTargetAngle(t, state.target);
+      if (angle !== null && Math.abs(angleDiff(angle, t.angle)) <= cone + epsilon) {
+        if (this.time < state.until - epsilon) {
+          t.angle = angle;
+          return;
+        }
+        dt = Math.min(dt, Math.max(0, this.time - state.until));
+      }
+      state.target = null;
+    }
+    let difference = angleDiff(direction, t.angle);
+    if (Math.abs(Math.abs(difference) - Math.PI) < epsilon) difference = Math.PI;
+    const rotation = clamp(difference, -deg(this.c.tank.barrelTurnDeg) * dt, deg(this.c.tank.barrelTurnDeg) * dt);
+    const sign = Math.sign(rotation) || 1;
+    const candidates: { target: Tank; angle: number; entry: number; gap: number; distance: number }[] = [];
+    for (const target of this.tanks) {
+      if (target === t || state.seen.has(target.id)) continue;
+      const angle = this.aimTargetAngle(t, target);
+      if (angle === null) continue;
+      const difference = angleDiff(angle, t.angle);
+      let entry = Infinity;
+      // 检查整段转动路径，避免较大步长跳过吸附窗口，并覆盖角度环绕。
+      for (const wrap of [-TAU, 0, TAU]) {
+        const offset = (difference + wrap) * sign;
+        if (offset + cone >= -epsilon)
+          entry = Math.min(entry, Math.max(0, offset - cone));
+      }
+      if (entry <= Math.abs(rotation) + epsilon)
+        candidates.push({ target, angle, entry, gap: Math.abs(difference), distance: dist(t, target) });
+    }
+    candidates.sort((a, b) => {
+      for (const difference of [a.entry - b.entry, a.gap - b.gap, a.distance - b.distance])
+        if (Math.abs(difference) > epsilon) return difference;
+      return a.target.id - b.target.id;
+    });
+    const candidate = candidates[0];
+    if (candidate) {
+      t.angle = candidate.angle;
+      state.seen.add(candidate.target.id);
+      state.target = candidate.target;
+      state.until = this.time + 0.5;
+    } else t.angle += rotation;
+  }
   step(dt: number, input: Input = {}) {
     if (this.over) return;
     const c = this.c;
@@ -997,6 +1065,7 @@ class Game {
       }
       if (t.hp <= 0) continue;
       if (this.time < t.stunUntil) {
+        if (t.id === 0) this.playerAim = null;
         t.shotAt = null;
         t.vx = t.vy = 0;
         t.body += deg(c.pickups.spinDeg) * dt;
@@ -1007,12 +1076,8 @@ class Game {
       let mx = 0,
         my = 0;
       if (t.id === 0) {
-        if (input.aim) {
-          t.angle +=
-            (Number(!!input.right) - Number(!!input.left)) * deg(c.tank.barrelTurnDeg) * dt;
-          if (input.up) t.angle = turn(t.angle, t.body, deg(c.tank.barrelTurnDeg) * dt);
-          if (input.down) t.angle = turn(t.angle, t.body + Math.PI, deg(c.tank.barrelTurnDeg) * dt);
-        } else {
+        this.aimPlayer(t, input, dt);
+        if (!input.aim) {
           mx = Number(!!input.right) - Number(!!input.left);
           my = Number(!!input.down) - Number(!!input.up);
         }
@@ -1110,6 +1175,7 @@ class Game {
       for (const p of this.pickups)
         if (p.active && dist(t, p) <= c.tank.size / 2 + c.pickups.radius) {
           if (p.type === 'banana') {
+            if (t.id === 0) this.playerAim = null;
             p.active = false;
             t.stunUntil = this.time + c.pickups.stunSeconds;
             t.body = this.between(0, TAU);
@@ -1167,6 +1233,7 @@ class Game {
     if (rebuild) this.buildGrid();
     for (const t of living)
       if (t.hp <= 0 && t.alive) {
+        if (t.id === 0) this.playerAim = null;
         t.alive = false;
         t.deathTime = this.time;
         t.shotAt = null;
