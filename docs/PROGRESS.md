@@ -1,6 +1,6 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，单机 TypeScript 工程重构已完成，本轮提交尚未推送。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，单机 TypeScript 工程已推送至 GitHub master，推送记录待提交同步。
 
 ## 当前里程碑
 
@@ -13,14 +13,16 @@
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
 | 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
-| 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 实现：`5de7e64`；文档：本记录提交 |
+| 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 实现：`5de7e64`；文档：`52ba3c4` |
+| 推送单机 TypeScript 工程到 GitHub | 主 Agent、doc-reviewer、board-keeper | 已完成 | 使用普通 git push 推送 master，未强推；远程 SHA 与本地一致 | [推送归档](progress-history/2026-12-01-push-master.md) | 已推送：`52ba3c4`；文档：本记录提交 |
 
 - 当前实现：单机源码已迁移至 `src/*.ts`，采用 ESM 与 `strict: true`；音频与页面按新布局整理，`dist/` 已忽略。旧多人项目已移除，新建单机 `package-lock.json`，README 已同步。
 - 自动验收：主 Agent 已执行 `npm test`，8 个测试脚本全部通过；`npm run build`（含类型检查）通过。
 - 补充验收：主 Agent 验证种子 `1/11/42/77` 各 7200 步（120 秒）新旧 Game 完整状态及全部配置值一致，4 个 MP3 哈希相同；浏览器构建页面开局、计时、Q 暂停、音频就绪及 4 个 MP3 HTTP 200 检查通过，页面错误和请求失败均为 0。截图：`/tmp/ai-tank-ts-preview.png`；测试日志：`/tmp/ai-tank-ts-tests.txt`。
 - 独立审查：`doc-reviewer` 验证 3 个种子各 1200 步完整状态一致，源码一致性审查通过。
-- 完成记录：实现已由 `doc-reviewer` 审查通过并提交 `5de7e64`（“重构为单机 TypeScript 工程”）；任务标记为“已完成”。README 与最终验收文档以相同任务名单独提交，关联为本记录提交。本轮提交尚未推送。
-- 本轮归档：[2026-12-01-single-game-layout.md](progress-history/2026-12-01-single-game-layout.md)。
+- 完成记录：实现已由 `doc-reviewer` 审查通过并提交 `5de7e64`（“重构为单机 TypeScript 工程”）；任务标记为“已完成”。README 与最终验收文档已以相同任务名单独提交 `52ba3c4`。用户本轮要求推送后，主 Agent 已同步至 GitHub `master` 并回读确认。
+- 重构归档：[2026-12-01-single-game-layout.md](progress-history/2026-12-01-single-game-layout.md)。
+- 推送结果：普通 `git push origin master` 已将远端从 `4020579` 推进至 `52ba3c41a0609a5ea246f3625e17fe31e206ce5a`，包含目录说明、设计、实现与最终文档提交；`git ls-remote` 回读与本地一致。本次推送记录将经审查提交后再次同步。
 
 ## 已完成的单机相关任务
 
