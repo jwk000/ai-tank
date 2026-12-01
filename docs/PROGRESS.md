@@ -1,8 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，限时空投、盲盒炸弹与拾取反馈已完成；设计、实现独立提交，自动验收、本地浏览器验证及最终一致性审查通过，实现提交 `f0be5ec`。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，多策略 AI 与能力分档设计已审查并独立提交 `d181bbb`，实现自动验收、浏览器验收与一致性复审通过，已独立提交 `8c64dd4`；限时空投追加设计已提交 `ffcb84d`，实现全部验收与最终一致性审查通过，已独立提交 `f0be5ec`。
 
 ## 当前里程碑
+
+本轮增加多策略 AI 与能力分档，改善坦克行为过于一致、难度难以区分的问题。已提供进攻、自保、物资、跟随、狙击、游击六种策略，并为每辆 AI 坦克固定策略及新手、标准、精英能力档，使行为和能力可识别。先编写 [多策略 AI 设计](ai-strategies.md)，由 `doc-reviewer` 审查并独立提交，再实现、自动验收和提交。设计已由 `doc-reviewer` 审查通过，设计、看板与归档 Markdown 校验通过；设计已独立提交 `d181bbb`，设计任务完成；实现已通过全量 47 项测试、含严格类型检查的构建、本地真实浏览器验收和 `doc-reviewer` 代码复审，已独立提交 `8c64dd4`，任务完成；看板与验收归档以相同任务名单独提交文档。能力只影响反应、移动预判与瞄准误差，不保证胜率；尚未推送或发布。
+
+空投里程碑进展：
 
 本轮实现限时空投补给：地图道具通过降落伞落地生成，落地后保留 30 秒，最后 10 秒忽隐忽现；每 60 秒与定时阵营变化同步空投，飘字提示“一大批补给到达战场，请尽快抢占”。先完成 [限时空投补给设计](supply-airdrop.md) 的审查与独立提交，再实现、自动验收并提交。原空投设计已由 `doc-reviewer` 审查通过，3 份 Markdown 校验及 `git diff --check` 通过，独立提交 `6ac31fe`。用户追加盲盒、炸弹、拾取上升气流和滚动获得提示；追加设计已审查通过并独立提交 `ffcb84d`。实现已通过 10 个测试脚本共 34 项、含严格类型检查的构建，以及本地真实 Chrome 场景验收；`doc-reviewer` 最终补审通过，实现已独立提交 `f0be5ec`，任务完成；README、看板与验收归档另以相同任务名单独提交。未推送或发布。
 
@@ -22,6 +26,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 明确多策略 AI 与能力分档规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 六类策略、三档能力、分配与显示规则、边界行为和验收项明确；设计审查、Markdown 校验及独立提交 | [多策略 AI 设计](ai-strategies.md) | `d181bbb` |
+| 实现多策略 AI 与能力分档 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 按设计实现六类策略和三档能力；行为差异、分配稳定性、友军关系及状态边界验收通过；自动测试、类型检查、构建及一致性审查通过；独立提交并更新看板与归档 | [多策略 AI 设计](ai-strategies.md) | 实现：`8c64dd4`；设计：`d181bbb`；文档：本记录提交 |
 | 明确限时空投补给规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确道具范围、30 秒存续、末 10 秒闪烁、降落伞落地、60 秒同步空投与提示；设计审查和 Markdown 校验通过；独立提交 | [限时空投补给设计](supply-airdrop.md) | `6ac31fe` |
 | 明确盲盒炸弹与拾取反馈规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确盲盒六种结果、炸弹伤害和致死、统一拾取事件、气流与滚动获得提示；设计审查、文档校验与独立提交 | [追加需求设计](supply-airdrop.md#追加需求盲盒炸弹与统一拾取反馈) | `ffcb84d` |
 | 实现限时空投、盲盒炸弹与拾取反馈 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 七类地图道具限时空投；盲盒六种结果、炸弹伤害归因、气流及滚动提示、暂停重开全部验收；自动测试、类型检查、构建、本地浏览器与一致性审查通过；独立提交并更新看板与历史 | [限时空投补给设计](supply-airdrop.md) | 实现：`f0be5ec`；文档：本记录提交 |
@@ -33,6 +39,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 | 明确 GitHub Pages 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确触发、构建发布依赖、最小权限、路径与本地验收范围；Markdown 和文档审查通过；设计独立提交 | [Pages 部署方案](github-pages.md) | `03898f4` |
 | 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
 | 发布游戏到 GitHub Pages | 主 Agent、doc-reviewer、board-keeper | 已完成 | master 推送成功；对应自动部署成功；线上地址可访问且页面资源与游戏启动验收通过；最终记录推送后继续跟踪再次部署 | [发布归档](progress-history/2026-12-01-pages-release.md) | 发布：`0090aed`；文档：本记录提交 |
+
+- 多策略 AI 需求记录：[设计阶段归档](progress-history/2026-12-01-ai-strategies-design.md)。设计已由 `doc-reviewer` 审查通过，Markdown 校验通过，已独立提交 `d181bbb`；实现自动验收、本地浏览器验收和代码复审通过，已独立提交 `8c64dd4`，详见 [实现验收归档](progress-history/2026-12-01-ai-strategies-validation.md) 与 [完成归档](progress-history/2026-12-01-ai-strategies-complete.md)。
 
 - 本轮记录：[限时空投补给需求归档](progress-history/2026-12-01-supply-airdrop-design.md)。原空投设计已审查、校验并独立提交 `6ac31fe`；追加需求见 [盲盒炸弹与反馈归档](progress-history/2026-12-01-supply-airdrop-additions.md)。追加设计已提交 `ffcb84d`。实现自动与本地浏览器验收通过，最终一致性补审通过，代码已独立提交 `f0be5ec`；README 落地交互措辞及测试空场清理已同步，16 项专项复验通过。详见 [实现验收归档](progress-history/2026-12-01-supply-airdrop-validation.md) 与 [完成归档](progress-history/2026-12-01-supply-airdrop-complete.md)。
 
