@@ -1,7 +1,7 @@
 # tank-io 项目进度看板
 
 > 由 `board-keeper` 维护。每次对话结束时刷新本文件，并将历史快照归档至 `docs/progress-history/`。
-> 当前快照对应：2026-12-01，分支整理已完成，验收记录待提交。早期里程碑与下方记录保留为历史。
+> 当前快照对应：2026-12-01，工程目录说明待验收。早期里程碑与下方记录保留为历史。
 
 ---
 
@@ -398,7 +398,7 @@
 | --- | --- | --- | --- | --- | --- |
 | 明确 master 单分支管理规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 分支管理说明明确保留两侧历史、统一 master 的范围与验收；Markdown 检查与文档审查通过；单独提交文档 | [分支管理说明](branch-management.md) | `501ef67` |
 | 统一项目为 master 单分支 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 两侧原提交均为最终 master 的祖先；游戏源码不变；原型 8 个测试脚本通过；本地及远程仅 master 且 SHA 一致；文档审查、提交与归档完成 | [分支管理说明](branch-management.md) | `6400197` |
-| 登记 master 单分支验收结果 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 看板和归档记录与实际分支结果一致；Markdown 检查与文档审查通过；提交并同步记录 | [本轮归档](progress-history/2026-12-01-master-only.md) | 本记录提交 |
+| 登记 master 单分支验收结果 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 看板和归档记录与实际分支结果一致；Markdown 检查与文档审查通过；提交并同步记录 | [本轮归档](progress-history/2026-12-01-master-only.md) | `4020579` |
 
 - 整理前：本地 `master` 为 `3c8ff70`，`tank-brawl-prototype` 为 `db79b2c`；两侧分别有 20 个与 10 个独有提交。
 - 已确认：设计文档经审查通过并独立提交 `501ef67`；原型 8 个测试脚本已通过（主 Agent 提供）。
@@ -406,3 +406,16 @@
 - 分支清理：远程 `tank-brawl-prototype` 已删除，本地分支通过 `git branch -d` 安全删除；本地及远程分支列表均只剩 `master`。主 Agent 核验操作结束时工作区干净；本次仅追加文档验收记录。
 - 合并验收证据：原型 8 个测试脚本再次全部通过，日志为 `/tmp/ai-tank-master-merge-tests.txt`；暂存区 `tank-brawl/` 与 `db79b2c` 一致，`docs/` 和 `tank-brawl/` 以外文件与 `3c8ff70` 一致（主 Agent 核验）。
 - 本轮归档：[2026-12-01-master-only.md](progress-history/2026-12-01-master-only.md)。
+
+
+## 2026-12-01 · 工程目录说明
+
+当前里程碑：说明现有目录职责及两套游戏代码的关系，帮助定位当前可玩原型与既有多人项目。
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
+| --- | --- | --- | --- | --- | --- |
+| 说明工程目录结构 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 目录说明与实际文件及工作区配置一致；区分原型源码与多人项目骨架；不修改代码；Markdown 检查与文档审查通过 | [本轮归档](progress-history/2026-12-01-project-structure.md) | 本记录提交 |
+
+- 主 Agent 已实查目录、入口和工作区配置；`tank-brawl/` 是当前独立可玩原型，`client/`、`server/`、`common/` 是既有多人项目工作区。
+- 本轮只解释目录并登记对话记录，不修改代码，不运行游戏测试。
+- 上轮验收记录已提交 `4020579` 并同步，现回填任务完成状态。
