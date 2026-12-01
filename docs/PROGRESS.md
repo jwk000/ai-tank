@@ -122,8 +122,12 @@
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 调整坦克表情显示节奏 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 开局隐藏，游戏时间 5 秒首次出现，每 5 秒显示 1 秒；暂停冻结节奏；表情缩为 14 像素，位于坦克正上方，名字保留在坦克下方稳定居中且不重叠；阈值、间隔、时长、尺寸、间距集中配置；测试与浏览器验收通过；GitHub 同步完成 | [血量表情说明](tank-brawl-expressions.md) | 待提交 |
+| 调整坦克表情显示节奏 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 开局隐藏，游戏时间 5 秒首次出现，每 5 秒显示 1 秒；暂停冻结节奏；表情缩为 14 像素，位于坦克正上方，名字保留在坦克下方稳定居中且不重叠；阈值、间隔、时长、尺寸、间距集中配置；测试与浏览器验收通过；GitHub 同步完成 | [血量表情说明](tank-brawl-expressions.md) | 设计：`58c23bf`；代码：[`2d74038`](https://github.com/jwk000/ai-tank/commit/2d74038c77a663b7443ce31456e1c179cbab16e3) |
 
 - 工作目录：`~/ai-games/ai-tank/`；发布分支沿用 `tank-brawl-prototype`。
-- 当前证据：任务已启动，等待设计更新、实现、审查与验收结果。布局已根据现有代码澄清：名字原本位于坦克下方（`labelOffsetPixels: +18`），保持其位置；仅将表情独立放在坦克正上方。
+- 当前证据：设计提交 `58c23bf`；实现已完成。名字保持原有坦克下方位置（`labelOffsetPixels: +18`），表情独立放在坦克正上方。
+- 自动测试：`/tmp/ai-tank-expression-timing-tests.txt` 记录 8 个测试脚本全部通过、0 失败；新增周期边界、可配置时长、暂停冻结与重开隐藏的真实渲染循环验证。
+- 浏览器验证：主 Agent 截图确认开局隐藏、14 像素表情在顶部居中显示、随后隐藏；名字保持下方且未挪动，控制台 errors 和 warns 均为空。
+- 最终审查：`doc-reviewer` 对实现及 README 的最终审查通过。
+- GitHub 同步：代码提交 `2d74038c77a663b7443ce31456e1c179cbab16e3` 已推送，主 Agent 使用 `git ls-remote` 回读完全一致；实现、测试、浏览器验收及发布核验已完成。
 - 本轮归档：[2026-12-01-tank-expression-timing.md](progress-history/2026-12-01-tank-expression-timing.md)。
