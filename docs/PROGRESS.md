@@ -23,8 +23,8 @@
 | 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
 | 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 实现：`5de7e64`；文档：`52ba3c4` |
 | 推送单机 TypeScript 工程到 GitHub | 主 Agent、doc-reviewer、board-keeper | 已完成 | 使用普通 git push 推送 master，未强推；远程 SHA 与本地一致 | [推送归档](progress-history/2026-12-01-push-master.md) | 已推送：`52ba3c4`；文档：`c3bdaf3` |
-| 明确 GitHub Pages 部署方案 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确触发、构建发布依赖、最小权限、路径与本地验收范围；Markdown 和文档审查通过；设计独立提交 | [Pages 部署方案](github-pages.md) | 本记录提交 |
-| 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 进行中 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 尚未提交 |
+| 明确 GitHub Pages 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确触发、构建发布依赖、最小权限、路径与本地验收范围；Markdown 和文档审查通过；设计独立提交 | [Pages 部署方案](github-pages.md) | `03898f4` |
+| 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
 
 - 本轮记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过，基线 `npm test` 的 8 个脚本通过；设计待独立提交，尚未执行新功能验收。
 
@@ -38,7 +38,9 @@
 - 重构归档：[2026-12-01-single-game-layout.md](progress-history/2026-12-01-single-game-layout.md)。
 - 推送结果：普通 `git push origin master` 已将远端从 `4020579` 推进至 `52ba3c41a0609a5ea246f3625e17fe31e206ce5a`，包含目录说明、设计、实现与最终文档提交；`git ls-remote` 回读与本地一致。推送记录已提交 `c3bdaf3` 并同步。
 
-- 部署任务当前仅完成方案准备，待审查后实现；本轮归档：[2026-12-01-github-pages.md](progress-history/2026-12-01-github-pages.md)。
+- 部署任务设计已提交 `03898f4`，实现已审查通过并独立提交 `a42bb90`，本地验收完成；本轮尚未推送，远程部署未运行。本轮归档：[2026-12-01-github-pages.md](progress-history/2026-12-01-github-pages.md)。
+- 部署脚本验收：`actionlint 1.7.12` 通过；Node.js 22.13 下 `npm ci`、8 个测试及含严格类型检查的构建通过，日志为 `/tmp/ai-tank-pages-tests.txt` 和 `/tmp/ai-tank-pages-build.txt`。
+- Pages 子路径验收：临时构建副本挂载 `/ai-tank/`，浏览器开局、计时、Q 暂停、音频就绪及 4 个 MP3 HTTP 200 检查通过，脚本样式无请求失败或页面错误；脚本 `/tmp/ai-tank-pages-browser-check.cjs`，截图 `/tmp/ai-tank-pages-preview.png`。`git ls-files dist` 为空，分支仅 `master`。
 
 ## 已完成的单机相关任务
 
