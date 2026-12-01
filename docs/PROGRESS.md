@@ -1,8 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，多策略 AI 与能力分档设计已审查并独立提交 `d181bbb`，实现自动验收、浏览器验收与一致性复审通过，已独立提交 `8c64dd4`；限时空投追加设计已提交 `ffcb84d`，实现全部验收与最终一致性审查通过，已独立提交 `f0be5ec`。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，AI 标签改为名字前图标的设计进行中、实现待办；多策略 AI 与能力分档设计已审查并独立提交 `d181bbb`，实现自动验收、浏览器验收与一致性复审通过，已独立提交 `8c64dd4`；限时空投追加设计已提交 `ffcb84d`，实现全部验收与最终一致性审查通过，已独立提交 `f0be5ec`。
 
 ## 当前里程碑
+
+用户要求 AI 标签不显示文字，改为名字前的图标。本轮计划在战场、排行榜与结算行统一显示“策略图标 姓名”，移除第二行文字，玩家保持“你”。六策略分别使用 ⚔、🛡、📦、👥、🎯、⚡；能力档位仅在后台保留，不显示星级或能力文字。先更新 [多策略 AI 设计的显示规则](ai-strategies.md#显示) 并审查、独立提交，再实现和验收。当前设计进行中、实现待办，尚未登记设计审查通过。
+
+此前多策略 AI 里程碑：
 
 本轮增加多策略 AI 与能力分档，改善坦克行为过于一致、难度难以区分的问题。已提供进攻、自保、物资、跟随、狙击、游击六种策略，并为每辆 AI 坦克固定策略及新手、标准、精英能力档，使行为和能力可识别。先编写 [多策略 AI 设计](ai-strategies.md)，由 `doc-reviewer` 审查并独立提交，再实现、自动验收和提交。设计已由 `doc-reviewer` 审查通过，设计、看板与归档 Markdown 校验通过；设计已独立提交 `d181bbb`，设计任务完成；实现已通过全量 47 项测试、含严格类型检查的构建、本地真实浏览器验收和 `doc-reviewer` 代码复审，已独立提交 `8c64dd4`，任务完成；看板与验收归档以相同任务名单独提交文档。能力只影响反应、移动预判与瞄准误差，不保证胜率；尚未推送或发布。
 
@@ -26,8 +30,10 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 明确 AI 图标前缀显示规则 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 六策略图标、名字前统一布局、隐藏能力档位及玩家显示明确；设计审查、Markdown 校验与独立提交 | [AI 显示规则](ai-strategies.md#显示) | 待提交 |
+| 将 AI 标签改为名字前的图标 | 主 Agent、doc-reviewer、board-keeper | 待办 | 战场、排行榜及结算统一单个策略图标前缀；无能力档位及第二行策略文字、玩家保持“你”；自动测试、构建、浏览器与一致性审查通过；独立提交并更新看板和历史 | [AI 显示规则](ai-strategies.md#显示) | 待提交 |
 | 明确多策略 AI 与能力分档规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 六类策略、三档能力、分配与显示规则、边界行为和验收项明确；设计审查、Markdown 校验及独立提交 | [多策略 AI 设计](ai-strategies.md) | `d181bbb` |
-| 实现多策略 AI 与能力分档 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 按设计实现六类策略和三档能力；行为差异、分配稳定性、友军关系及状态边界验收通过；自动测试、类型检查、构建及一致性审查通过；独立提交并更新看板与归档 | [多策略 AI 设计](ai-strategies.md) | 实现：`8c64dd4`；设计：`d181bbb`；文档：本记录提交 |
+| 实现多策略 AI 与能力分档 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 按设计实现六类策略和三档能力；行为差异、分配稳定性、友军关系及状态边界验收通过；自动测试、类型检查、构建及一致性审查通过；独立提交并更新看板与归档 | [多策略 AI 设计](ai-strategies.md) | 实现：`8c64dd4`；设计：`d181bbb`；文档：`8f493fa` |
 | 明确限时空投补给规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确道具范围、30 秒存续、末 10 秒闪烁、降落伞落地、60 秒同步空投与提示；设计审查和 Markdown 校验通过；独立提交 | [限时空投补给设计](supply-airdrop.md) | `6ac31fe` |
 | 明确盲盒炸弹与拾取反馈规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确盲盒六种结果、炸弹伤害和致死、统一拾取事件、气流与滚动获得提示；设计审查、文档校验与独立提交 | [追加需求设计](supply-airdrop.md#追加需求盲盒炸弹与统一拾取反馈) | `ffcb84d` |
 | 实现限时空投、盲盒炸弹与拾取反馈 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 七类地图道具限时空投；盲盒六种结果、炸弹伤害归因、气流及滚动提示、暂停重开全部验收；自动测试、类型检查、构建、本地浏览器与一致性审查通过；独立提交并更新看板与历史 | [限时空投补给设计](supply-airdrop.md) | 实现：`f0be5ec`；文档：本记录提交 |
@@ -39,6 +45,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 | 明确 GitHub Pages 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确触发、构建发布依赖、最小权限、路径与本地验收范围；Markdown 和文档审查通过；设计独立提交 | [Pages 部署方案](github-pages.md) | `03898f4` |
 | 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
 | 发布游戏到 GitHub Pages | 主 Agent、doc-reviewer、board-keeper | 已完成 | master 推送成功；对应自动部署成功；线上地址可访问且页面资源与游戏启动验收通过；最终记录推送后继续跟踪再次部署 | [发布归档](progress-history/2026-12-01-pages-release.md) | 发布：`0090aed`；文档：本记录提交 |
+
+- AI 图标前缀需求记录：[图标设计阶段归档](progress-history/2026-12-01-ai-icons-design.md)。当前设计进行中、实现待办，尚未完成审查与验收。
 
 - 多策略 AI 需求记录：[设计阶段归档](progress-history/2026-12-01-ai-strategies-design.md)。设计已由 `doc-reviewer` 审查通过，Markdown 校验通过，已独立提交 `d181bbb`；实现自动验收、本地浏览器验收和代码复审通过，已独立提交 `8c64dd4`，详见 [实现验收归档](progress-history/2026-12-01-ai-strategies-validation.md) 与 [完成归档](progress-history/2026-12-01-ai-strategies-complete.md)。
 
