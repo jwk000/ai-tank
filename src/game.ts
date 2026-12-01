@@ -1,3 +1,4 @@
+import { aiLabel } from './ai';
 import type { Tank, Point, Obstacle, Pickup, PowerupKind } from './types';
 import TANK_CONFIG from './config';
 import * as TankEngine from './engine';
@@ -325,7 +326,7 @@ import * as TankExpressions from './expressions';
     mark.style.color = team(t).color;
     mark.textContent = team(t).symbol;
     const name = document.createElement('span');
-    name.textContent = t.name + (t.id === 0 ? '（你）' : '') + (t.alive ? '' : ' · 淘汰');
+    name.textContent = t.name + (t.id === 0 ? '（你）' : ' · ' + aiLabel(t)) + (t.alive ? '' : ' · 淘汰');
     const score = document.createElement('span');
     score.className = 'point';
     score.textContent = String(t.score);
@@ -993,6 +994,12 @@ import * as TankExpressions from './expressions';
       ctx.fillStyle = team(t).color;
       ctx.strokeText(label, x, y);
       ctx.fillText(label, x, y);
+      if (t.id !== 0) {
+        const detail = aiLabel(t), detailHalf = ctx.measureText(detail).width / 2;
+        const detailX = Math.max(detailHalf, Math.min(w - detailHalf, t.x * worldScale));
+        ctx.strokeText(detail, detailX, y + pres.nameFontPixels + 3);
+        ctx.fillText(detail, detailX, y + pres.nameFontPixels + 3);
+      }
     }
     for (const item of game.pickups.filter(
       (p) => game.pickupReady(p) && game.pickupVisible(p) && config.powerups[p.type as PowerupKind]?.name,

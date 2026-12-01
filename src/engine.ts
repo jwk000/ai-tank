@@ -1,3 +1,4 @@
+import { AI_PROFILES, AI_SKILLS, aiSettings, type AIProfile, type AISkill } from './ai';
 import type { GameConfig } from './config';
 import type {
   Point,
@@ -254,6 +255,7 @@ class Game {
     this.nextId = 0;
     this.makeMap();
     this.makeTanks();
+    this.assignAI();
     this.shuffle(false);
     // 名字随机过程不改变 AI、出生位置或回归回放使用的随机序列。
     const savedSeed = this.seed,
@@ -379,6 +381,8 @@ class Game {
       this.tanks.push({
         id,
         name: '',
+        aiProfile: null,
+        aiSkill: null,
         ...p,
         hp: c.tank.hp,
         alive: true,
@@ -419,6 +423,24 @@ class Game {
         lastY: p.y,
         orbit: this.rand() < 0.5 ? -1 : 1,
       });
+    }
+  }
+  assignAI() {
+    const profiles: AIProfile[] = [], skills: AISkill[] = [];
+    const draw = <T>(deck: T[], choices: T[]): T => {
+      if (!deck.length) {
+        deck.push(...choices);
+        for (let i = deck.length - 1; i > 0; i--) {
+          const j = Math.floor(this.rand() * (i + 1));
+          [deck[i], deck[j]] = [deck[j], deck[i]];
+        }
+      }
+      return deck.pop()!;
+    };
+    for (const t of this.tanks) {
+      if (t.id === 0) continue;
+      t.aiProfile = draw(profiles, Object.keys(AI_PROFILES) as AIProfile[]);
+      t.aiSkill = draw(skills, Object.keys(AI_SKILLS) as AISkill[]);
     }
   }
   hasPowerup(t: Tank, type: string) {
@@ -628,7 +650,13 @@ class Game {
     living.forEach((t, i) => {
       t.team = i % colors;
       t.target = null;
-      t.nextThink = this.time + this.between(this.c.ai.reactionMin, this.c.ai.reactionMax);
+      t.path = [];
+      t.goal = null;
+      t.nextPath = 0;
+      t.dodgeBullet = undefined;
+      t.dodgeAt = undefined;
+      t.nextThink = this.time + this.between(this.c.ai.reactionMin, this.c.ai.reactionMax)
+        * aiSettings(this.c, t).skill.reaction;
     });
     this.allianceAt = null;
     if (announce) this.emit('shuffle');
@@ -752,6 +780,7 @@ class Game {
     const c = this.c,
       a = c.ai,
       z = c.world.size,
+      style = aiSettings(c, t),
       others = this.alive().filter((q) => q.team !== t.team);
     const visible = others.filter(
       (q) =>
@@ -786,29 +815,47 @@ class Game {
     let goal: Point | null = null;
     if (reposition)
       goal = { x: clamp(t.x, bounds.lo, bounds.hi), y: clamp(t.y, bounds.lo, bounds.hi) };
-    if (!goal && t.hp <= a.lowHp) {
+    if (!goal && t.hp < c.tank.hp && t.hp <= style.lowHp) {
       const sweets = this.pickups.filter(
         (p) =>
           this.pickupReady(p) &&
           p.type === 'candy' &&
-          this.safe(p, 0, future) &&
+          this.safe(p, 0, planningInset) &&
           dist(p, t) < a.healSearchRange,
       );
       sweets.sort((u, v) => this.candyCost(u, t, others) - this.candyCost(v, t, others));
       if (sweets.length && this.candyCost(sweets[0], t, others) < a.healSearchRange)
         goal = { x: sweets[0].x, y: sweets[0].y };
     }
-    if (!goal && (!target || dist(t, target) > a.preferredMin)) {
+    const distance = target ? dist(t, target) : Infinity;
+    const crowded = others.filter((q) => dist(q, t) < a.crowdedRadius).length >= style.crowd;
+    const retreat = !!target && (distance < style.min || crowded ||
+      (t.hp <= style.lowHp && distance < style.max) ||
+      (t.aiProfile === 'skirmisher' && t.reload > 0));
+    const retreatGoal = () => ({
+      x: t.x + (t.x - target!.x) / (distance || 1) * a.retreatDistance,
+      y: t.y + (t.y - target!.y) / (distance || 1) * a.retreatDistance,
+    });
+    if (!goal && retreat && (t.aiProfile === 'survivor' || t.aiProfile === 'follower' ||
+      (t.aiProfile === 'skirmisher' && t.reload > 0)))
+      goal = retreatGoal();
+    if (!goal && t.aiProfile === 'follower') {
+      const ally = this.alive().filter((q) => q !== t && q.team === t.team)
+        .sort((u, v) => dist(t, u) - dist(t, v))[0];
+      if (ally) goal = { x: ally.x - Math.cos(ally.body) * 14, y: ally.y - Math.sin(ally.body) * 14 };
+    }
+    if (!goal && (t.aiProfile === 'scavenger' || !target || distance > style.min)) {
       const bonuses = this.pickups.filter(
         (p) =>
           this.pickupReady(p) &&
-          ['boost', 'rapid', 'shield', 'mystery'].includes(p.type) &&
+          (['boost', 'rapid', 'shield', 'mystery'].includes(p.type) ||
+            (t.aiProfile === 'scavenger' && p.type === 'candy' && t.hp < c.tank.hp)) &&
           !this.hasPowerup(t, p.type) &&
           this.safe(p, 0, planningInset) &&
-          dist(p, t) < c.powerups.searchRange,
+          dist(p, t) < style.search,
       );
       bonuses.sort((u, v) => this.candyCost(u, t, others) - this.candyCost(v, t, others));
-      if (bonuses.length && this.candyCost(bonuses[0], t, others) < c.powerups.searchRange)
+      if (bonuses.length && this.candyCost(bonuses[0], t, others) < style.search)
         goal = { x: bonuses[0].x, y: bonuses[0].y };
     }
     if (!goal && target) {
@@ -820,11 +867,10 @@ class Game {
       const d = dist(t, target),
         dx = (t.x - target.x) / (d || 1),
         dy = (t.y - target.y) / (d || 1);
-      const crowded = others.filter((q) => dist(q, t) < a.crowdedRadius).length >= a.crowdedEnemies;
-      if (d < a.preferredMin || crowded || (t.hp <= a.lowHp && d < a.preferredMax))
-        goal = { x: t.x + dx * a.retreatDistance, y: t.y + dy * a.retreatDistance };
-      else if (d > a.preferredMax)
-        goal = { x: target.x + dx * a.preferredMax, y: target.y + dy * a.preferredMax };
+      if (retreat) goal = retreatGoal();
+      else if (d > style.max)
+        goal = { x: target.x + dx * style.max, y: target.y + dy * style.max };
+      else if (t.aiProfile === 'sniper' && visible.includes(target)) goal = { x: t.x, y: t.y };
       else {
         const orbit = Math.floor(this.time / a.orbitSeconds) % 2 ? t.orbit : -t.orbit;
         goal = { x: t.x - dy * a.retreatDistance * orbit, y: t.y + dx * a.retreatDistance * orbit };
@@ -839,6 +885,7 @@ class Game {
       goal.y = clamp(goal.y, bounds.lo, bounds.hi);
       if (
         this.time >= t.nextPath ||
+        t.aiProfile === 'follower' ||
         !t.goal ||
         (reposition && !this.safe(t.goal, Math.max(0, margin - a.arrivalTolerance), planningInset))
       ) {
@@ -849,10 +896,10 @@ class Game {
     }
     t.urgent = urgent;
     if (target) {
-      const flight = dist(t, target) / c.weapon.speed;
+      const flight = dist(t, target) / c.weapon.speed * style.skill.lead;
       t.aim =
         Math.atan2(target.y + target.vy * flight - t.y, target.x + target.vx * flight - t.x) +
-        deg(this.between(-a.aimErrorDeg, a.aimErrorDeg));
+        deg(this.between(-a.aimErrorDeg, a.aimErrorDeg) * style.skill.error);
     }
   }
   spacedGoal(t: Tank, goal: Point, bounds: Bounds) {
@@ -929,6 +976,7 @@ class Game {
     return (
       dist(p, t) +
       enemies.filter((e) => dist(e, p) < this.c.ai.crowdedRadius).length * this.c.ai.threatPenalty
+        * aiSettings(this.c, t).threat
     );
   }
   move(t: Tank, dx: number, dy: number, dt: number) {
@@ -1088,7 +1136,7 @@ class Game {
       } else {
         if (this.time >= t.nextThink) {
           this.chooseAI(t);
-          t.nextThink = this.time + c.ai.decisionInterval;
+          t.nextThink = this.time + c.ai.decisionInterval * aiSettings(c, t).skill.decision;
         }
         t.angle = turn(t.angle, t.aim, deg(c.tank.barrelTurnDeg) * dt);
         while (
@@ -1112,7 +1160,8 @@ class Game {
           ) {
             if (t.dodgeBullet !== b) {
               t.dodgeBullet = b;
-              t.dodgeAt = this.time + this.between(c.ai.reactionMin, c.ai.reactionMax);
+              t.dodgeAt = this.time + this.between(c.ai.reactionMin, c.ai.reactionMax)
+                * aiSettings(c, t).skill.reaction;
             }
             if (this.time < t.dodgeAt!) continue;
             const side = Math.sin(Math.atan2(t.y - b.y, t.x - b.x) - b.angle) >= 0 ? 1 : -1;

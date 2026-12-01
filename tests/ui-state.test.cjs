@@ -182,3 +182,19 @@ get('start').onclick();game.pickups=[];game.events=[];curves.length=0;paintedTex
 assert.equal(curves.length,0);assert.equal(get('combat-log').children.length,0);
 assert.ok(!paintedText.some(p=>p.text===supplyText),'重开清除上局补给提示');
 console.log('PASS 空投下降收伞、图标名字闪烁、准确补给飘字、全道具气流与战报、炸弹音画、暂停和重开');
+
+get('start').onclick();tick(100);
+const {aiLabel}=require('../src/ai.ts');
+const aiTank=game.tanks[1],identity=aiLabel(aiTank);
+assert.ok(paintedText.some(p=>p.text===identity),'战场显示独立策略与能力行');
+assert.ok(get('leaderboard').children.some(row=>row.textContent.includes(' · ')),'排行榜展示策略与能力');
+assert.ok(get('leaderboard').children.some(row=>row.textContent.includes('（你）')),'玩家保留你标识');
+assert.equal(aiLabel(game.tanks[0]),'');
+press('KeyQ');const aiPause=game.time;tick(1000);assert.equal(game.time,aiPause);
+press('KeyQ');
+for(const t of game.tanks.slice(1)){t.alive=false;t.hp=0;t.deathTime=game.time;}
+tick(100);
+assert.ok(get('result-ranks').children.some(row=>row.textContent.includes(identity)),'结算保留已淘汰 AI 的策略和能力');
+get('start').onclick();tick(100);
+assert.equal(new Set(game.tanks.slice(1,7).map(t=>t.aiProfile)).size,6,'重开重新完整分配策略');
+console.log('PASS 战场、排行榜、结算策略能力标签，玩家标识、暂停与重开');

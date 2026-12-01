@@ -1,3 +1,4 @@
+import type { AIProfile, AISkill } from './ai';
 import type { GameConfig } from './config';
 
 export interface Point {
@@ -35,6 +36,8 @@ export interface Bullet extends Point {
 export interface Tank extends Point {
   id: number;
   name: string;
+  aiProfile: AIProfile | null;
+  aiSkill: AISkill | null;
   hp: number;
   alive: boolean;
   team: number;
