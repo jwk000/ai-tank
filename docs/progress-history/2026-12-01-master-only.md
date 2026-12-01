@@ -30,3 +30,14 @@
 - 主 Agent 再次执行原型测试：8 个测试脚本全部通过，日志为 `/tmp/ai-tank-master-merge-tests.txt`。
 - 主 Agent 核验暂存区：`tank-brawl/` 与原型提交 `db79b2c` 一致；`docs/` 和 `tank-brawl/` 以外文件与原 `master` 提交 `3c8ff70` 一致。
 - 看板正文冲突已由 `board-keeper` 整理，当前看板及本归档 Markdown 验证通过；等待主 Agent 暂存和最终审查。
+
+## 分支整理完成
+
+任务“统一项目为 master 单分支”状态更新为“已完成”。
+
+- 合并经审查通过，提交为 `6400197d1cd23fd5e57d4861b722b7de4379ae46`，提交信息为“统一项目为 master 单分支”。
+- 主 Agent 验证原 `master` 的 `3c8ff70` 与原型分支的 `db79b2c` 均是合并提交的祖先，双方历史完整保留。
+- `master` 已推送，`git ls-remote` 回读 SHA 与本地一致。
+- 远程 `tank-brawl-prototype` 已删除；本地 `git branch -d` 安全删除成功。本地分支列表与远程 `refs/heads/` 均只包含 `master`。
+- 主 Agent 核验分支操作结束时工作区干净；原型测试和源码一致性验收见前述记录。
+- 文档收尾任务“登记 master 单分支验收结果”状态为“待验收”，关联 commit 为本记录提交；等待文档审查与提交同步。
