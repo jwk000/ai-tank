@@ -106,7 +106,11 @@
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 增加坦克血量表情 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 1 点生命显示惊慌、2～4 点显示警惕、5 点显示自信；伤害和治疗后及时切换；死亡隐藏；参数集中配置；现有测试通过；浏览器验证与 GitHub 同步完成 | [血量表情说明](tank-brawl-expressions.md) | 待提交 |
+| 增加坦克血量表情 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 1 点生命显示惊慌、2～4 点显示警惕、5 点显示自信；伤害和治疗后及时切换；死亡隐藏；参数集中配置；现有测试通过；浏览器验证与 GitHub 同步完成 | [血量表情说明](tank-brawl-expressions.md) | 设计：`acda1bd`；代码：[`38c3fb8`](https://github.com/jwk000/ai-tank/commit/38c3fb84d3b26f182c7fd21cabd216a3ac1242c4) |
 
-- 当前证据：任务已启动，等待实现、测试、浏览器验收与提交同步结果。
+- 当前证据：设计说明已提交 `acda1bd`，血量表情已实现。
+- 自动测试：`/tmp/ai-tank-expressions-tests.txt` 记录 8 个测试脚本通过、0 失败；新增覆盖 1、2、3、4、5 点生命边界、伤害和治疗切换、死亡隐藏、配置阈值及非法参数。
+- 浏览器验证：主 Agent 已检查三档表情实际渲染，游戏内名字旁布局没有覆盖，控制台无错误。
+- 最终审查：实现与 README 已由 `doc-reviewer` 审查通过。
+- GitHub 同步：代码提交 `38c3fb84d3b26f182c7fd21cabd216a3ac1242c4` 已推送至 `tank-brawl-prototype`；主 Agent 使用 `git ls-remote origin refs/heads/tank-brawl-prototype` 回读，SHA 完全一致。测试、浏览器验收和发布核验均完成。
 - 本轮归档：[2026-12-01-tank-expressions.md](progress-history/2026-12-01-tank-expressions.md)。
