@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，限时空投补给设计已独立提交 `6ac31fe`；新增盲盒、炸弹与拾取反馈设计待验收，合并实现任务进行中。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，限时空投、盲盒炸弹与拾取反馈已完成；设计、实现独立提交，自动验收、本地浏览器验证及最终一致性审查通过，实现提交 `f0be5ec`。
 
 ## 当前里程碑
 
-本轮实现限时空投补给：地图道具通过降落伞落地生成，落地后保留 30 秒，最后 10 秒忽隐忽现；每 60 秒与定时阵营变化同步空投，飘字提示“一大批补给到达战场，请尽快抢占”。先完成 [限时空投补给设计](supply-airdrop.md) 的审查与独立提交，再实现、自动验收并提交。原空投设计已由 `doc-reviewer` 审查通过，3 份 Markdown 校验及 `git diff --check` 通过，独立提交 `6ac31fe`。用户追加盲盒、炸弹、拾取上升气流和滚动获得提示；追加设计已写入同一文档，正在审查，尚未登记代码验收通过。
+本轮实现限时空投补给：地图道具通过降落伞落地生成，落地后保留 30 秒，最后 10 秒忽隐忽现；每 60 秒与定时阵营变化同步空投，飘字提示“一大批补给到达战场，请尽快抢占”。先完成 [限时空投补给设计](supply-airdrop.md) 的审查与独立提交，再实现、自动验收并提交。原空投设计已由 `doc-reviewer` 审查通过，3 份 Markdown 校验及 `git diff --check` 通过，独立提交 `6ac31fe`。用户追加盲盒、炸弹、拾取上升气流和滚动获得提示；追加设计已审查通过并独立提交 `ffcb84d`。实现已通过 10 个测试脚本共 34 项、含严格类型检查的构建，以及本地真实 Chrome 场景验收；`doc-reviewer` 最终补审通过，实现已独立提交 `f0be5ec`，任务完成；README、看板与验收归档另以相同任务名单独提交。未推送或发布。
 
 此前炮管瞄准里程碑：
 
@@ -23,8 +23,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
 | 明确限时空投补给规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确道具范围、30 秒存续、末 10 秒闪烁、降落伞落地、60 秒同步空投与提示；设计审查和 Markdown 校验通过；独立提交 | [限时空投补给设计](supply-airdrop.md) | `6ac31fe` |
-| 明确盲盒炸弹与拾取反馈规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确盲盒六种结果、炸弹伤害和致死、统一拾取事件、气流与滚动获得提示；设计审查、文档校验与独立提交 | [追加需求设计](supply-airdrop.md#追加需求盲盒炸弹与统一拾取反馈) | 待提交 |
-| 实现限时空投、盲盒炸弹与拾取反馈 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 七类地图道具限时空投；盲盒六种结果、炸弹伤害归因、气流及滚动提示、暂停重开全部验收；自动测试、类型检查、构建、本地浏览器与一致性审查通过；独立提交并更新看板与历史 | [限时空投补给设计](supply-airdrop.md) | 待提交 |
+| 明确盲盒炸弹与拾取反馈规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确盲盒六种结果、炸弹伤害和致死、统一拾取事件、气流与滚动获得提示；设计审查、文档校验与独立提交 | [追加需求设计](supply-airdrop.md#追加需求盲盒炸弹与统一拾取反馈) | `ffcb84d` |
+| 实现限时空投、盲盒炸弹与拾取反馈 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 七类地图道具限时空投；盲盒六种结果、炸弹伤害归因、气流及滚动提示、暂停重开全部验收；自动测试、类型检查、构建、本地浏览器与一致性审查通过；独立提交并更新看板与历史 | [限时空投补给设计](supply-airdrop.md) | 实现：`f0be5ec`；文档：本记录提交 |
 | 明确炮管方向瞄准与吸附规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 方向、10° 吸附、0.5 秒停留、真实弹道可达性及状态清理规则明确；设计审查与 Markdown 校验通过；独立提交 | [炮管瞄准设计](tank-aiming.md) | `50996f6` |
 | 优化炮管瞄准操作 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 设计全部验收项、npm test、npm run build 及一致性审查通过；更新操作说明、看板与归档；实现独立提交 | [炮管瞄准设计](tank-aiming.md) | 实现：`4c323d4`；文档：本记录提交 |
 | 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
@@ -34,7 +34,7 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 | 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
 | 发布游戏到 GitHub Pages | 主 Agent、doc-reviewer、board-keeper | 已完成 | master 推送成功；对应自动部署成功；线上地址可访问且页面资源与游戏启动验收通过；最终记录推送后继续跟踪再次部署 | [发布归档](progress-history/2026-12-01-pages-release.md) | 发布：`0090aed`；文档：本记录提交 |
 
-- 本轮记录：[限时空投补给需求归档](progress-history/2026-12-01-supply-airdrop-design.md)。原空投设计已审查、校验并独立提交 `6ac31fe`；追加需求见 [盲盒炸弹与反馈归档](progress-history/2026-12-01-supply-airdrop-additions.md)。新增设计待验收，实现任务已更名并覆盖全部追加需求，代码验收和实现提交尚未完成。
+- 本轮记录：[限时空投补给需求归档](progress-history/2026-12-01-supply-airdrop-design.md)。原空投设计已审查、校验并独立提交 `6ac31fe`；追加需求见 [盲盒炸弹与反馈归档](progress-history/2026-12-01-supply-airdrop-additions.md)。追加设计已提交 `ffcb84d`。实现自动与本地浏览器验收通过，最终一致性补审通过，代码已独立提交 `f0be5ec`；README 落地交互措辞及测试空场清理已同步，16 项专项复验通过。详见 [实现验收归档](progress-history/2026-12-01-supply-airdrop-validation.md) 与 [完成归档](progress-history/2026-12-01-supply-airdrop-complete.md)。
 
 - 炮管瞄准记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过并独立提交 `50996f6`；实现已独立提交 `4c323d4`，代码与设计一致性审查及独立全量测试通过；README 补审通过，任务更新为“已完成”。最终 README、看板与归档以“优化炮管瞄准操作”单独提交文档。
 - 炮管瞄准自动验收：`npm test` 的全部 9 个脚本通过，共 23 个测试项（15 个新增瞄准专项与 8 个原有脚本）；`npm run build`（含严格类型检查）与 `git diff --check` 通过。
