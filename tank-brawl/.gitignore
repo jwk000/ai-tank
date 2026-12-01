@@ -1,0 +1,8 @@
+# dist 是原型直接维护的源码，必须提交。
+!dist/
+!dist/**
+# 开发和生成服务临时输出
+outputs/
+.openai/
+*.zip
+.DS_Store
