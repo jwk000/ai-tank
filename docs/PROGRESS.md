@@ -1,8 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，炮管瞄准设计与实现已独立提交，功能自动验收和一致性审查通过；GitHub Pages 脚本已完成本地验收。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，限时空投补给设计审查与文档校验已通过，设计待独立提交，实现任务已进入进行中。
 
 ## 当前里程碑
+
+本轮实现限时空投补给：地图道具通过降落伞落地生成，落地后保留 30 秒，最后 10 秒忽隐忽现；每 60 秒与定时阵营变化同步空投，飘字提示“一大批补给到达战场，请尽快抢占”。先完成 [限时空投补给设计](supply-airdrop.md) 的审查与独立提交，再实现、自动验收并提交。设计已由 `doc-reviewer` 审查通过，3 份 Markdown 校验及 `git diff --check` 通过；设计待独立提交，代码验收尚未进行。
+
+此前炮管瞄准里程碑：
 
 本轮优化玩家炮管瞄准：Alt + 方向键从当前炮口沿最短路径转向屏幕对应方向，到位停止；可攻击敌人进入 10° 吸附范围后对准并停留 0.5 秒，持续输入可继续旋转。用户已确认屏幕方向交互。设计先独立审查提交，再实现并验收，最后更新看板和归档。规则与验收标准见 [炮管瞄准设计](tank-aiming.md)。
 
@@ -18,6 +22,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 明确限时空投补给规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确道具范围、30 秒存续、末 10 秒闪烁、降落伞落地、60 秒同步空投与提示；设计审查和 Markdown 校验已通过；待独立提交 | [限时空投补给设计](supply-airdrop.md) | 本记录提交 |
+| 实现限时空投补给与降落伞动画 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 设计全部验收项、自动测试、类型检查与构建通过；动画和提示可验证；一致性审查通过；独立提交并更新看板与历史 | [限时空投补给设计](supply-airdrop.md) | 待提交 |
 | 明确炮管方向瞄准与吸附规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 方向、10° 吸附、0.5 秒停留、真实弹道可达性及状态清理规则明确；设计审查与 Markdown 校验通过；独立提交 | [炮管瞄准设计](tank-aiming.md) | `50996f6` |
 | 优化炮管瞄准操作 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 设计全部验收项、npm test、npm run build 及一致性审查通过；更新操作说明、看板与归档；实现独立提交 | [炮管瞄准设计](tank-aiming.md) | 实现：`4c323d4`；文档：本记录提交 |
 | 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
@@ -27,7 +33,9 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 | 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
 | 发布游戏到 GitHub Pages | 主 Agent、doc-reviewer、board-keeper | 已完成 | master 推送成功；对应自动部署成功；线上地址可访问且页面资源与游戏启动验收通过；最终记录推送后继续跟踪再次部署 | [发布归档](progress-history/2026-12-01-pages-release.md) | 发布：`0090aed`；文档：本记录提交 |
 
-- 本轮记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过并独立提交 `50996f6`；实现已独立提交 `4c323d4`，代码与设计一致性审查及独立全量测试通过；README 补审通过，任务更新为“已完成”。最终 README、看板与归档以“优化炮管瞄准操作”单独提交文档。
+- 本轮记录：[限时空投补给需求归档](progress-history/2026-12-01-supply-airdrop-design.md)。设计审查已通过，3 份 Markdown 校验及 `git diff --check` 通过；设计任务待本次独立提交，实现任务进行中。历史归档保留启动时状态，尚未登记代码验收或提交完成。
+
+- 炮管瞄准记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过并独立提交 `50996f6`；实现已独立提交 `4c323d4`，代码与设计一致性审查及独立全量测试通过；README 补审通过，任务更新为“已完成”。最终 README、看板与归档以“优化炮管瞄准操作”单独提交文档。
 - 炮管瞄准自动验收：`npm test` 的全部 9 个脚本通过，共 23 个测试项（15 个新增瞄准专项与 8 个原有脚本）；`npm run build`（含严格类型检查）与 `git diff --check` 通过。
 - 键盘集成验收：`ui-state` 通过页面监听器模拟键盘事件，验证 Q / Esc 冻结 0.5 秒停留计时、空格命中，以及松键、失焦、重开状态清理。README 已同步新操作规则，Markdown 校验通过。本轮未做真实浏览器试玩。
 
