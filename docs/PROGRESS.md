@@ -114,3 +114,16 @@
 - 最终审查：实现与 README 已由 `doc-reviewer` 审查通过。
 - GitHub 同步：代码提交 `38c3fb84d3b26f182c7fd21cabd216a3ac1242c4` 已推送至 `tank-brawl-prototype`；主 Agent 使用 `git ls-remote origin refs/heads/tank-brawl-prototype` 回读，SHA 完全一致。测试、浏览器验收和发布核验均完成。
 - 本轮归档：[2026-12-01-tank-expressions.md](progress-history/2026-12-01-tank-expressions.md)。
+
+
+## 2026-12-01 · 坦克表情显示节奏调整
+
+当前里程碑：让坦克血量表情按游戏时间间歇显示，并缩小尺寸、分离名字与表情的布局。
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
+| --- | --- | --- | --- | --- | --- |
+| 调整坦克表情显示节奏 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 开局隐藏，游戏时间 5 秒首次出现，每 5 秒显示 1 秒；暂停冻结节奏；表情缩为 14 像素，位于坦克正上方，名字保留在坦克下方稳定居中且不重叠；阈值、间隔、时长、尺寸、间距集中配置；测试与浏览器验收通过；GitHub 同步完成 | [血量表情说明](tank-brawl-expressions.md) | 待提交 |
+
+- 工作目录：`~/ai-games/ai-tank/`；发布分支沿用 `tank-brawl-prototype`。
+- 当前证据：任务已启动，等待设计更新、实现、审查与验收结果。布局已根据现有代码澄清：名字原本位于坦克下方（`labelOffsetPixels: +18`），保持其位置；仅将表情独立放在坦克正上方。
+- 本轮归档：[2026-12-01-tank-expression-timing.md](progress-history/2026-12-01-tank-expression-timing.md)。
