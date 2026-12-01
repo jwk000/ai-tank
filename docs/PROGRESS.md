@@ -79,3 +79,17 @@
 - `docs/progress-history/2026-05-09-2119.md` — v1.5 Momus OKAY，立项收束（本次对话快照）
 
 > 历史只追加、不覆盖、不删除。
+
+
+## 2026-12-01 · 单机坦克大乱斗源码迁移
+
+当前里程碑：将已完成的单机《坦克大乱斗》原型以未压缩源码目录交付到本仓库，并上传独立 GitHub 分支。既有 tank-io 项目与本地主分支的未推送提交保留。
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
+| --- | --- | --- | --- | --- | --- |
+| 迁移坦克大乱斗源码到 GitHub | 主 Agent、doc-reviewer、board-keeper | 进行中 | 原始源码、目标本地副本和发布副本哈希一致；7 个测试脚本通过；排除 outputs、嵌套 .git、.openai、压缩包及凭证；独立分支推送与远程回读核验通过 | [迁移说明](tank-brawl-import.md) | 待提交 |
+
+- 发布分支：`tank-brawl-prototype`，基于远程 `origin/master`。
+- 交付位置：`tank-brawl/`，包括可直接运行的游戏文件、素材、测试及说明。
+- 当前证据：迁移工作已启动；测试、审查、提交及推送结果待主 Agent 提供。
+- 本轮归档：[2026-12-01-tank-brawl-import.md](progress-history/2026-12-01-tank-brawl-import.md)。
