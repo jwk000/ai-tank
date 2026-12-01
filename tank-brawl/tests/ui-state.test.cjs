@@ -16,7 +16,7 @@ function element() {
 const get = id => {if(!elements.has(id))elements.set(id,element());return elements.get(id);};
 const audioCalls=[];
 class FakeAudio{constructor(){this.active=false;}setActive(value){this.active=value;audioCalls.push(value);}unlock(){}reset(){}play(){}update(game,active){this.setActive(active);}}
-const window={TANK_CONFIG:config,TankAudio:FakeAudio,TankEffects:require('../dist/effects.js'),devicePixelRatio:1,addEventListener(type,fn){listeners[type]=fn;}};
+const window={TANK_CONFIG:config,TankAudio:FakeAudio,TankEffects:require('../dist/effects.js'),TankExpressions:require('../dist/expressions.js'),devicePixelRatio:1,addEventListener(type,fn){listeners[type]=fn;}};
 const sandbox={window,document:{getElementById:get,querySelector:get,querySelectorAll:()=>[],createElement:element,createTextNode:String,documentElement:element(),addEventListener(){}},
   TankEngine:{...engine,Game:class extends engine.Game{constructor(c){super(c,42);game=this;}}},
   HTMLInputElement:class {},ResizeObserver:class{observe(){}},structuredClone,console,

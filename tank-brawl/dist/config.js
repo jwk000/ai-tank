@@ -100,6 +100,7 @@ const TANK_CONFIG = {
     rampageSeconds: 3.2, maxKillFloats: 6, floatRisePixels: 65,
     powerupRadius: 2.1, powerupSymbolSize: 2.7, shieldRadius: 3.6, shieldLineWidth: 0.35, buffOrbitRadius: 4.3, buffDotRadius: 0.4,
     wreckBody: '#695c49', wreckTracks: '#292e29', wreckEdges: '#a18d6a', wreckScorch: '#14201990',
+    expressions: { lowMaxHp: 1, highMinHp: 5, sizePixels: 18, gapPixels: 4, outlinePixels: 1.2, ink: '#15221d', sweat: '#b2efff' },
     nameFontPixels: 11, floatFontPixels: 16, labelOffsetPixels: 18,
     labelOutlinePixels: 3, killColor: '#ffe49b', rampageColor: '#ffbc69' 
   }

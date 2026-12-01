@@ -50,6 +50,8 @@
     if(c.effects.tracks.spacing<=0||c.effects.tracks.seconds<=0||!Number.isInteger(c.effects.tracks.maxMarks)||c.effects.tracks.maxMarks<1||c.effects.damageFlash.seconds<=0)throw Error('履带间距、寿命、数量上限与红闪时长需为正数');
     if(c.powerups.spawnInterval<=0||!Number.isInteger(c.powerups.initialCount)||!Number.isInteger(c.powerups.spawnBatch)||!Number.isInteger(c.powerups.maxActive)||c.powerups.maxActive>100||c.powerups.boost.speedMultiplier<1||c.powerups.rapid.reloadRate<1||!Number.isInteger(c.powerups.shield.charges)||c.powerups.shield.charges<1) throw Error('随机道具刷新参数或效果无效');
     for(const kind of ['boost','rapid','shield'])if(c.powerups[kind].duration<=0)throw Error('道具持续时间需大于 0');
+    const face=c.presentation.expressions;
+    if(!Number.isInteger(face.lowMaxHp)||face.lowMaxHp<1||!Number.isInteger(face.highMinHp)||face.highMinHp<=face.lowMaxHp||face.sizePixels<=0||face.outlinePixels<=0)throw Error('表情血量阈值或显示尺寸无效');
     return true;
   }
   class Game {
