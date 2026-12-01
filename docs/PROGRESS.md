@@ -4,6 +4,8 @@
 
 ## 当前里程碑
 
+本地构建与聊天气泡验收：基于本轮开始时的 `43c6ac3`，已通过全量 57 项测试、严格构建、构建产物及本地生产预览浏览器验收，`doc-reviewer` 证据核对和最终文档审查通过，看板与验收归档以“本地构建并验收聊天气泡”独立提交，关联 commit 为本记录提交。生产预览加载真实 dist bundle，自然事件聊天、暂停恢复和重开清理及 1440 × 960、900 × 700 双尺寸验证通过，页面错误和请求失败均为 0；开发场景专项浏览器复验也通过，游戏源码无改动。此轮是工程验收请求，无新增玩法提示词；原聊天气泡需求已完整收录于 [P22](gameplay-prompts.md#p22--2026-12-01--随机聊天气泡与幽默表情)，不重复抄录。详见 [本地验收归档](progress-history/2026-12-01-chatter-local-validation.md)。
+
 玩法提示词归档：按用户确认的 PPT 聊天起点，整理 2026-11-28 至 2026-12-01 的 5 个聊天、23 条玩法相关用户消息，保留原文、来源与后续修正，形成 [玩法提示词记录](gameplay-prompts.md)。原文及消息 ID 逐条比对、Markdown、本地链接与 `git diff --check` 已通过；`doc-reviewer` 最终审查通过，已独立提交 `43c6ac3`，任务完成。归档见 [本轮记录](progress-history/2026-12-01-gameplay-prompts.md)。
 
 玩法提示词记录规范：用户要求把所有玩法相关提示词的记录义务加入 `AGENTS.md`，现已补充第 7 节和任务完成检查项，明确记录范围、追加纠正确认、原文来源、历史保留及 Agent 职责。规则覆盖脚本检查、4 份 Markdown 校验、差异检查及 `doc-reviewer` 最终补审通过，已独立提交 `98d3163`，任务完成；本次追加的是记录规范，无新增玩法提示词。详见 [规则归档](progress-history/2026-12-01-gameplay-prompt-rules.md)。
@@ -38,6 +40,7 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 本地构建并验收聊天气泡 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 全量 npm test、严格 build、构建产物与本地生产预览浏览器验收通过；Markdown、差异及一致性审查通过；无新增玩法提示词登记、独立提交和历史归档完成 | [本地验收归档](progress-history/2026-12-01-chatter-local-validation.md) | 基线：`43c6ac3`；本记录提交 |
 | 补充玩法提示词记录规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 规则覆盖全部玩法消息、追加纠正确认、原文来源、历史追加、角色职责及完成检查；doc-reviewer 审查、Markdown 与差异检查通过；独立提交和历史归档完成 | [开发规范](../AGENTS.md#7-玩法提示词记录) | `98d3163` |
 | 增加玩法提示词记录文档 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 5 个聊天共 23 条原文及消息 ID 逐条核对；历史修正与当前设计区分；Markdown、本地链接及差异检查通过；文档审查、独立提交和历史归档完成 | [玩法提示词记录](gameplay-prompts.md) | `43c6ac3` |
 | 明确坦克随机聊天气泡规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确 14 类触发、幽默台词、统一表情、AI 接入、独立随机及显示边界；设计审查与 Markdown 校验通过；独立提交 | [随机聊天气泡设计](tank-chatter.md) | `3e5ac28` |
