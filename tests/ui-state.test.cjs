@@ -186,15 +186,20 @@ console.log('PASS 空投下降收伞、图标名字闪烁、准确补给飘字�
 get('start').onclick();tick(100);
 const {aiLabel}=require('../src/ai.ts');
 const aiTank=game.tanks[1],identity=aiLabel(aiTank);
-assert.ok(paintedText.some(p=>p.text===identity),'战场显示独立策略与能力行');
-assert.ok(get('leaderboard').children.some(row=>row.textContent.includes(' · ')),'排行榜展示策略与能力');
+assert.ok(paintedText.some(p=>p.text===identity+' '+aiTank.name),'策略图标在战场姓名前');
+assert.ok(!paintedText.some(p=>/^(进攻|自保|物资|跟随|狙击|游击) · (新手|标准|精英)$/.test(p.text)),'不绘制旧文字标签');
+for(const row of get('leaderboard').children){
+ const name=row.children[2].textContent;
+ assert.ok(name.includes('（你）')||Object.values(require('../src/ai.ts').AI_PROFILES).some(icon=>name.startsWith(icon+' ')),'排行榜图标在姓名前');
+ assert.ok(!/(新手|标准|精英|★)/.test(name),'能力档位不显示');
+}
 assert.ok(get('leaderboard').children.some(row=>row.textContent.includes('（你）')),'玩家保留你标识');
 assert.equal(aiLabel(game.tanks[0]),'');
 press('KeyQ');const aiPause=game.time;tick(1000);assert.equal(game.time,aiPause);
 press('KeyQ');
 for(const t of game.tanks.slice(1)){t.alive=false;t.hp=0;t.deathTime=game.time;}
 tick(100);
-assert.ok(get('result-ranks').children.some(row=>row.textContent.includes(identity)),'结算保留已淘汰 AI 的策略和能力');
+assert.ok(get('result-ranks').children.some(row=>row.children[2].textContent.startsWith(identity+' '+aiTank.name)),'结算保留已淘汰 AI 的策略图标前缀');
 get('start').onclick();tick(100);
 assert.equal(new Set(game.tanks.slice(1,7).map(t=>t.aiProfile)).size,6,'重开重新完整分配策略');
-console.log('PASS 战场、排行榜、结算策略能力标签，玩家标识、暂停与重开');
+console.log('PASS 战场、排行榜、结算策略图标前缀，隐藏能力档位，玩家标识、暂停与重开');

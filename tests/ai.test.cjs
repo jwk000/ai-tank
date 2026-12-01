@@ -34,7 +34,11 @@ test('分组随机覆盖全部策略和能力，种子可复现且玩家无标�
   assert.equal(new Set(a.tanks.slice(1, 4).map(t => t.aiSkill)).size, 3);
   assert.equal(aiLabel(a.tanks[0]), '');
   assert.notDeepEqual(identities(a), identities(new Game(config, 13)));
-  for (const t of a.tanks.slice(1)) assert.equal(aiLabel(t), `${AI_PROFILES[t.aiProfile]} · ${AI_SKILLS[t.aiSkill].name}`);
+  for (const t of a.tanks.slice(1)) {
+    assert.equal(aiLabel(t), AI_PROFILES[t.aiProfile]);
+    const icon = aiLabel(t);
+    for (const skill of Object.keys(AI_SKILLS)) { t.aiSkill = skill; assert.equal(aiLabel(t), icon); }
+  }
 });
 
 test('相同场景进攻接近、自保撤离、狙击拉远', () => {

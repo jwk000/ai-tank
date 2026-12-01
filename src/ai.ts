@@ -2,12 +2,12 @@ import type { GameConfig } from './config';
 import type { Tank } from './types';
 
 export const AI_PROFILES = {
-  assault: '进攻',
-  survivor: '自保',
-  scavenger: '物资',
-  follower: '跟随',
-  sniper: '狙击',
-  skirmisher: '游击',
+  assault: '⚔',
+  survivor: '🛡',
+  scavenger: '📦',
+  follower: '👥',
+  sniper: '🎯',
+  skirmisher: '⚡',
 };
 export type AIProfile = keyof typeof AI_PROFILES;
 export const AI_SKILLS = {
@@ -18,7 +18,7 @@ export const AI_SKILLS = {
 export type AISkill = keyof typeof AI_SKILLS;
 
 export function aiLabel(t: Tank) {
-  return t.aiProfile && t.aiSkill ? `${AI_PROFILES[t.aiProfile]} · ${AI_SKILLS[t.aiSkill].name}` : '';
+  return t.aiProfile ? AI_PROFILES[t.aiProfile] : '';
 }
 
 export function aiSettings(c: GameConfig, t: Tank) {

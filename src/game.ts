@@ -326,7 +326,7 @@ import * as TankExpressions from './expressions';
     mark.style.color = team(t).color;
     mark.textContent = team(t).symbol;
     const name = document.createElement('span');
-    name.textContent = t.name + (t.id === 0 ? '（你）' : ' · ' + aiLabel(t)) + (t.alive ? '' : ' · 淘汰');
+    name.textContent = (t.id === 0 ? '' : aiLabel(t) + ' ') + t.name + (t.id === 0 ? '（你）' : '') + (t.alive ? '' : ' · 淘汰');
     const score = document.createElement('span');
     score.className = 'point';
     score.textContent = String(t.score);
@@ -974,7 +974,7 @@ import * as TankExpressions from './expressions';
     ctx.strokeStyle = '#17241f';
     ctx.font = `600 ${pres.nameFontPixels}px sans-serif`;
     for (const t of game.tanks.filter((t) => t.alive)) {
-      const label = t.name + (t.id === 0 ? ' · 你' : ''),
+      const label = (t.id === 0 ? '' : aiLabel(t) + ' ') + t.name + (t.id === 0 ? ' · 你' : ''),
         face = pres.expressions;
       const half = ctx.measureText(label).width / 2;
       const x = Math.max(half, Math.min(w - half, t.x * worldScale)),
@@ -994,12 +994,6 @@ import * as TankExpressions from './expressions';
       ctx.fillStyle = team(t).color;
       ctx.strokeText(label, x, y);
       ctx.fillText(label, x, y);
-      if (t.id !== 0) {
-        const detail = aiLabel(t), detailHalf = ctx.measureText(detail).width / 2;
-        const detailX = Math.max(detailHalf, Math.min(w - detailHalf, t.x * worldScale));
-        ctx.strokeText(detail, detailX, y + pres.nameFontPixels + 3);
-        ctx.fillText(detail, detailX, y + pres.nameFontPixels + 3);
-      }
     }
     for (const item of game.pickups.filter(
       (p) => game.pickupReady(p) && game.pickupVisible(p) && config.powerups[p.type as PowerupKind]?.name,
