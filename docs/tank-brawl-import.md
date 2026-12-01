@@ -13,6 +13,7 @@
 - `tank-brawl/dist/`：HTML、CSS、JavaScript 源码、配置和全部运行音频素材。此处是直接维护的源码目录，无构建步骤，必须纳入版本控制。
 - `tank-brawl/tests/`：现有七个测试脚本。
 - `tank-brawl/README.md`：玩法、操作、参数和启动说明。
+- `tank-brawl/package.json`：声明独立的 CommonJS 模块边界，避免父项目的 ESM 设置影响原型测试；提供 `npm test` 入口，不新增依赖。
 - `tank-brawl/.gitignore`：解除父仓库对该原型 `dist/` 的忽略，并忽略开发临时输出。
 
 不复制旧 Git 元数据、生成服务原始响应、临时测试日志、部署凭据及压缩包。音频素材与内嵌音频脚本均随源码提交，离线运行不需要生成服务密钥。
