@@ -8,7 +8,7 @@
 
 此前工程里程碑：
 
-增加 GitHub Pages 自动部署脚本，支持 `master` 推送与手动运行；本轮仅完成脚本与本地验证，不推送或触发远程部署。Pages 已配置为 Actions 工作流来源。
+GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成功，线上浏览器验收通过。访问地址：[坦克大乱斗](https://jwk000.github.io/ai-tank/)。
 
 只保留单机《坦克大乱斗》，按源码与编译产物分离的工程目录重构，删除旧多人项目文件。源码放入 `src/`，音频放入 `public/assets/`，根 `index.html` 作为页面入口；`dist/` 仅为生成产物且不提交。
 
@@ -25,6 +25,7 @@
 | 推送单机 TypeScript 工程到 GitHub | 主 Agent、doc-reviewer、board-keeper | 已完成 | 使用普通 git push 推送 master，未强推；远程 SHA 与本地一致 | [推送归档](progress-history/2026-12-01-push-master.md) | 已推送：`52ba3c4`；文档：`c3bdaf3` |
 | 明确 GitHub Pages 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确触发、构建发布依赖、最小权限、路径与本地验收范围；Markdown 和文档审查通过；设计独立提交 | [Pages 部署方案](github-pages.md) | `03898f4` |
 | 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
+| 发布游戏到 GitHub Pages | 主 Agent、doc-reviewer、board-keeper | 已完成 | master 推送成功；对应自动部署成功；线上地址可访问且页面资源与游戏启动验收通过；最终记录推送后继续跟踪再次部署 | [发布归档](progress-history/2026-12-01-pages-release.md) | 发布：`0090aed`；文档：本记录提交 |
 
 - 本轮记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过并独立提交 `50996f6`；实现已独立提交 `4c323d4`，代码与设计一致性审查及独立全量测试通过；README 补审通过，任务更新为“已完成”。最终 README、看板与归档以“优化炮管瞄准操作”单独提交文档。
 - 炮管瞄准自动验收：`npm test` 的全部 9 个脚本通过，共 23 个测试项（15 个新增瞄准专项与 8 个原有脚本）；`npm run build`（含严格类型检查）与 `git diff --check` 通过。
@@ -40,9 +41,13 @@
 - 重构归档：[2026-12-01-single-game-layout.md](progress-history/2026-12-01-single-game-layout.md)。
 - 推送结果：普通 `git push origin master` 已将远端从 `4020579` 推进至 `52ba3c41a0609a5ea246f3625e17fe31e206ce5a`，包含目录说明、设计、实现与最终文档提交；`git ls-remote` 回读与本地一致。推送记录已提交 `c3bdaf3` 并同步。
 
-- 部署任务设计已提交 `03898f4`，实现已审查通过并独立提交 `a42bb90`，本地验收完成；本轮尚未推送，远程部署未运行。本轮归档：[2026-12-01-github-pages.md](progress-history/2026-12-01-github-pages.md)。
+- 部署脚本任务设计已提交 `03898f4`，实现已审查通过并独立提交 `a42bb90`；当时完成本地验收，未执行远程部署。脚本归档：[2026-12-01-github-pages.md](progress-history/2026-12-01-github-pages.md)。
 - 部署脚本验收：`actionlint 1.7.12` 通过；Node.js 22.13 下 `npm ci`、8 个测试及含严格类型检查的构建通过，日志为 `/tmp/ai-tank-pages-tests.txt` 和 `/tmp/ai-tank-pages-build.txt`。
 - Pages 子路径验收：临时构建副本挂载 `/ai-tank/`，浏览器开局、计时、Q 暂停、音频就绪及 4 个 MP3 HTTP 200 检查通过，脚本样式无请求失败或页面错误；脚本 `/tmp/ai-tank-pages-browser-check.cjs`，截图 `/tmp/ai-tank-pages-preview.png`。`git ls-files dist` 为空，分支仅 `master`。
+
+- 本轮发布：`master` 已推送至 `0090aed8d444c99cde4c84fa4f3fae0e4a516bed`，[Actions 运行 46567494224](https://github.com/jwk000/ai-tank/actions/runs/46567494224) 的测试、构建和部署全部成功；Node.js 22 下 23 个测试通过、0 失败。日志为 `/tmp/ai-tank-pages-release-actions.log`。
+- 线上验收：[坦克大乱斗](https://jwk000.github.io/ai-tank/) 首页 HTTP 200，真实浏览器开局、计时、Q 暂停、音频就绪及 4 个 MP3 HTTP 200 检查通过；页面错误与资源失败均为 0。脚本为 `/tmp/ai-tank-pages-live-check.cjs`，截图为 `/tmp/ai-tank-pages-live.png`。
+- 本次验收记录待提交推送，随后继续跟踪再次触发的自动部署；当前不登记第二次部署已完成。
 
 ## 已完成的单机相关任务
 
