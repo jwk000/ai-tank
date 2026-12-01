@@ -98,3 +98,15 @@
 - 本地交付：`~/ai-games/ai-tank/tank-brawl/` 的 22 个文件与发布副本逐字节一致；从该目录运行 `npm test`，7 个测试脚本通过、0 失败，日志为 `/tmp/ai-tank-local-tests.txt`。
 - 审查结果：`doc-reviewer` 最终源码一致性审查通过；主 Agent 完成远程和本地交付核验，任务登记为已完成。
 - 本轮归档：[2026-12-01-tank-brawl-import.md](progress-history/2026-12-01-tank-brawl-import.md)。
+
+
+## 2026-12-01 · 坦克血量表情
+
+当前里程碑：为坦克增加随生命值变化的可见表情，保持既有玩法与数值规则。
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
+| --- | --- | --- | --- | --- | --- |
+| 增加坦克血量表情 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 1 点生命显示惊慌、2～4 点显示警惕、5 点显示自信；伤害和治疗后及时切换；死亡隐藏；参数集中配置；现有测试通过；浏览器验证与 GitHub 同步完成 | [血量表情说明](tank-brawl-expressions.md) | 待提交 |
+
+- 当前证据：任务已启动，等待实现、测试、浏览器验收与提交同步结果。
+- 本轮归档：[2026-12-01-tank-expressions.md](progress-history/2026-12-01-tank-expressions.md)。
