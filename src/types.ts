@@ -9,11 +9,15 @@ export interface Rect extends Point {
   h: number;
 }
 export type PowerupKind = 'boost' | 'rapid' | 'shield';
-export type PickupKind = PowerupKind | 'banana' | 'candy';
+export type PickupResult = PowerupKind | 'banana' | 'candy' | 'bomb';
+export type PickupKind = PickupResult | 'mystery';
 export interface Pickup extends Point {
   id: number;
   type: PickupKind;
   active: boolean;
+  spawnedAt: number;
+  landAt: number;
+  expiresAt: number;
 }
 export interface Obstacle extends Rect {
   id: number;
@@ -100,8 +104,11 @@ export interface EventData {
   shield: Point & { id: number };
   banana: { id: number };
   candy: { id: number };
+  pickup: { id: number; kind: PickupResult; mystery: boolean };
+  bomb: Point & { id: number };
   death: { id: number; cause: string };
   shuffle: Record<string, never>;
+  supply: Record<string, never>;
   gas: Record<string, never>;
   ready: Record<string, never>;
   over: Record<string, never>;

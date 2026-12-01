@@ -11,7 +11,7 @@ function scene(n = 2) {
   const c = structuredClone(config);
   c.match.tanks = n;
   c.powerups.initialCount = c.powerups.spawnBatch = 0;
-  c.pickups.bananaCount = c.pickups.candyCount = 0;
+  c.pickups.mysteryCount = c.pickups.bombCount = c.pickups.bananaCount = c.pickups.candyCount = 0;
   for (const o of Object.values(c.obstacles)) if (typeof o === 'object') o.count = 0;
   const g = new Game(c, 123);
   g.tanks.forEach((t, i) => Object.assign(t, {
@@ -99,7 +99,7 @@ test('同阵营、死亡、零血量、障碍及有效道具遮挡时不吸附',
     if(block==='dead') t.alive=false;
     if(block==='hp') t.hp=0;
     if(block==='wall') wall(g);
-    if(block==='pickup') g.pickups.push({id:99,type:'candy',active:true,x:120,y:100+Math.tan(rad(5))*20});
+    if(block==='pickup') g.pickups.push({id:99,type:'candy',active:true,spawnedAt:0,landAt:0,expiresAt:Infinity,x:120,y:100+Math.tan(rad(5))*20});
     g.step(.01,input); close(g.tanks[0].angle,rad(1.2));
   }
   const g=scene(3); enemy(g,5); const ally=enemy(g,5,20,2); ally.team=0;

@@ -23,6 +23,15 @@ const TANK_CONFIG = {
   weapon: { damage: 1, reload: 5, speed: 50, range: 100, width: 0.6, hitScore: 1, killScore: 5 },
   gas: { interval: 10, step: 5, damageInterval: 1, damage: 1, warning: 3 },
   pickups: {
+    // 道具落地后计时，所有空投与定时阵营重组同步。
+    lifetime: 30,
+    blinkSeconds: 10,
+    blinkPeriod: 0.5,
+    descentSeconds: 2.5,
+    noticeSeconds: 4,
+    collectSeconds: 0.9,
+    mysteryCount: 6,
+    bombCount: 6,
     bananaCount: 12,
     candyCount: 16,
     radius: 1.5,
@@ -42,8 +51,7 @@ const TANK_CONFIG = {
   },
   powerups: {
     initialCount: 9,
-    spawnInterval: 18,
-    spawnBatch: 2,
+    spawnBatch: 9,
     maxActive: 12,
     spawnAttempts: 120,
     spawnMargin: 6,

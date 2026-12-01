@@ -6,8 +6,8 @@ const config = require('../src/config.ts').default;
 const engine = require('../src/engine.ts');
 const elements = new Map(), listeners = {};
 let downloadedSource='',downloadedName='';
-let game, frame, clock = 0;const paintedText=[];
-const context = new Proxy({fillText(text){paintedText.push({text,color:this.fillStyle});},measureText:text=>({width:text.length*11})}, { get: (obj, key) => obj[key] ?? (() => {}), set: (obj,key,value) => {obj[key]=value;return true;} });
+let game, frame, clock = 0;const paintedText=[], curves=[], translations=[], bursts=[], playedSounds=[];
+const context = new Proxy({fillText(text,x,y){paintedText.push({text,x,y,color:this.fillStyle});},bezierCurveTo(...args){curves.push(args);},translate(...args){translations.push(args);},measureText:text=>({width:text.length*11})}, { get: (obj, key) => obj[key] ?? (() => {}), set: (obj,key,value) => {obj[key]=value;return true;} });
 function element() {
   const classes=new Set(),attributes={};
   return {style:{setProperty(){}},attributes,clientWidth:1280,clientHeight:720,
@@ -16,12 +16,14 @@ function element() {
 }
 const get = id => {if(!elements.has(id))elements.set(id,element());return elements.get(id);};
 const audioCalls=[];
-class FakeAudio{constructor(){this.active=false;}setActive(value){this.active=value;audioCalls.push(value);}unlock(){}reset(){}play(){}update(game,active){this.setActive(active);}}
+class FakeAudio{constructor(){this.active=false;}setActive(value){this.active=value;audioCalls.push(value);}unlock(){}reset(){}play(type){playedSounds.push(type);}update(game,active){this.setActive(active);}}
 const window={TANK_CONFIG:config,TankAudio:FakeAudio,TankEffects:require('../src/effects.ts').default,TankExpressions:require('../src/expressions.ts'),devicePixelRatio:1,addEventListener(type,fn){listeners[type]=fn;}};
 const sandbox={window,Blob:class{constructor(parts){this.parts=parts;}},URL:{createObjectURL(blob){downloadedSource=blob.parts.join('');return 'blob:test';},revokeObjectURL(){}},setTimeout(fn){fn();},document:{getElementById:get,querySelector:get,querySelectorAll:()=>[],createElement:element,createTextNode:String,documentElement:element(),addEventListener(){}},
   TankEngine:{...engine,Game:class extends engine.Game{constructor(c){super(c,42);game=this;}}},
   HTMLInputElement:class {},ResizeObserver:class{observe(){}},structuredClone,console,
   performance:{now:()=>clock},requestAnimationFrame(fn){frame=fn;}};
+const originalBurst=window.TankEffects.prototype.burst;
+window.TankEffects.prototype.burst=function(...args){bursts.push(args);return originalBurst.apply(this,args);};
 const expressions={__esModule:true,...window.TankExpressions};
 loadTs(require.resolve('../src/game.ts'),sandbox,{
   './config':{default:config}, './engine':sandbox.TankEngine, './audio':{default:FakeAudio},
@@ -135,3 +137,48 @@ listeners.blur();const blurTime=game.time;tick(1000);assert.equal(game.time,blur
 press('Escape');tick(20);assert.equal(game.playerAim,null,'失焦清键后恢复不残留按键或吸附');
 get('start').onclick();assert.equal(game.playerAim,null,'重开对局清理吸附');
 console.log('PASS 瞄准键盘接线、Q/Esc暂停冻结、空格命中、松键、失焦与重开');
+
+// 通过实际 Canvas 与事件循环验证空投、闪烁、统一拾取表现和暂停。
+get('start').onclick();
+game.tanks.forEach(t=>Object.assign(t,{nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity}));
+game.obstacles=[];
+paintedText.length=0;curves.length=0;translations.length=0;tick(20);
+const supplyText='一大批补给到达战场，请尽快抢占';
+assert.ok(paintedText.some(p=>p.text===supplyText));
+assert.ok(curves.some(c=>c[0]===-5&&c[1]===-15),'空中显示完整伞面');
+assert.ok(translations.some(([x,y])=>y< -20),'从落点上方下降');
+press('KeyQ');
+const drop=game.pickups.find(p=>p.type==='shield');
+game.pickups=[drop];game.time=drop.landAt+.1;curves.length=0;tick(20);
+assert.ok(curves.some(c=>c[0]===-5),'落地短暂收伞');
+game.time=drop.landAt+1;curves.length=0;tick(20);assert.equal(curves.length,0,'落地完成后移除伞面');
+game.time=drop.expiresAt-9.75;paintedText.length=0;tick(20);
+assert.ok(!paintedText.some(p=>p.text===config.powerups.shield.name),'隐藏阶段名字也消失');
+game.time=drop.expiresAt-9.5;paintedText.length=0;tick(20);
+assert.ok(paintedText.some(p=>p.text===config.powerups.shield.name),'亮起阶段名字恢复');
+const freezeTime=game.time;paintedText.length=0;tick(10000);assert.equal(game.time,freezeTime);
+assert.ok(paintedText.some(p=>p.text===config.powerups.shield.name));
+get('start').onclick();game.obstacles=[];game.pickups=[];
+game.tanks.forEach(t=>Object.assign(t,{nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity}));
+const kinds=['banana','candy','boost','rapid','shield','bomb'];
+for(const kind of kinds){
+ game.emit('pickup',{id:0,kind,mystery:kind==='shield'});curves.length=0;tick(20);
+ const name=kind==='banana'?'香蕉皮':kind==='candy'?'糖果':kind==='bomb'?'炸弹':config.powerups[kind].name;
+ const text=game.tanks[0].name+'获得了'+name+(kind==='shield'?'（盲盒）':'');
+ assert.equal(get('combat-log').children[0].textContent,text);
+ assert.ok(get('feed').children[0].textContent.endsWith(text));
+ assert.ok(curves.some(c=>Math.abs(c[0]-c[2]+2.6)<1e-8),'所有实际结果有上升气流');
+}
+game.tanks[0].team=2;tick(20);
+assert.equal(get('combat-log').children[0].children[0].style.color,config.presentation.teams[2].color);
+assert.equal(get('feed').children[0].children[1].style.color,config.presentation.teams[2].color);
+press('KeyQ');curves.length=0;tick(20);const frozenCurves=JSON.stringify(curves);
+curves.length=0;tick(5000);assert.equal(JSON.stringify(curves),frozenCurves,'暂停冻结气流');
+press('KeyQ');game.emit('bomb',{id:0,x:game.tanks[0].x,y:game.tanks[0].y});tick(20);
+assert.ok(bursts.some(b=>b[0]==='explosion'));assert.ok(playedSounds.includes('impact'));
+assert.ok(get('damage-flash').style.opacity>0,'炸弹伤害触发红闪');
+press('KeyQ');game.time+=1;curves.length=0;tick(20);assert.equal(curves.length,0,'气流到期清理');
+get('start').onclick();game.pickups=[];game.events=[];curves.length=0;paintedText.length=0;tick(20);
+assert.equal(curves.length,0);assert.equal(get('combat-log').children.length,0);
+assert.ok(!paintedText.some(p=>p.text===supplyText),'重开清除上局补给提示');
+console.log('PASS 空投下降收伞、图标名字闪烁、准确补给飘字、全道具气流与战报、炸弹音画、暂停和重开');

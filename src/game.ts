@@ -15,7 +15,7 @@ import * as TankExpressions from './expressions';
     ctx = canvas.getContext('2d')!;
   if (!ctx) throw new Error('当前浏览器不支持 Canvas 2D');
   type Mode = 'intro' | 'playing' | 'paused' | 'intel' | 'settings' | 'dead' | 'result';
-  type CombatLog = { text: string; time: number; id: number; target: number; kill?: boolean };
+  type CombatLog = { text: string; time: number; id: number; target?: number; kill?: boolean; pickup?: string };
   let config = structuredClone(TANK_CONFIG),
     game: TankEngine.Game;
   let mode: Mode = 'intro',
@@ -30,11 +30,13 @@ import * as TankExpressions from './expressions';
     accumulator = 0,
     hudAt = 0,
     toastUntil = 0;
-  let feed: { time: string; text: string }[] = [],
+  let feed: { time: string; text: string; id?: number; pickup?: string }[] = [],
     combatLog: CombatLog[] = [],
-    killFloats: (CombatLog & Point)[] = [];
+    killFloats: (CombatLog & Point & { target: number })[] = [];
+  let pickupFlows: { id: number; time: number }[] = [];
   let rampage: { text: string; time: number; streak: number; id: number } | null = null,
-    hurtFlashAt: number | null = null;
+    hurtFlashAt: number | null = null,
+    supplyAt: number | null = null;
   const timeText = (t: number) =>
     `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const team = (t: Tank) => config.presentation.teams[t.team];
@@ -68,8 +70,10 @@ import * as TankExpressions from './expressions';
     feed = [];
     combatLog = [];
     killFloats = [];
+    pickupFlows = [];
     rampage = null;
     hurtFlashAt = null;
+    supplyAt = null;
     $('feed').replaceChildren();
     hudAt = 0;
     accumulator = 0;
@@ -457,7 +461,8 @@ import * as TankExpressions from './expressions';
   }
   function events() {
     for (const e of game.events.splice(0)) {
-      let text = '';
+      let text = '', pickupText: string | undefined;
+      if (e.type === 'supply') supplyAt = e.time;
       if (e.type === 'shuffle') {
         toast('阵营重组 · 你现在属于' + team(game.tanks[0]).name + '阵营');
         beep('shuffle');
@@ -492,11 +497,23 @@ import * as TankExpressions from './expressions';
         rampage = { text, time: e.time, streak: e.streak, id: e.id };
         beep('rampage');
       }
-      combatLog = combatLog.slice(0, config.presentation.combatLogCount);
       if (e.type === 'ready') beep('ready');
+      if (e.type === 'pickup') {
+        const name = e.kind === 'candy' ? '糖果' : e.kind === 'banana' ? '香蕉皮'
+          : e.kind === 'bomb' ? '炸弹' : config.powerups[e.kind].name;
+        pickupText = '获得了' + name + (e.mystery ? '（盲盒）' : '');
+        text = game.tanks[e.id].name + pickupText;
+        combatLog.unshift({ text, time: e.time, id: e.id, pickup: pickupText });
+        pickupFlows = pickupFlows.filter((f) => f.id !== e.id);
+        pickupFlows.push({ id: e.id, time: e.time });
+      }
+      if (e.type === 'bomb') {
+        fx.burst('explosion', e.x, e.y, 0, e.time);
+        beep('impact', e);
+        if (e.id === 0) hurtFlashAt = performance.now();
+      }
       if (e.type === 'powerup') {
         const d = config.powerups[e.kind];
-        text = game.tanks[e.id].name + '获得了' + d.name;
         if (e.id === 0) {
           beep('candy');
           toast(d.name + ' · ' + d.duration + ' 秒');
@@ -524,18 +541,10 @@ import * as TankExpressions from './expressions';
             `你因${e.cause}被淘汰，存活 ${timeText(game.time)}，获得 ${game.tanks[0].score} 分。剩余坦克 ${game.alive().length} 辆。`;
         }
       }
+      combatLog = combatLog.slice(0, config.presentation.combatLogCount);
       if (text) {
-        feed.unshift({ time: timeText(e.time), text });
+        feed.unshift({ time: timeText(e.time), text, ...(e.type === 'pickup' ? { id: e.id, pickup: pickupText } : {}) });
         feed = feed.slice(0, config.presentation.feedCount);
-        $('feed').replaceChildren(
-          ...feed.map((f) => {
-            const d = document.createElement('div'),
-              t = document.createElement('time');
-            t.textContent = f.time;
-            d.append(t, document.createTextNode(f.text));
-            return d;
-          }),
-        );
       }
       if (e.type === 'over') report();
     }
@@ -657,9 +666,54 @@ import * as TankExpressions from './expressions';
     }
   }
   function drawPickup(p: Pickup) {
-    if (!p.active) return;
+    if (!game.pickupVisible(p)) return;
+    const progress = Math.max(0, Math.min(1, (game.time - p.spawnedAt) / (p.landAt - p.spawnedAt))),
+      landing = Math.max(0, Math.min(1, (game.time - p.landAt) / 0.6)),
+      height = (1 - progress) * 24,
+      sway = Math.sin(progress * Math.PI * 4 + p.id) * (1 - progress) * 2;
     ctx.save();
     ctx.translate(p.x, p.y);
+    if (progress < 1) {
+      ctx.save();
+      ctx.scale(1, 0.35);
+      circle(0, 0, 3 - progress, '#15251c44');
+      ctx.restore();
+    } else if (landing < 1) {
+      ctx.globalAlpha = 1 - landing;
+      ctx.strokeStyle = '#e7d6a0';
+      ctx.lineWidth = 0.25;
+      ctx.beginPath();
+      ctx.arc(0, 0, 2 + landing * 4, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+    ctx.translate(sway, -height);
+    if (landing < 1) {
+      ctx.save();
+      ctx.globalAlpha = 1 - landing;
+      ctx.translate(0, landing * 6);
+      ctx.scale(1 + landing * 0.2, 1 - landing * 0.85);
+      // 伞面与吊绳随补给下降，落地后迅速收拢。
+      for (const x of [-5, -2, 2, 5]) line(x, -8, x * 0.22, -1.4, '#f4ebd1', 0.18);
+      ctx.fillStyle = '#e9d4a4';
+      ctx.strokeStyle = '#755e3f';
+      ctx.lineWidth = 0.22;
+      ctx.beginPath();
+      ctx.moveTo(-5, -8);
+      ctx.bezierCurveTo(-5, -15, 5, -15, 5, -8);
+      ctx.quadraticCurveTo(2.5, -9.2, 0, -8);
+      ctx.quadraticCurveTo(-2.5, -9.2, -5, -8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#c28052';
+      ctx.beginPath();
+      ctx.moveTo(-1.5, -8.5);
+      ctx.quadraticCurveTo(-2.3, -12, 0, -13.25);
+      ctx.quadraticCurveTo(2.3, -12, 1.5, -8.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
     circle(0, 0.3, 2.1, p.type === 'candy' ? '#dc92bc15' : '#ead57612');
     if (p.type === 'candy') {
       ctx.fillStyle = '#f7c3d9';
@@ -690,6 +744,22 @@ import * as TankExpressions from './expressions';
       ctx.lineTo(-0.2, 0.8);
       ctx.stroke();
       ctx.lineCap = 'butt';
+    } else if (p.type === 'mystery') {
+      rect(-2.3, -2.3, 4.6, 4.6, '#69579e', 0.6);
+      ctx.strokeStyle = '#e5cdff';
+      ctx.lineWidth = 0.3;
+      ctx.strokeRect(-2.3, -2.3, 4.6, 4.6);
+      ctx.font = 'bold 3.8px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#fff0b8';
+      ctx.fillText('?', 0, 0.2);
+    } else if (p.type === 'bomb') {
+      circle(0, 0.3, 2, '#283333');
+      circle(-0.5, -0.2, 0.55, '#788a83');
+      line(0.5, -1.5, 1.1, -2.4, '#c6bfa1', 0.5);
+      line(1.1, -2.4, 2, -2.8, '#ffd578', 0.3);
+      circle(2, -2.8, 0.35, '#ff8e52');
     } else {
       const d = config.powerups[p.type as PowerupKind],
         r = config.presentation.powerupRadius;
@@ -839,7 +909,7 @@ import * as TankExpressions from './expressions';
     fx.update(game);
     fx.drawTracks(ctx);
     game.obstacles.forEach(drawObstacle);
-    game.pickups.forEach(drawPickup);
+    game.pickups.filter((p) => game.time >= p.landAt).forEach(drawPickup);
     game.tanks.filter((t) => !t.alive).forEach(drawTank);
     const p = game.tanks[0];
     if (p.alive) {
@@ -861,11 +931,30 @@ import * as TankExpressions from './expressions';
     }
     game.tanks.filter((t) => t.alive && t.id !== 0).forEach(drawTank);
     if (p.alive) drawTank(p);
+    pickupFlows = pickupFlows.filter((f) => game.time - f.time < config.pickups.collectSeconds);
+    for (const f of pickupFlows) {
+      const t = game.tanks[f.id], progress = (game.time - f.time) / config.pickups.collectSeconds;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.strokeStyle = '#baffdf';
+      ctx.lineWidth = 0.3;
+      ctx.globalAlpha = Math.sin(Math.PI * Math.min(1, progress + 0.12));
+      for (let i = 0; i < 5; i++) {
+        const x = (i - 2) * 1.1, rise = (progress + i * 0.13) % 1;
+        const y = 2 - rise * 9;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.bezierCurveTo(x - 1.3, y - 1, x + 1.3, y - 2.2, x, y - 3.2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     for (const b of game.bullets) {
       line(b.x - Math.cos(b.angle) * 2, b.y - Math.sin(b.angle) * 2, b.x, b.y, '#fce9ad90', 0.45);
       circle(b.x, b.y, Math.max(0.4, config.weapon.width / 2), '#fff2b8');
     }
     fx.draw(ctx);
+    game.pickups.filter((p) => game.time < p.landAt).forEach(drawPickup);
     drawGas();
     // 使用屏幕坐标绘制名字，保证窗口尺寸变化后仍然清晰。
     const dpr =
@@ -906,7 +995,7 @@ import * as TankExpressions from './expressions';
       ctx.fillText(label, x, y);
     }
     for (const item of game.pickups.filter(
-      (p) => p.active && config.powerups[p.type as PowerupKind]?.name,
+      (p) => game.pickupReady(p) && game.pickupVisible(p) && config.powerups[p.type as PowerupKind]?.name,
     )) {
       const def = config.powerups[item.type as PowerupKind],
         x = item.x * worldScale,
@@ -944,17 +1033,44 @@ import * as TankExpressions from './expressions';
       }
     }
     ctx.globalAlpha = 1;
+    if (supplyAt !== null && game.time - supplyAt < config.pickups.noticeSeconds) {
+      const progress = (game.time - supplyAt) / config.pickups.noticeSeconds;
+      const text = '一大批补给到达战场，请尽快抢占';
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `bold ${Math.min(24, Math.max(12, (w - 32) / text.length))}px sans-serif`;
+      ctx.globalAlpha = Math.min(1, (1 - progress) * 4);
+      ctx.strokeStyle = '#17241f';
+      ctx.fillStyle = '#ffe3a3';
+      ctx.lineWidth = 4;
+      const y = Math.min(150, h * 0.25) - progress * 30;
+      ctx.strokeText(text, w / 2, y, w - 32);
+      ctx.fillText(text, w / 2, y, w - 32);
+      ctx.restore();
+    }
     ctx.textAlign = 'left';
     combatLog = combatLog.filter((f) => game.time - f.time < pres.combatLogSeconds);
     $('combat-log').replaceChildren(
       ...combatLog.map((f) => {
         const row = document.createElement('div');
         row.className = f.kill ? 'combat-kill' : 'combat-hit';
-        row.append(
+        if (f.pickup) row.append(coloredName(f.id), document.createTextNode(f.pickup));
+        else row.append(
           coloredName(f.id),
           document.createTextNode(f.kill ? '击杀了' : '击中了'),
-          coloredName(f.target),
+          coloredName(f.target!),
         );
+        return row;
+      }),
+    );
+    $('feed').replaceChildren(
+      ...feed.map((f) => {
+        const row = document.createElement('div'), time = document.createElement('time');
+        time.textContent = f.time;
+        row.append(time);
+        if (f.id !== undefined && f.pickup) row.append(coloredName(f.id), document.createTextNode(f.pickup));
+        else row.append(document.createTextNode(f.text));
         return row;
       }),
     );

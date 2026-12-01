@@ -4,7 +4,7 @@ const {Game} = require('../src/engine.ts');
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function arena(points,side=70,seed=42) {
   const c=structuredClone(config);c.match.tanks=points.length+1;c.powerups.initialCount=c.powerups.spawnBatch=0;
-  c.pickups.candyCount=c.pickups.bananaCount=0;
+  c.pickups.mysteryCount=c.pickups.bombCount=c.pickups.candyCount=c.pickups.bananaCount=0;
   for(const o of Object.values(c.obstacles))if(typeof o==='object')o.count=0;
   // Hold the selected circle for the observation window, without speeding up weapons.
   c.gas.interval=1000;

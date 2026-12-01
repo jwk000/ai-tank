@@ -5,6 +5,7 @@ import type {
   Tank,
   Pickup,
   PickupKind,
+  PickupResult,
   PowerupKind,
   Obstacle,
   Bullet,
@@ -91,6 +92,11 @@ function validateConfig(c: GameConfig) {
     [c.gas.step, '毒气推进'],
     [c.gas.damageInterval, '毒气伤害间隔'],
     [c.match.shuffleSeconds, '换色间隔'],
+    [c.pickups.lifetime, '道具存续时间'],
+    [c.pickups.blinkPeriod, '道具闪烁周期'],
+    [c.pickups.descentSeconds, '空投下降时间'],
+    [c.pickups.noticeSeconds, '补给提示时间'],
+    [c.pickups.collectSeconds, '拾取特效时间'],
     [c.ai.pathCell, '寻路网格'],
     [c.simulation.step, '模拟步长'],
   ])
@@ -175,7 +181,6 @@ function validateConfig(c: GameConfig) {
   )
     throw Error('履带间距、寿命、数量上限与红闪时长需为正数');
   if (
-    c.powerups.spawnInterval <= 0 ||
     !Number.isInteger(c.powerups.initialCount) ||
     !Number.isInteger(c.powerups.spawnBatch) ||
     !Number.isInteger(c.powerups.maxActive) ||
@@ -186,6 +191,8 @@ function validateConfig(c: GameConfig) {
     c.powerups.shield.charges < 1
   )
     throw Error('随机道具刷新参数或效果无效');
+  if (c.pickups.blinkSeconds > c.pickups.lifetime)
+    throw Error('道具闪烁时间不能超过存续时间');
   for (const kind of ['boost', 'rapid', 'shield'] as const)
     if (c.powerups[kind].duration <= 0) throw Error('道具持续时间需大于 0');
   const face = c.presentation.expressions;
@@ -225,7 +232,6 @@ class Game {
   allianceAt: number | null;
   gasInset: number;
   nextId: number;
-  nextPowerup: number;
   gridN = 0;
   grid: boolean[] = [];
   playerAim: { direction: number; seen: Set<number>; target: Tank | null; until: number } | null = null;
@@ -246,7 +252,6 @@ class Game {
     this.allianceAt = null;
     this.gasInset = 0;
     this.nextId = 0;
-    this.nextPowerup = this.c.powerups.spawnInterval;
     this.makeMap();
     this.makeTanks();
     this.shuffle(false);
@@ -259,7 +264,7 @@ class Game {
     }
     this.tanks.forEach((t, i) => (t.name = names[i]));
     this.seed = savedSeed;
-    this.spawnPowerups(this.c.powerups.initialCount);
+    this.spawnSupplies(true);
   }
   rand() {
     let x = this.seed;
@@ -343,29 +348,8 @@ class Game {
     }
     this.seed = spawnSeed;
     this.buildGrid();
-    for (const [type, count] of [
-      ['banana', c.pickups.bananaCount],
-      ['candy', c.pickups.candyCount],
-    ] as const) {
-      let made = 0;
-      for (let i = 0; i < c.world.placementAttempts && made < count; i++) {
-        const p: Pickup = {
-          id: this.nextId++,
-          type,
-          x: this.between(c.world.spawnMargin, z - c.world.spawnMargin),
-          y: this.between(c.world.spawnMargin, z - c.world.spawnMargin),
-          active: true,
-        };
-        if (
-          !this.free(p.x, p.y, c.pickups.radius) ||
-          this.pickups.some((q) => dist(q, p) < c.pickups.separation)
-        )
-          continue;
-        this.pickups.push(p);
-        made++;
-      }
-    }
   }
+
   makeTanks() {
     const c = this.c,
       z = c.world.size,
@@ -453,32 +437,52 @@ class Game {
       rate = this.c.powerups.rapid.reloadRate;
     return t.reload <= boosted * rate ? t.reload / rate : boosted + t.reload - boosted * rate;
   }
+  pickupReady(p: Pickup) {
+    return p.active && this.time >= p.landAt && this.time < p.expiresAt;
+  }
+  pickupVisible(p: Pickup) {
+    if (!p.active || this.time >= p.expiresAt) return false;
+    const blinkAt = p.expiresAt - this.c.pickups.blinkSeconds;
+    return this.time < blinkAt || (this.time - blinkAt) % this.c.pickups.blinkPeriod < this.c.pickups.blinkPeriod / 2;
+  }
+  spawnSupplies(initial = false) {
+    this.pickups = this.pickups.filter((p) => p.active && this.time < p.expiresAt);
+    const c = this.c;
+    const made = this.spawnPickups(c.pickups.bananaCount, ['banana'])
+      + this.spawnPickups(c.pickups.candyCount, ['candy'])
+      + this.spawnPickups(c.pickups.mysteryCount, ['mystery'])
+      + this.spawnPickups(c.pickups.bombCount, ['bomb'])
+      + this.spawnPowerups(initial ? c.powerups.initialCount : c.powerups.spawnBatch);
+    if (made > 0) this.emit('supply');
+  }
   spawnPowerups(count: number) {
-    const c = this.c,
-      p = c.powerups,
-      types: PowerupKind[] = ['boost', 'rapid', 'shield'];
-    this.pickups = this.pickups.filter((q) => q.active || !(types as string[]).includes(q.type));
-    const room =
-      p.maxActive -
-      this.pickups.filter((q) => q.active && (types as string[]).includes(q.type)).length;
+    return this.spawnPickups(count, ['boost', 'rapid', 'shield'], this.c.powerups.maxActive);
+  }
+  spawnPickups(count: number, types: PickupKind[], maxActive = Infinity) {
+    const c = this.c, p = c.powerups;
+    const room = maxActive - this.pickups.filter((q) => q.active && types.includes(q.type)).length;
     const lo = this.gasInset + Math.max(p.spawnMargin, c.tank.size / 2 + c.pickups.radius),
       hi = c.world.size - lo;
-    if (hi <= lo) return;
+    if (hi <= lo) return 0;
     let made = 0;
+    const separation = types.includes('banana') || types.includes('candy') ? c.pickups.separation : p.separation;
     for (let i = 0; i < p.spawnAttempts && made < Math.min(count, room); i++) {
+      const landAt = this.time + c.pickups.descentSeconds;
       const q: Pickup = {
         id: this.nextId++,
         type: types[Math.floor(this.rand() * types.length)],
         x: this.between(lo, hi),
         y: this.between(lo, hi),
         active: true,
+        spawnedAt: this.time,
+        landAt,
+        expiresAt: landAt + c.pickups.lifetime,
       };
       if (
         !this.free(q.x, q.y, c.tank.size / 2 + c.pickups.radius) ||
-        this.pickups.some((v) => v.active && dist(q, v) < p.separation) ||
-        this.alive().some((t) => dist(t, q) < p.separation)
-      )
-        continue;
+        this.pickups.some((v) => v.active && dist(q, v) < separation) ||
+        this.alive().some((t) => dist(t, q) < separation)
+      ) continue;
       if (!this.path({ x: c.world.size / 2, y: c.world.size / 2 }, q).length) continue;
       this.pickups.push(q);
       made++;
@@ -698,7 +702,7 @@ class Game {
       if (o.hp > 0) consider(o, 'obstacle', segmentRect(x, y, dx, dy, o, r));
     if (includePickups)
       for (const p of this.pickups)
-        if (p.active)
+        if (this.pickupReady(p))
           consider(p, 'pickup', segmentCircle(x, y, dx, dy, p.x, p.y, this.c.pickups.radius + r));
     return hit;
   }
@@ -785,7 +789,7 @@ class Game {
     if (!goal && t.hp <= a.lowHp) {
       const sweets = this.pickups.filter(
         (p) =>
-          p.active &&
+          this.pickupReady(p) &&
           p.type === 'candy' &&
           this.safe(p, 0, future) &&
           dist(p, t) < a.healSearchRange,
@@ -797,8 +801,8 @@ class Game {
     if (!goal && (!target || dist(t, target) > a.preferredMin)) {
       const bonuses = this.pickups.filter(
         (p) =>
-          p.active &&
-          ['boost', 'rapid', 'shield'].includes(p.type) &&
+          this.pickupReady(p) &&
+          ['boost', 'rapid', 'shield', 'mystery'].includes(p.type) &&
           !this.hasPowerup(t, p.type) &&
           this.safe(p, 0, planningInset) &&
           dist(p, t) < c.powerups.searchRange,
@@ -1025,6 +1029,8 @@ class Game {
     if (this.over) return;
     const c = this.c;
     this.time += dt;
+    for (const p of this.pickups)
+      if (this.time >= p.expiresAt) p.active = false;
     const inset = Math.min(
       c.world.size / 2,
       Math.floor((this.time + Number.EPSILON) / c.gas.interval) * c.gas.step,
@@ -1041,10 +1047,7 @@ class Game {
     if (this.time >= this.nextShuffle) {
       this.shuffle();
       this.nextShuffle += c.match.shuffleSeconds;
-    }
-    if (this.time >= this.nextPowerup) {
-      this.spawnPowerups(c.powerups.spawnBatch);
-      this.nextPowerup = this.time + c.powerups.spawnInterval;
+      this.spawnSupplies();
     }
     const living = this.alive();
     if (living.length > 1 && new Set(living.map((t) => t.team)).size === 1) {
@@ -1172,26 +1175,35 @@ class Game {
           }
         }
       } else this.move(t, 0, 0, dt);
-      for (const p of this.pickups)
-        if (p.active && dist(t, p) <= c.tank.size / 2 + c.pickups.radius) {
-          if (p.type === 'banana') {
-            if (t.id === 0) this.playerAim = null;
-            p.active = false;
-            t.stunUntil = this.time + c.pickups.stunSeconds;
-            t.body = this.between(0, TAU);
-            t.shotAt = null;
-            this.emit('banana', { id: t.id });
-            break;
-          }
-          if (this.collectPowerup(t, p)) continue;
-          if (p.type === 'candy' && t.hp < c.tank.hp) {
-            p.active = false;
-            t.hp = Math.min(c.tank.hp, t.hp + c.pickups.heal);
-            t.candies++;
-            this.emit('candy', { id: t.id });
-          }
+      for (const p of this.pickups) {
+        if (t.hp <= 0) break;
+        if (!this.pickupReady(p) || dist(t, p) > c.tank.size / 2 + c.pickups.radius) continue;
+        const mystery = p.type === 'mystery';
+        const outcomes: PickupResult[] = ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb'];
+        const kind = mystery ? outcomes[Math.floor(this.rand() * outcomes.length)] : p.type as PickupResult;
+        if (kind === 'candy' && t.hp >= c.tank.hp && !mystery) continue;
+        p.active = false;
+        this.emit('pickup', { id: t.id, kind, mystery });
+        if (kind === 'banana') {
+          if (t.id === 0) this.playerAim = null;
+          t.stunUntil = this.time + c.pickups.stunSeconds;
+          t.body = this.between(0, TAU);
+          t.shotAt = null;
+          this.emit('banana', { id: t.id });
+          break;
         }
+        if (kind === 'bomb') {
+          this.hurt(t, 1);
+          t.cause = '炸弹';
+          this.emit('bomb', { id: t.id, x: t.x, y: t.y });
+        } else if (kind === 'candy') {
+          t.hp = Math.min(c.tank.hp, t.hp + c.pickups.heal);
+          t.candies++;
+          this.emit('candy', { id: t.id });
+        } else this.collectPowerup(t, { ...p, type: kind });
+      }
     }
+
     let rebuild = false;
     this.bullets = this.bullets.filter((b) => {
       const length = Math.min(c.weapon.speed * dt, c.weapon.range - b.travel),
