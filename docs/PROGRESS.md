@@ -1,6 +1,6 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，GitHub Pages 部署方案待验收。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，炮管瞄准设计与实现已独立提交，功能自动验收和一致性审查通过；GitHub Pages 脚本已完成本地验收。
 
 ## 当前里程碑
 
@@ -18,15 +18,17 @@
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确炮管方向瞄准与吸附规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 方向、10° 吸附、0.5 秒停留、真实弹道可达性及状态清理规则明确；设计审查与 Markdown 校验通过；独立提交 | [炮管瞄准设计](tank-aiming.md) | 待提交 |
-| 优化炮管瞄准操作 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 设计全部验收项、npm test、npm run build 及一致性审查通过；更新操作说明、看板与归档；实现独立提交 | [炮管瞄准设计](tank-aiming.md) | 待提交 |
+| 明确炮管方向瞄准与吸附规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 方向、10° 吸附、0.5 秒停留、真实弹道可达性及状态清理规则明确；设计审查与 Markdown 校验通过；独立提交 | [炮管瞄准设计](tank-aiming.md) | `50996f6` |
+| 优化炮管瞄准操作 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 设计全部验收项、npm test、npm run build 及一致性审查通过；更新操作说明、看板与归档；实现独立提交 | [炮管瞄准设计](tank-aiming.md) | 实现：`4c323d4`；文档：本记录提交 |
 | 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
 | 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 实现：`5de7e64`；文档：`52ba3c4` |
 | 推送单机 TypeScript 工程到 GitHub | 主 Agent、doc-reviewer、board-keeper | 已完成 | 使用普通 git push 推送 master，未强推；远程 SHA 与本地一致 | [推送归档](progress-history/2026-12-01-push-master.md) | 已推送：`52ba3c4`；文档：`c3bdaf3` |
 | 明确 GitHub Pages 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确触发、构建发布依赖、最小权限、路径与本地验收范围；Markdown 和文档审查通过；设计独立提交 | [Pages 部署方案](github-pages.md) | `03898f4` |
 | 增加 GitHub Pages 部署脚本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | YAML/Actions 检查、安装、8 个测试、构建及子路径浏览器验证通过；不跟踪 dist；明确本轮远程未运行；审查和提交完成 | [Pages 部署方案](github-pages.md) | 实现：`a42bb90`；文档：本记录提交 |
 
-- 本轮记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过，基线 `npm test` 的 8 个脚本通过；设计待独立提交，尚未执行新功能验收。
+- 本轮记录：[炮管瞄准归档](progress-history/2026-12-01-tank-aiming.md)。设计已由 `doc-reviewer` 审查通过并独立提交 `50996f6`；实现已独立提交 `4c323d4`，代码与设计一致性审查及独立全量测试通过；README 补审通过，任务更新为“已完成”。最终 README、看板与归档以“优化炮管瞄准操作”单独提交文档。
+- 炮管瞄准自动验收：`npm test` 的全部 9 个脚本通过，共 23 个测试项（15 个新增瞄准专项与 8 个原有脚本）；`npm run build`（含严格类型检查）与 `git diff --check` 通过。
+- 键盘集成验收：`ui-state` 通过页面监听器模拟键盘事件，验证 Q / Esc 冻结 0.5 秒停留计时、空格命中，以及松键、失焦、重开状态清理。README 已同步新操作规则，Markdown 校验通过。本轮未做真实浏览器试玩。
 
 以下为上一轮工程重构与推送的验收记录：
 
