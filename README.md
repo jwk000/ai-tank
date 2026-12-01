@@ -16,6 +16,14 @@ npm run preview    # 通过 HTTP 预览构建产物
 
 打开命令输出的本地网址，点击“进入战场”。源码入口使用 ES 模块，请通过开发服务或发布后的 HTTP 服务访问。部署时上传 `dist/` 中的内容；无需部署 Node.js 服务端。
 
+## GitHub Pages 部署
+
+部署工作流位于 `.github/workflows/deploy.yml`。推送到 `master` 后，GitHub Actions 自动安装依赖、运行测试和类型检查、构建并发布 `dist/`。也可以在仓库 Actions 中选择“部署 GitHub Pages”，在 `master` 上手动运行。
+
+仓库 Pages 已设置为 GitHub Actions 来源，目标地址为 <https://jwk000.github.io/ai-tank/>。具体发布状态以 Actions 运行结果为准；构建失败时不会执行部署。构建产物通过 Pages artifact 上传，不提交 `dist/`，也不创建发布分支。
+
+完整配置与验收说明见 [GitHub Pages 部署方案](docs/github-pages.md)。
+
 ## 工程目录
 
 - `src/`：TypeScript 游戏源码与样式，`main.ts` 为入口，`types.ts` 定义战斗实体和事件。
