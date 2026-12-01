@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171e1d">
+  <meta name="description" content="驾驶坦克，在变化的联盟与不断逼近的毒气中活到最后。单机俯视角生存游戏。">
+  <title>坦克大乱斗 · TANK BRAWL</title>
+</head>
+<body>
+<div id="damage-flash" aria-hidden="true"></div>
+<div class="app">
+  <button id="intel-toggle" class="intel-toggle" aria-controls="intel-panel" aria-expanded="false">战场数据 <kbd>Q</kbd></button>
+
+  <main>
+    <section class="arena-column" aria-label="战场">
+
+      <div class="arena-fit"><div id="arena-wrap"><canvas id="arena" tabindex="0" aria-label="坦克战场。方向键移动，Alt 加左右键瞄准，空格射击，Q 打开数据并暂停，Esc 暂停。"></canvas><div id="combat-log" aria-label="实时战报"></div><div id="rampage" role="status"><span id="rampage-count"></span><strong id="rampage-name"></strong></div><div id="toast" role="status" aria-live="polite"></div></div></div>
+
+    </section>
+
+  </main>
+</div>
+<div id="overlay" class="overlay">
+<section class="modal intel-modal hidden" id="intel-panel" role="dialog" aria-modal="true" aria-labelledby="intel-title">
+<div class="intel-heading"><div><h2 id="intel-title">战场数据</h2><span>游戏已暂停 · 按 Q 或 Esc 返回</span></div><button id="close-intel" class="secondary">返回战场 <kbd>Q</kbd></button></div>
+  <header class="topbar">
+    <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 12h7v24H6zm21 0h7v24h-7zM13 16h14v16H13zM18 3h4v20h-4z" fill="currentColor"/></svg><div><h1>坦克大乱斗</h1><span>TANK BRAWL / SURVIVAL ARENA</span></div></div>
+    <div class="top-status"><span class="tag">单机战场</span><span id="match-time">00:00</span></div>
+    <nav aria-label="游戏选项"><button id="sound" class="icon-button" aria-label="关闭声音" title="声音开关">声音 开</button><button id="fullscreen" class="icon-button">全屏</button><button id="settings" class="icon-button">参数</button></nav>
+  </header>
+      <div class="arena-top"><span><i class="live-dot"></i><b id="arena-state">等待部署</b></span><span id="map-label">300 × 300 M</span><span id="phase">生存优先 · 伺机出击</span></div>
+    <aside class="sidebar">
+      <section class="player-card"><div class="section-label"><b id="player-name">你的坦克</b> <span id="team-label"></span></div><div class="player-title"><strong id="player-state">准备就绪</strong><span id="hp-label">5 / 5</span></div><div id="health" class="health"></div><div id="player-buffs" class="player-buffs" aria-label="当前道具效果"></div><div class="reload-label"><span>主炮装填</span><b id="reload-label">已就绪</b></div><div class="reload-track"><i id="reload-bar"></i></div><div class="stats"><div><strong id="score">0</strong><span>个人得分</span></div><div><strong id="kills">0</strong><span>击杀</span></div><div><strong id="alive">16</strong><span>存活坦克</span></div></div></section>
+      <section class="zone-card"><div class="timer-row"><div><span class="section-label">毒气推进</span><strong id="gas-timer">10<span>s</span></strong></div><svg viewBox="0 0 50 50" aria-hidden="true"><rect x="4" y="4" width="42" height="42" rx="3"/><rect x="13" y="13" width="24" height="24" rx="2"/><path d="M25 0v9M25 41v9M0 25h9M41 25h9"/></svg></div><div class="zone-detail"><span id="safe-size">安全区 300 × 300 m</span><span id="gas-step">每次推进 5 m</span></div><div class="alliance-row"><span>阵营重组</span><strong id="shuffle-timer">60s</strong></div><div id="team-swatches" class="team-swatches"></div></section>
+      <section class="leader-card"><div class="section-label">战场积分榜 <span>个人</span></div><div id="leaderboard"></div></section>
+      <section class="controls-card"><div class="section-label">驾驶手册</div><div><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>移动</span></div><div><span><kbd>Alt</kbd> + <kbd>←</kbd><kbd>→</kbd></span><span>旋转炮管</span></div><div><span><kbd>Alt</kbd> + <kbd>↑</kbd><kbd>↓</kbd></span><span>朝前 / 朝后</span></div><div><kbd class="space-key">SPACE</kbd><span>停车开火</span></div><div><kbd>Q</kbd><span>数据面板 / 暂停</span></div><p>装弹时可移动，同色队友会挡弹。房屋、墙与树不可摧毁。» 极速燃料 · ↻ 急速装填 · ◇ 护盾电池；道具随机刷新，护盾不抵挡毒气。</p></section>
+      <div class="feed" id="feed" aria-live="polite"></div>
+    </aside>
+      <footer class="arena-footer"><span><i class="legend-line"></i>虚线为下一轮安全区</span><span id="map-hint">看清颜色，再开火。</span></footer>
+</section>
+
+  <div class="modal intro-modal" id="intro">
+    <div class="eyebrow">一场没有永远队友的生存战</div><div class="hero-tank" aria-hidden="true"><div class="track a"></div><div class="track b"></div><div class="hull"></div><div class="turret"></div><div class="barrel"></div></div>
+    <h2>活到最后。<br><em>下一分钟，重新站队。</em></h2><p id="intro-copy">16 辆坦克，4 个临时阵营。毒气正在逼近，<br>每 60 秒，敌我关系重新洗牌。</p>
+    <div class="intro-facts"><div><strong id="intro-hp">5</strong><span>初始生命</span></div><div><strong id="intro-reload">5s</strong><span>主炮装弹</span></div><div><strong id="intro-range">100m</strong><span>最大射程</span></div></div>
+    <button id="start" class="primary">进入战场 <span>ENTER</span></button><p class="intro-note">使用键盘游玩 · Q 查看数据并暂停 · Esc 暂停</p>
+  </div>
+  <div class="modal hidden" id="pause-panel"><div class="eyebrow">TAKE A BREATH</div><h2>战场已暂停</h2><p>坦克、毒气和计时都已暂停。</p><button id="resume" class="primary">继续战斗</button><button class="secondary restart">重新开始</button></div>
+  <div class="modal hidden" id="death-panel"><div class="eyebrow">MISSION ENDED</div><h2>你的坦克被摧毁了</h2><p id="death-copy"></p><button id="spectate" class="primary">观战到最后</button><button class="secondary restart">再来一局</button></div>
+  <div class="modal result-modal hidden" id="result"><div class="eyebrow">BATTLE REPORT</div><h2 id="result-title">战斗结束</h2><p id="result-subtitle"></p><div class="result-stats" id="result-stats"></div><div id="result-ranks"></div><button class="primary restart">再来一局</button></div>
+  <div class="modal settings-modal hidden" id="settings-panel"><div class="eyebrow">TUNE THE BATTLE</div><h2>战场参数</h2><p>修改应用于新对局。全部数值也可在 <code>src/config.ts</code> 中调整。</p><form id="settings-form"><div id="settings-fields"></div><p id="settings-error" role="alert"></p><button type="submit" class="primary">应用并开始新对局</button></form><div class="settings-actions"><button id="export-config" class="secondary">下载完整配置</button><button id="close-settings" class="secondary">返回</button></div></div>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body></html>
