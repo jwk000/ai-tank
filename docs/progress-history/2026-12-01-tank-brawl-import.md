@@ -97,3 +97,27 @@
 - 交付位置：`tank-brawl/`，包括可直接运行的游戏文件、素材、测试及说明。
 - 当前证据：迁移工作已启动；测试、审查、提交及推送结果待主 Agent 提供。
 - 本轮归档：[2026-12-01-tank-brawl-import.md](progress-history/2026-12-01-tank-brawl-import.md)。
+
+
+## 2026-12-01 · 自动验收通过，等待发布
+
+任务“迁移坦克大乱斗源码到 GitHub”状态更新为“待验收”。
+
+- 迁移说明提交：`71f69cf`；模块隔离说明提交：`f0358e8`。两阶段文档审查均已通过。
+- 源码清单共 22 个文件，20 个原文件字节完全一致；新增 `.gitignore` 和 `package.json` 模块边界，解决父项目 ESM 对 CommonJS 测试的影响。
+- 自动测试日志 `/tmp/ai-tank-import-tests.txt`：7 个测试脚本通过，0 失败。
+- 主 Agent 已核验副本哈希和凭证模式；仅复制 README、dist、tests，排除生成记录 outputs、站点配置 .openai、嵌套 .git 及压缩包。
+- 源码提交与独立分支推送回读仍待完成，不提前登记发布成功。
+
+
+## 2026-12-01 · 发布与本地交付验收通过
+
+任务“迁移坦克大乱斗源码到 GitHub”状态更新为“已完成”。
+
+- 源码提交：[`349f233252a83893b4dc2b067d6e97a2bd9e87ea`](https://github.com/jwk000/ai-tank/commit/349f233252a83893b4dc2b067d6e97a2bd9e87ea)，提交名为“迁移坦克大乱斗源码到 GitHub”。
+- 发布位置：[GitHub tank-brawl-prototype 分支源码目录](https://github.com/jwk000/ai-tank/tree/tank-brawl-prototype/tank-brawl)。推送完成后，`git ls-remote` 提交一致。
+- GitHub API 回读 22 个 `tank-brawl/` 文件的 blob 哈希，逐一等于本地 `git hash-object`；证据保存于 `/tmp/ai-tank-github-tree.json`。
+- 用户目录 `~/ai-games/ai-tank/tank-brawl/` 已交付全部 22 个未压缩文件，与发布副本逐字节一致。
+- 从用户目标目录运行 `npm test`，结果为 7 个测试脚本通过、0 失败，日志为 `/tmp/ai-tank-local-tests.txt`。
+- `doc-reviewer` 最终源码一致性审查通过；此前迁移说明与模块隔离说明审查均已通过。
+- 原始本地 `master` 提交 `3c8ff70` 及其 20 个未推送旧提交继续保留。主 Agent 随后完成看板提交推送与目标工作区分支切换。
