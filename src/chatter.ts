@@ -165,14 +165,14 @@ export function drawSticker(ctx: CanvasRenderingContext2D, kind: Sticker, x: num
 export interface BubbleRect { x: number; y: number; w: number; h: number }
 export function drawBubbles(
   ctx: CanvasRenderingContext2D, chatter: TankChatter, tanks: Tank[], time: number,
-  width: number, height: number, scale: number, cameraY: number,
+  width: number, height: number, scale: number, cameraY: number, cameraX = 0,
 ): BubbleRect[] {
   const boxes: BubbleRect[] = [], c = chatter.c;
   ctx.save(); ctx.font = `600 ${c.fontPixels}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   for (const b of [...chatter.bubbles.values()].sort((a, b) => CHATTER[a.kind].priority - CHATTER[b.kind].priority)) {
     const t = tanks[b.id];
     if (!t?.alive || t.hp <= 0) continue;
-    const tx = t.x * scale, ty = (t.y - cameraY) * scale;
+    const tx = (t.x - cameraX) * scale, ty = (t.y - cameraY) * scale;
     if (tx < 0 || tx > width || ty < 0 || ty > height) continue;
     const lines: string[] = []; let current = '';
     for (const char of b.text ?? '') {

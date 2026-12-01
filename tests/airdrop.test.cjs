@@ -4,6 +4,7 @@ const config = require('../src/config.ts').default;
 const { Game } = require('../src/engine.ts');
 function arena() {
   const c = structuredClone(config);
+  c.match.preparationSeconds = 0;
   c.match.tanks = 2;
   c.gas.interval = 1000;
   for (const d of Object.values(c.obstacles)) if (typeof d === 'object') d.count = 0;
@@ -12,11 +13,11 @@ function arena() {
   return g;
 }
 const item = (type, extra = {}) => ({ id: 99, type, x: 150, y: 150, active: true, spawnedAt: 0, landAt: 2.5, expiresAt: 32.5, ...extra });
-test('首批空投及第60、120秒补给与定时换队同步，18秒不补给', () => {
+test('首批地面道具及第60、120秒空投与定时换队同步，18秒不补给', () => {
   const g = arena();
-  assert.equal(g.events.filter(e => e.type === 'supply').length, 1);
+  assert.equal(g.events.filter(e => e.type === 'supply').length, 0);
   assert.ok(g.pickups.length > 0);
-  assert.ok(g.pickups.every(p => p.landAt === 2.5 && p.expiresAt === 32.5));
+  assert.ok(g.pickups.every(p => p.landAt === 0 && p.expiresAt === 30));
   g.events = [];
   g.time = 17.99; g.step(.01);
   assert.equal(g.events.filter(e => e.type === 'supply').length, 0);

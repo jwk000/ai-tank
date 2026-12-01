@@ -6,6 +6,7 @@ const { AI_PROFILES, AI_SKILLS, aiLabel } = require('../src/ai.ts');
 
 function scene(profile = 'assault', n = 3) {
   const c = structuredClone(config);
+  c.match.preparationSeconds = 0;
   c.match.tanks = n;
   c.powerups.initialCount = c.powerups.spawnBatch = 0;
   for (const k of ['bananaCount', 'candyCount', 'mysteryCount', 'bombCount']) c.pickups[k] = 0;

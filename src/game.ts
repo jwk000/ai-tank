@@ -1,4 +1,5 @@
 import { aiLabel } from './ai';
+import { cameraView } from './camera';
 import type { Tank, Point, Obstacle, Pickup, PowerupKind } from './types';
 import TANK_CONFIG from './config';
 import * as TankEngine from './engine';
@@ -674,8 +675,9 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   function drawPickup(p: Pickup) {
     if (!game.pickupVisible(p)) return;
-    const progress = Math.max(0, Math.min(1, (game.time - p.spawnedAt) / (p.landAt - p.spawnedAt))),
-      landing = Math.max(0, Math.min(1, (game.time - p.landAt) / 0.6)),
+    const airborne = p.landAt > p.spawnedAt,
+      progress = airborne ? Math.max(0, Math.min(1, (game.time - p.spawnedAt) / (p.landAt - p.spawnedAt))) : 1,
+      landing = airborne ? Math.max(0, Math.min(1, (game.time - p.landAt) / 0.6)) : 1,
       height = (1 - progress) * 24,
       sway = Math.sin(progress * Math.PI * 4 + p.id) * (1 - progress) * 2;
     ctx.save();
@@ -900,18 +902,14 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   function render() {
     if (!game) return;
-    const z = config.world.size,
-      scale = canvas.width / z,
-      visibleHeight = canvas.height / scale;
     const focus = game.tanks[0].alive ? game.tanks[0] : game.alive()[0] || game.tanks[0];
-    const cameraY =
-      visibleHeight >= z
-        ? (z - visibleHeight) / 2
-        : Math.max(0, Math.min(z - visibleHeight, focus.y - visibleHeight / 2));
+    const { scale, x: cameraX, y: cameraY } = cameraView(
+      config, canvas.width, canvas.height, focus, game.preparationRemaining,
+    );
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = config.presentation.background;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(scale, 0, 0, scale, 0, -cameraY * scale);
+    ctx.setTransform(scale, 0, 0, scale, -cameraX * scale, -cameraY * scale);
     ground();
     fx.update(game);
     fx.drawTracks(ctx);
@@ -982,8 +980,9 @@ import TankChatter, { drawBubbles } from './chatter';
     for (const t of game.tanks.filter((t) => t.alive)) {
       const label = (t.id === 0 ? '' : aiLabel(t) + ' ') + t.name + (t.id === 0 ? ' · 你' : ''),
         face = pres.expressions;
-      const half = ctx.measureText(label).width / 2;
-      const x = Math.max(half, Math.min(w - half, t.x * worldScale)),
+      const tx = (t.x - cameraX) * worldScale, ty = (t.y - cameraY) * worldScale;
+      if (tx < 0 || tx > w || ty < 0 || ty > h) continue;
+      const x = tx,
         y = (t.y - cameraY) * worldScale + pres.labelOffsetPixels;
       if (!chatter.bubbles.has(t.id) && TankExpressions.visible(game.time, face)) {
         const faceY =
@@ -992,7 +991,7 @@ import TankChatter, { drawBubbles } from './chatter';
           ctx,
           TankExpressions.state(t, face),
           face,
-          t.x * worldScale,
+          (t.x - cameraX) * worldScale,
           faceY,
           team(t).color,
         );
@@ -1005,20 +1004,20 @@ import TankChatter, { drawBubbles } from './chatter';
       (p) => game.pickupReady(p) && game.pickupVisible(p) && config.powerups[p.type as PowerupKind]?.name,
     )) {
       const def = config.powerups[item.type as PowerupKind],
-        x = item.x * worldScale,
+        x = (item.x - cameraX) * worldScale,
         y = (item.y - cameraY) * worldScale + pres.labelOffsetPixels;
       ctx.fillStyle = def.color;
       ctx.strokeText(def.name, x, y);
       ctx.fillText(def.name, x, y);
     }
-    drawBubbles(ctx, chatter, game.tanks, game.time, w, h, worldScale, cameraY);
+    drawBubbles(ctx, chatter, game.tanks, game.time, w, h, worldScale, cameraY, cameraX);
     killFloats = killFloats.filter((f) => game.time - f.time < pres.killFloatSeconds);
     ctx.font = `bold ${pres.floatFontPixels}px sans-serif`;
     ctx.fillStyle = pres.killColor;
     for (const f of killFloats) {
       const progress = (game.time - f.time) / pres.killFloatSeconds,
         half = ctx.measureText(f.text).width / 2;
-      const x = Math.max(half, Math.min(w - half, f.x * worldScale)),
+      const x = Math.max(half, Math.min(w - half, (f.x - cameraX) * worldScale)),
         y = Math.max(
           pres.floatFontPixels,
           Math.min(
@@ -1041,6 +1040,20 @@ import TankChatter, { drawBubbles } from './chatter';
       }
     }
     ctx.globalAlpha = 1;
+    if (mode !== 'intro' && (game.preparationRemaining > 0 || game.time < 2)) {
+      const text = game.preparationRemaining > 0 ? String(Math.ceil(game.preparationRemaining)) : '开始战斗';
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `bold ${game.preparationRemaining > 0 ? 52 : 32}px sans-serif`;
+      ctx.strokeStyle = '#17241f';
+      ctx.fillStyle = '#e7f0d8';
+      ctx.lineWidth = 6;
+      const y = Math.max(100, Math.min(150, h * 0.2));
+      ctx.strokeText(text, w / 2, y, w - 32);
+      ctx.fillText(text, w / 2, y, w - 32);
+      ctx.restore();
+    }
     if (supplyAt !== null && game.time - supplyAt < config.pickups.noticeSeconds) {
       const progress = (game.time - supplyAt) / config.pickups.noticeSeconds;
       const text = '一大批补给到达战场，请尽快抢占';

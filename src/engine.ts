@@ -192,6 +192,8 @@ function validateConfig(c: GameConfig) {
     c.powerups.shield.charges < 1
   )
     throw Error('随机道具刷新参数或效果无效');
+  if (!(c.presentation.viewWidthRatio > 0 && c.presentation.viewWidthRatio <= 1))
+    throw Error('视野宽度比例需大于 0 且不超过 1');
   if (c.pickups.blinkSeconds > c.pickups.lifetime)
     throw Error('道具闪烁时间不能超过存续时间');
   for (const kind of ['boost', 'rapid', 'shield'] as const)
@@ -227,6 +229,7 @@ class Game {
   c: GameConfig;
   seed: number;
   time: number;
+  preparationRemaining: number;
   over: boolean;
   events: GameEvent[];
   effects: EngineEffect[];
@@ -247,6 +250,7 @@ class Game {
     this.c = structuredClone(config);
     this.seed = seed >>> 0 || 1;
     this.time = 0;
+    this.preparationRemaining = this.c.match.preparationSeconds;
     this.over = false;
     this.events = [];
     this.effects = [];
@@ -480,7 +484,12 @@ class Game {
       + this.spawnPickups(c.pickups.mysteryCount, ['mystery'])
       + this.spawnPickups(c.pickups.bombCount, ['bomb'])
       + this.spawnPowerups(initial ? c.powerups.initialCount : c.powerups.spawnBatch);
-    if (made > 0) this.emit('supply');
+    if (initial) {
+      for (const p of this.pickups) {
+        p.landAt = p.spawnedAt;
+        p.expiresAt = p.landAt + c.pickups.lifetime;
+      }
+    } else if (made > 0) this.emit('supply');
   }
   spawnPowerups(count: number) {
     return this.spawnPickups(count, ['boost', 'rapid', 'shield'], this.c.powerups.maxActive);
@@ -668,6 +677,7 @@ class Game {
   }
   requestShot(t: Tank) {
     if (
+      this.preparationRemaining > 0 ||
       !t.alive ||
       t.reload > 0 ||
       t.shotAt !== null ||
@@ -681,6 +691,7 @@ class Game {
     return true;
   }
   fire(t: Tank) {
+    if (this.preparationRemaining > 0) return;
     const c = this.c,
       offset = c.tank.size / 2 + c.weapon.width / 2;
     this.bullets.push({
@@ -985,6 +996,7 @@ class Game {
     );
   }
   move(t: Tank, dx: number, dy: number, dt: number) {
+    if (this.preparationRemaining > 0) return false;
     const c = this.c,
       r = c.tank.size / 2,
       len = Math.hypot(dx, dy);
@@ -1024,6 +1036,7 @@ class Game {
     return hit?.object === target ? angle : null;
   }
   aimPlayer(t: Tank, input: Input, dt: number) {
+    if (this.preparationRemaining > 0) return;
     const x = Number(!!input.right) - Number(!!input.left),
       y = Number(!!input.down) - Number(!!input.up);
     if (!input.aim || (!x && !y)) {
@@ -1080,6 +1093,15 @@ class Game {
   }
   step(dt: number, input: Input = {}) {
     if (this.over) return;
+    if (this.preparationRemaining > 0) {
+      const waiting = Math.min(dt, this.preparationRemaining);
+      this.preparationRemaining -= waiting;
+      dt -= waiting;
+      // 消除固定步长累积误差，避免多显示一帧倒计时。
+      if (this.preparationRemaining < 1e-9) this.preparationRemaining = 0;
+      if (dt < 1e-9) return;
+      input = { ...input, fire: false };
+    }
     const c = this.c;
     this.time += dt;
     for (const p of this.pickups)

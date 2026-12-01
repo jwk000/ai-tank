@@ -14,6 +14,7 @@ const TANK_CONFIG = {
   },
   match: {
     tanks: 16,
+    preparationSeconds: 5,
     teamCount: 4,
     shuffleSeconds: 60,
     shuffleWarning: 5,
@@ -313,6 +314,7 @@ const TANK_CONFIG = {
   },
   simulation: { step: 1 / 60, maxFrame: 0.1, maxSteps: 8 },
   presentation: {
+    viewWidthRatio: 0.85,
     teams: [
       { name: '薄荷', color: '#60dfbf', symbol: '●' },
       { name: '珊瑚', color: '#ff8d7c', symbol: '▲' },

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict');
 const config=require('../src/config.ts').default;
 const {Game}=require('../src/engine.ts');
-function arena(n=2){const c=structuredClone(config);c.match.tanks=n;c.powerups.initialCount=c.powerups.spawnBatch=0;c.pickups.mysteryCount=c.pickups.bombCount=c.pickups.bananaCount=c.pickups.candyCount=0;for(const d of Object.values(c.obstacles))if(typeof d==='object')d.count=0;const g=new Game(c,42);g.tanks.forEach((t,i)=>Object.assign(t,{x:30+i*50,y:30,angle:0,body:0,team:i,lockedUntil:i?Infinity:0,nextThink:Infinity,checkAt:Infinity}));return g;}
+function arena(n=2){const c=structuredClone(config);c.match.preparationSeconds=0;c.match.tanks=n;c.powerups.initialCount=c.powerups.spawnBatch=0;c.pickups.mysteryCount=c.pickups.bombCount=c.pickups.bananaCount=c.pickups.candyCount=0;for(const d of Object.values(c.obstacles))if(typeof d==='object')d.count=0;const g=new Game(c,42);g.tanks.forEach((t,i)=>Object.assign(t,{x:30+i*50,y:30,angle:0,body:0,team:i,lockedUntil:i?Infinity:0,nextThink:Infinity,checkAt:Infinity}));return g;}
 function run(g,seconds){for(let i=0;i<seconds/g.c.simulation.step&&!g.over;i++)g.step(g.c.simulation.step);}
 let passed=0;function test(name,fn){fn();passed++;console.log('PASS '+name);}
 test('permanent trees, walls and houses absorb repeated shells and remain solid',()=>{

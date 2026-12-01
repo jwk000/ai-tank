@@ -15,7 +15,7 @@ fx.burst('impact',20,20,0,0);assert.ok(fx.particles.some(p=>p.smoke));
 for(let i=0;i<100;i++)fx.burst('explosion',20,20,0,0);
 assert.ok(fx.particles.length<=config.effects.maxParticles);assert.ok(fx.bursts.length<=config.effects.maxBursts);
 game.time=10;fx.update(game);assert.equal(fx.particles.length,0);assert.equal(fx.bursts.length,0);
-const real=new Game(config,42),seed=real.seed,t=real.tanks[0];real.fire(t);const shot=real.events.find(e=>e.type==='shot');
+const real=new Game(config,42),seed=real.seed,t=real.tanks[0];real.preparationRemaining=0;real.fire(t);const shot=real.events.find(e=>e.type==='shot');
 assert.equal(shot.angle,t.angle);assert.ok(Number.isFinite(shot.x)&&Number.isFinite(shot.y));
 fx.burst('muzzle',shot.x,shot.y,shot.angle,0);assert.equal(real.seed,seed,'cosmetic effects do not advance combat RNG');
 fx.reset();assert.equal(fx.particles.length,0);assert.equal(fx.trails.size,0);assert.equal(fx.bursts.length,0);

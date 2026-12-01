@@ -9,6 +9,7 @@ function close(actual, expected, label = '炮口角度') {
 }
 function scene(n = 2) {
   const c = structuredClone(config);
+  c.match.preparationSeconds = 0;
   c.match.tanks = n;
   c.powerups.initialCount = c.powerups.spawnBatch = 0;
   c.pickups.mysteryCount = c.pickups.bombCount = c.pickups.bananaCount = c.pickups.candyCount = 0;

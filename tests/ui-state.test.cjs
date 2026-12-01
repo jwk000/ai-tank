@@ -36,7 +36,12 @@ loadTs(require.resolve('../src/game.ts'),sandbox,{
 });
 const press=(code,repeat=false)=>listeners.keydown({code,repeat,target:{},preventDefault(){}});
 const tick=ms=>{clock+=ms;frame(clock);};
-get('start').onclick();tick(100);assert.equal(audioCalls.at(-1),true,'starting unlocks audio');
+// 既有战斗专项从正式战斗阶段开始；准备期单独完整验收。
+function startBattle(){get('start').onclick();game.preparationRemaining=0;}
+const {cameraView}=require('../src/camera.ts');
+const currentCamera=()=>cameraView(config,1280,720,game.tanks[0],game.preparationRemaining);
+const visibleTanks=()=>{const c=currentCamera();return game.alive().filter(t=>(t.x-c.x)*c.scale>=0&&(t.x-c.x)*c.scale<=1280&&(t.y-c.y)*c.scale>=0&&(t.y-c.y)*c.scale<=720);};
+startBattle();tick(100);assert.equal(audioCalls.at(-1),true,'starting unlocks audio');
 assert.ok(game.time>0);
 press('KeyQ');const pausedTime=game.time;
 assert.equal(get('intel-panel').classList.contains('hidden'),false);
@@ -67,7 +72,7 @@ press('KeyQ');const log=get('combat-log').children.map(x=>x.textContent);tick(10
 assert.deepEqual(get('combat-log').children.map(x=>x.textContent),log,'pause freezes combat text lifetimes');
 get('sound').onclick();press('KeyQ');tick(100);assert.equal(audioCalls.at(-1),false,'mute persists after resuming');
 get('sound').onclick();assert.equal(audioCalls.at(-1),true);
-get('start').onclick();tick(100);assert.equal(get('combat-log').children.length,0,'new match clears combat messages');
+startBattle();tick(100);assert.equal(get('combat-log').children.length,0,'new match clears combat messages');
 console.log('PASS hit / kill / rampage announcements, frozen text, audio pause and mute, restart cleanup');
 game.emit('hit',{id:1,target:0,lethal:false});tick(100);assert.ok(get('damage-flash').style.opacity>0,'player hit triggers red screen edges');
 tick(500);assert.equal(Number(get('damage-flash').style.opacity),0,'red flash fades out');
@@ -75,7 +80,7 @@ game.emit('hit',{id:0,target:1,lethal:false});tick(100);assert.equal(Number(get(
 game.emit('shield',{id:0});tick(100);assert.equal(Number(get('damage-flash').style.opacity),0,'shield block is not player damage');
 console.log('PASS player-only damage flash, fadeout and shield suppression');
 
-get('start').onclick();tick(100);
+startBattle();tick(100);
 game.tanks[0].team=0;game.tanks[1].team=1;
 game.emit('kill',{id:0,target:1,x:150,y:150});game.emit('rampage',{id:0,streak:3});tick(100);
 assert.equal(get('combat-log').children[0].children[0].style.color,config.presentation.teams[0].color);
@@ -92,14 +97,14 @@ console.log('PASS attacker / target name colors follow current teams in combat l
 
 // 使用真实渲染循环验证间歇表情及暂停、重开，不使用墙上时间计时。
 const faces=[];expressions.draw=(ctx,mood,c,x,y)=>{faces.push({mood,size:c.sizePixels,x,y});};
-get('start').onclick();tick(100);assert.equal(faces.length,0,'开局不显示表情');
-press('KeyQ');game.time=5.25;tick(100);assert.equal(faces.length,game.alive().length);
-assert.equal(faces[0].size,14);assert.equal(faces[0].x,game.tanks[0].x*1280/config.world.size,'表情水平居中于坦克');
+startBattle();tick(100);assert.equal(faces.length,0,'开局不显示表情');
+press('KeyQ');game.time=5.25;tick(100);assert.equal(faces.length,visibleTanks().length);
+assert.equal(faces[0].size,14);assert.equal(faces[0].x,(game.tanks[0].x-currentCamera().x)*currentCamera().scale,'表情水平居中于坦克');
 const firstFace={...faces[0]};faces.length=0;tick(10000);
 assert.equal(game.time,5.25);assert.deepEqual(faces[0],firstFace,'暂停时保持表情与位置');
 faces.length=0;game.time=6;tick(100);assert.equal(faces.length,0,'1秒后隐藏');
-game.time=10;tick(100);assert.equal(faces.length,game.alive().length,'下个5秒周期重新显示');
-faces.length=0;get('start').onclick();tick(100);assert.equal(faces.length,0,'重开重新等待5秒');
+game.time=10;tick(100);assert.equal(faces.length,visibleTanks().length,'下个5秒周期重新显示');
+faces.length=0;startBattle();tick(100);assert.equal(faces.length,0,'重开重新等待5秒');
 console.log('PASS 表情按游戏时间间歇显示、暂停冻结、重开隐藏与14像素顶部居中');
 
 // 导出的 TypeScript 配置必须能直接替换源码配置，并保留全部数值。
@@ -113,7 +118,7 @@ assert.ok(downloadedSource.includes('export type GameConfig'));
 console.log('PASS 配置下载为可编译的 TypeScript 模块，全部数值保持一致');
 
 // 通过页面键盘监听器验证输入接线、暂停冻结与吸附期间的空格开火。
-get('start').onclick();
+startBattle();
 game.obstacles=[];game.pickups=[];game.bullets=[];
 game.tanks.forEach((t,i)=>Object.assign(t,{x:i?280:100,y:i?280:100,team:i%3,
   angle:0,body:Math.PI,aim:0,nextThink:Infinity,checkAt:Infinity,lockedUntil:i?Infinity:0}));
@@ -140,13 +145,13 @@ assert.equal(game.playerAim,null,'松键清除吸附状态');
 press('AltLeft');press('ArrowUp');tick(20);assert.ok(game.playerAim);
 listeners.blur();const blurTime=game.time;tick(1000);assert.equal(game.time,blurTime);
 press('Escape');tick(20);assert.equal(game.playerAim,null,'失焦清键后恢复不残留按键或吸附');
-get('start').onclick();assert.equal(game.playerAim,null,'重开对局清理吸附');
+startBattle();assert.equal(game.playerAim,null,'重开对局清理吸附');
 console.log('PASS 瞄准键盘接线、Q/Esc暂停冻结、空格命中、松键、失焦与重开');
 
 // 通过实际 Canvas 与事件循环验证空投、闪烁、统一拾取表现和暂停。
-get('start').onclick();
+startBattle();
 game.tanks.forEach(t=>Object.assign(t,{nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity}));
-game.obstacles=[];
+game.obstacles=[];game.time=60;game.nextShuffle=120;game.spawnSupplies();
 paintedText.length=0;curves.length=0;translations.length=0;tick(20);
 const supplyText='一大批补给到达战场，请尽快抢占';
 assert.ok(paintedText.some(p=>p.text===supplyText));
@@ -163,7 +168,7 @@ game.time=drop.expiresAt-9.5;paintedText.length=0;tick(20);
 assert.ok(paintedText.some(p=>p.text===config.powerups.shield.name),'亮起阶段名字恢复');
 const freezeTime=game.time;paintedText.length=0;tick(10000);assert.equal(game.time,freezeTime);
 assert.ok(paintedText.some(p=>p.text===config.powerups.shield.name));
-get('start').onclick();game.obstacles=[];game.pickups=[];
+startBattle();game.obstacles=[];game.pickups=[];
 game.tanks.forEach(t=>Object.assign(t,{nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity}));
 const kinds=['banana','candy','boost','rapid','shield','bomb'];
 for(const kind of kinds){
@@ -183,14 +188,15 @@ press('KeyQ');game.emit('bomb',{id:0,x:game.tanks[0].x,y:game.tanks[0].y});tick(
 assert.ok(bursts.some(b=>b[0]==='explosion'));assert.ok(playedSounds.includes('impact'));
 assert.ok(get('damage-flash').style.opacity>0,'炸弹伤害触发红闪');
 press('KeyQ');game.time+=1;curves.length=0;tick(20);assert.equal(curves.length,0,'气流到期清理');
-get('start').onclick();game.pickups=[];game.events=[];curves.length=0;paintedText.length=0;tick(20);
+startBattle();game.pickups=[];game.events=[];curves.length=0;paintedText.length=0;tick(20);
 assert.equal(curves.length,0);assert.equal(get('combat-log').children.length,0);
 assert.ok(!paintedText.some(p=>p.text===supplyText),'重开清除上局补给提示');
 console.log('PASS 空投下降收伞、图标名字闪烁、准确补给飘字、全道具气流与战报、炸弹音画、暂停和重开');
 
-get('start').onclick();tick(100);
+startBattle();tick(100);
 const {aiLabel}=require('../src/ai.ts');
 const aiTank=game.tanks[1],identity=aiLabel(aiTank);
+aiTank.x=game.tanks[0].x;aiTank.y=game.tanks[0].y;tick(20);
 assert.ok(paintedText.some(p=>p.text===identity+' '+aiTank.name),'策略图标在战场姓名前');
 assert.ok(!paintedText.some(p=>/^(进攻|自保|物资|跟随|狙击|游击) · (新手|标准|精英)$/.test(p.text)),'不绘制旧文字标签');
 for(const row of get('leaderboard').children){
@@ -205,12 +211,12 @@ press('KeyQ');
 for(const t of game.tanks.slice(1)){t.alive=false;t.hp=0;t.deathTime=game.time;}
 tick(100);
 assert.ok(get('result-ranks').children.some(row=>row.children[2].textContent.startsWith(identity+' '+aiTank.name)),'结算保留已淘汰 AI 的策略图标前缀');
-get('start').onclick();tick(100);
+startBattle();tick(100);
 assert.equal(new Set(game.tanks.slice(1,7).map(t=>t.aiProfile)).size,6,'重开重新完整分配策略');
 console.log('PASS 战场、排行榜、结算策略图标前缀，隐藏能力档位，玩家标识、暂停与重开');
 
 // 使用页面真实事件消费与渲染入口验收聊天，而非只调用绘制函数。
-get('start').onclick();tick(100);
+startBattle();tick(100);
 game.emit('pickup',{id:0,kind:'banana',mystery:false});
 game.emit('kill',{id:1,target:2,x:100,y:100});tick(100);
 assert.equal(chatterInstance.bubbles.get(0).kind,'banana');
@@ -219,6 +225,39 @@ assert.ok(chatterRects.length>0,'玩家或 AI 气泡进入实际绘制');
 press('KeyQ');const frozenBubble=JSON.stringify([...chatterInstance.bubbles]);
 tick(10000);assert.equal(JSON.stringify([...chatterInstance.bubbles]),frozenBubble);
 faces.length=0;game.time=5.25;tick(100);
-assert.equal(faces.length,game.alive().length-chatterInstance.bubbles.size,'有聊天气泡的坦克不画周期血量表情');
-get('start').onclick();tick(100);assert.equal(chatterInstance.bubbles.size,0,'页面重开清空聊天');
+assert.equal(faces.length,visibleTanks().filter(t=>!chatterInstance.bubbles.has(t.id)).length,'有聊天气泡的坦克不画周期血量表情');
+startBattle();tick(100);assert.equal(chatterInstance.bubbles.size,0,'页面重开清空聊天');
 console.log('PASS 玩家与 AI 气泡事件接入、实际绘制、暂停冻结、血量表情互斥和重开清理');
+
+// 使用真实页面循环验收准备期、提示、暂停与重开。
+get('start').onclick();
+const openingTanks=JSON.stringify(game.tanks), openingItems=JSON.stringify(game.pickups);
+paintedText.length=0;curves.length=0;tick(20);
+assert.ok(paintedText.some(p=>p.text==='5'));
+assert.equal(curves.length,0,'开局地面道具没有伞面或气流');
+assert.ok(!paintedText.some(p=>p.text===supplyText),'开局没有补给到达提示');
+press('ArrowRight');press('AltLeft');press('Space');
+for(const number of [5,4,3,2,1]){
+ while(game.preparationRemaining>number-.1)tick(20);
+ paintedText.length=0;tick(20);
+ assert.ok(paintedText.some(p=>p.text===String(number)),'倒计时逐秒显示');
+ assert.equal(JSON.stringify(game.tanks),openingTanks);
+ assert.equal(JSON.stringify(game.pickups),openingItems);
+ assert.equal(game.time,0);
+ if(number===3){
+  const remaining=game.preparationRemaining, camera=currentCamera();
+  press('KeyQ');tick(10000);assert.equal(game.preparationRemaining,remaining);assert.deepEqual(currentCamera(),camera);
+  press('KeyQ');press('Escape');tick(10000);assert.equal(game.preparationRemaining,remaining);press('Escape');
+  get('settings').onclick();tick(10000);assert.equal(game.preparationRemaining,remaining);get('close-settings').onclick();
+  listeners.blur();tick(10000);assert.equal(game.preparationRemaining,remaining);press('Escape');
+ }
+}
+listeners.keyup({code:'ArrowRight'});listeners.keyup({code:'AltLeft'});listeners.keyup({code:'Space'});
+while(game.preparationRemaining>0)tick(20);
+paintedText.length=0;tick(20);
+assert.ok(paintedText.some(p=>p.text==='开始战斗'));
+assert.equal(game.tanks[0].shots,0,'准备期的空格不会在结束后发射');
+while(game.time<2.1)tick(20);
+paintedText.length=0;tick(20);assert.ok(!paintedText.some(p=>p.text==='开始战斗'));
+get('start').onclick();assert.equal(game.preparationRemaining,5);assert.equal(game.time,0);
+console.log('PASS 五秒倒计时、初始无伞无通知、冻结全部坦克、Q/Esc/失焦冻结、开始提示两秒及重开');

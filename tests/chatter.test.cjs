@@ -5,6 +5,7 @@ const config = require('../src/config.ts').default;
 const { Game, validateConfig } = require('../src/engine.ts');
 function setup(random = () => 0) {
   const game = new Game(structuredClone(config), 42);
+  game.preparationRemaining = 0;
   game.events = []; game.obstacles = []; game.pickups = []; game.bullets = [];
   game.tanks.forEach(t => { t.nextThink = Infinity; t.nextPath = Infinity; t.moveX = t.moveY = 0; });
   const chat = new Chatter(config.presentation.chatter, random); chat.update(game);
@@ -102,6 +103,9 @@ test('绘制换行、固定上方、随动及边缘裁切、全部统一表情�
   game.tanks[0].x+=20;game.tanks[0].y+=35;
   const moved=drawBubbles(ctx,chat,game.tanks,0,320,320,1,0);
   assert.equal(moved[0].x-boxes[0].x,20);assert.equal(moved[0].y-boxes[0].y,35);
+  const shifted=drawBubbles(ctx,chat,game.tanks,0,320,320,1,10,15);
+  assert.equal(shifted[0].x,moved[0].x-15,'聊天气泡应用横向镜头偏移');
+  assert.equal(shifted[0].y,moved[0].y-10,'聊天气泡应用纵向镜头偏移');
   assert.ok(texts.length>boxes.length);
   for(const sticker of new Set(Object.values(CHATTER).map(v=>v.sticker)))drawSticker(ctx,sticker,10,10);
   for(const patch of [{maxBubbles:0},{textChance:2},{seconds:0},{fadeSeconds:10},{cooldown:0}]) {const c=structuredClone(config);Object.assign(c.presentation.chatter,patch);assert.throws(()=>validateConfig(c),/聊天/);}
