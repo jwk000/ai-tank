@@ -52,6 +52,7 @@
     for(const kind of ['boost','rapid','shield'])if(c.powerups[kind].duration<=0)throw Error('道具持续时间需大于 0');
     const face=c.presentation.expressions;
     if(!Number.isInteger(face.lowMaxHp)||face.lowMaxHp<1||!Number.isInteger(face.highMinHp)||face.highMinHp<=face.lowMaxHp||face.sizePixels<=0||face.outlinePixels<=0)throw Error('表情血量阈值或显示尺寸无效');
+    if(!(face.intervalSeconds>0&&face.visibleSeconds>0&&face.visibleSeconds<face.intervalSeconds&&face.topOffsetWorld>=0&&face.gapPixels>=0))throw Error('表情显示间隔、时长或顶部间距无效');
     return true;
   }
   class Game {

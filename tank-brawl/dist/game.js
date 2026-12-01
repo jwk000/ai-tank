@@ -184,11 +184,13 @@
     ctx.textAlign='center';ctx.lineWidth=pres.labelOutlinePixels;ctx.strokeStyle='#17241f';ctx.font=`600 ${pres.nameFontPixels}px sans-serif`;
     for(const t of game.tanks.filter(t=>t.alive)){
       const label=t.name+(t.id===0?' · 你':''),face=pres.expressions;
-      const half=(ctx.measureText(label).width+face.sizePixels+face.gapPixels)/2;
+      const half=ctx.measureText(label).width/2;
       const x=Math.max(half,Math.min(w-half,t.x*worldScale)),y=(t.y-cameraY)*worldScale+pres.labelOffsetPixels;
-      window.TankExpressions.draw(ctx,window.TankExpressions.state(t,face),face,x-half+face.sizePixels/2,y-pres.nameFontPixels/3,team(t).color);
-      ctx.textAlign='left';ctx.fillStyle=team(t).color;const textX=x-half+face.sizePixels+face.gapPixels;
-      ctx.strokeText(label,textX,y);ctx.fillText(label,textX,y);ctx.textAlign='center';
+      if(window.TankExpressions.visible(game.time,face)){
+        const faceY=(t.y-cameraY-face.topOffsetWorld)*worldScale-face.gapPixels-face.sizePixels/2;
+        window.TankExpressions.draw(ctx,window.TankExpressions.state(t,face),face,t.x*worldScale,faceY,team(t).color);
+      }
+      ctx.fillStyle=team(t).color;ctx.strokeText(label,x,y);ctx.fillText(label,x,y);
     }
     for(const item of game.pickups.filter(p=>p.active&&config.powerups[p.type]?.name)){
       const def=config.powerups[item.type],x=item.x*worldScale,y=(item.y-cameraY)*worldScale+pres.labelOffsetPixels;

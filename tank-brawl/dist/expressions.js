@@ -1,6 +1,9 @@
 /* 血量表情只参与绘制，不改变战斗状态。 */
 (function(root){
   'use strict';
+  function visible(time,c){
+    return time>=c.intervalSeconds&&time%c.intervalSeconds<c.visibleSeconds;
+  }
   function state(t,c){
     if(!t.alive||t.hp<=0)return null;
     if(t.hp<=c.lowMaxHp)return 'low';
@@ -30,5 +33,5 @@
     }
     ctx.restore();
   }
-  const api={state,draw};if(typeof module!=='undefined')module.exports=api;else root.TankExpressions=api;
+  const api={state,visible,draw};if(typeof module!=='undefined')module.exports=api;else root.TankExpressions=api;
 })(typeof window!=='undefined'?window:globalThis);

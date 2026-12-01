@@ -77,3 +77,15 @@ const killVerb=paintedText.findIndex(p=>p.text==='击杀了');assert.ok(killVerb
 assert.equal(paintedText[killVerb-1].color,config.presentation.teams[2].color);
 assert.equal(paintedText[killVerb+1].color,config.presentation.teams[3].color);
 console.log('PASS attacker / target name colors follow current teams in combat log, floating kill text and rampage');
+
+// 使用真实渲染循环验证间歇表情及暂停、重开，不使用墙上时间计时。
+const faces=[];window.TankExpressions={...window.TankExpressions,draw(ctx,mood,c,x,y){faces.push({mood,size:c.sizePixels,x,y});}};
+get('start').onclick();tick(100);assert.equal(faces.length,0,'开局不显示表情');
+press('KeyQ');game.time=5.25;tick(100);assert.equal(faces.length,game.alive().length);
+assert.equal(faces[0].size,14);assert.equal(faces[0].x,game.tanks[0].x*1280/config.world.size,'表情水平居中于坦克');
+const firstFace={...faces[0]};faces.length=0;tick(10000);
+assert.equal(game.time,5.25);assert.deepEqual(faces[0],firstFace,'暂停时保持表情与位置');
+faces.length=0;game.time=6;tick(100);assert.equal(faces.length,0,'1秒后隐藏');
+game.time=10;tick(100);assert.equal(faces.length,game.alive().length,'下个5秒周期重新显示');
+faces.length=0;get('start').onclick();tick(100);assert.equal(faces.length,0,'重开重新等待5秒');
+console.log('PASS 表情按游戏时间间歇显示、暂停冻结、重开隐藏与14像素顶部居中');
