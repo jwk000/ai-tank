@@ -1,15 +1,15 @@
 # tank-io 项目进度看板
 
 > 由 `board-keeper` 维护。每次对话结束时刷新本文件，并将历史快照归档至 `docs/progress-history/`。
-> 当前快照对应：**2026-05-09 21:19** 对话轮次（v1.5 Momus OKAY 阶段收束）。
+> 当前快照对应：2026-12-01，分支整理进行中。早期里程碑与下方记录保留为历史。
 
 ---
 
 ## 当前里程碑：W0 立项阶段（即将收束 → W1 启动）
 
-- **MVP 目标周期**：W1–W6（4–6 周）
-- **当前位置**：W0（立项设计）即将完成；下一对话开启 W1 Day 1（E1-S1.1 monorepo 初始化）
-- **关键交付**：MVP 立项计划书 v1.5（`.sisyphus/plans/tank-io-mvp-v1.md`，1407 行）+ 10 个骨架/stub/配置文件（`.sisyphus/plans/skeletons/`）
+- **MVP 目标周期** ：W1–W6（4–6 周）
+- **当前位置** ：W0（立项设计）即将完成；下一对话开启 W1 Day 1（E1-S1.1 monorepo 初始化）
+- **关键交付** ：MVP 立项计划书 v1.5（`.sisyphus/plans/tank-io-mvp-v1.md`，1407 行）+ 10 个骨架/stub/配置文件（`.sisyphus/plans/skeletons/`）
 
 ---
 
@@ -83,6 +83,8 @@
 
 ## 2026-12-01 · 单机坦克大乱斗源码迁移
 
+> 以下为当时交付记录，分支名称表示当时状态；当前分支规则以 [分支管理说明](branch-management.md) 为准。
+
 当前里程碑：将已完成的单机《坦克大乱斗》原型以未压缩源码目录交付到本仓库，并上传独立 GitHub 分支。既有 tank-io 项目与本地主分支的未推送提交保留。
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
@@ -102,6 +104,8 @@
 
 ## 2026-12-01 · 坦克血量表情
 
+> 以下为当时交付记录，当前分支规则以 [分支管理说明](branch-management.md) 为准。
+
 当前里程碑：为坦克增加随生命值变化的可见表情，保持既有玩法与数值规则。
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
@@ -118,6 +122,8 @@
 
 ## 2026-12-01 · 坦克表情显示节奏调整
 
+> 以下为当时交付记录，当前分支规则以 [分支管理说明](branch-management.md) 为准。
+
 当前里程碑：让坦克血量表情按游戏时间间歇显示，并缩小尺寸、分离名字与表情的布局。
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
@@ -131,3 +137,17 @@
 - 最终审查：`doc-reviewer` 对实现及 README 的最终审查通过。
 - GitHub 同步：代码提交 `2d74038c77a663b7443ce31456e1c179cbab16e3` 已推送，主 Agent 使用 `git ls-remote` 回读完全一致；实现、测试、浏览器验收及发布核验已完成。
 - 本轮归档：[2026-12-01-tank-expression-timing.md](progress-history/2026-12-01-tank-expression-timing.md)。
+
+
+## 2026-12-01 · 统一项目分支
+
+当前里程碑：完整保留旧项目与单机坦克原型的提交历史，将开发和发布统一到 `master`。
+
+| 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
+| --- | --- | --- | --- | --- | --- |
+| 明确 master 单分支管理规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 分支管理说明明确保留两侧历史、统一 master 的范围与验收；Markdown 检查与文档审查通过；单独提交文档 | [分支管理说明](branch-management.md) | 尚未提交 |
+| 统一项目为 master 单分支 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 两侧原提交均为最终 master 的祖先；游戏源码不变；原型 8 个测试脚本通过；本地及远程仅 master 且 SHA 一致；文档审查、提交与归档完成 | [分支管理说明](branch-management.md) | 尚未提交 |
+
+- 整理前：本地 `master` 为 `3c8ff70`，`tank-brawl-prototype` 为 `db79b2c`；两侧分别有 20 个与 10 个独有提交。
+- 已确认：合并预检无冲突。原型 8 个测试脚本已通过（主 Agent 提供）；合并、推送、分支清理及最终审查尚未完成。
+- 本轮归档：[2026-12-01-master-only.md](progress-history/2026-12-01-master-only.md)。
