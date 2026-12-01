@@ -91,13 +91,17 @@ test('聊天不改变同种子战斗状态和事件', () => {
   assert.deepEqual(a,b);
 });
 
-test('绘制换行、边缘收拢、避让、全部统一表情和非法配置', () => {
+test('绘制换行、固定上方、随动及边缘裁切、全部统一表情和非法配置', () => {
   const {game,chat}=setup();chat.c={...chat.c,maxWidth:140};const texts=[];
   const ctx=new Proxy({measureText:s=>({width:s.length*13}),fillText:(s)=>texts.push(s)}, {get:(o,k)=>o[k]??(()=>{})});
   for(let i=0;i<4;i++) {game.tanks[i].x=i===0?1:240;game.tanks[i].y=i===0?1:240;chat.bubbles.set(i,{id:i,kind:'kill',time:0,text:CHATTER.kill.texts[1]});}
   const boxes=drawBubbles(ctx,chat,game.tanks,0,320,320,1,0);
-  assert.ok(boxes.length>=2);assert.ok(boxes.every(b=>b.x>=0&&b.y>=0&&b.x+b.w<=320&&b.y+b.h<=320));
-  for(let i=0;i<boxes.length;i++) for(let j=i+1;j<boxes.length;j++) {const a=boxes[i],b=boxes[j];assert.ok(a.x+a.w<=b.x||b.x+b.w<=a.x||a.y+a.h<=b.y||b.y+b.h<=a.y);}
+  assert.equal(boxes.length,4);
+  boxes.forEach((b,i)=>{assert.equal(b.x+b.w/2,game.tanks[i].x);assert.equal(b.y+b.h,game.tanks[i].y-28);});
+  assert.ok(boxes[0].x<0&&boxes[0].y<0,'边缘保持上方锚点，由画布裁切');
+  game.tanks[0].x+=20;game.tanks[0].y+=35;
+  const moved=drawBubbles(ctx,chat,game.tanks,0,320,320,1,0);
+  assert.equal(moved[0].x-boxes[0].x,20);assert.equal(moved[0].y-boxes[0].y,35);
   assert.ok(texts.length>boxes.length);
   for(const sticker of new Set(Object.values(CHATTER).map(v=>v.sticker)))drawSticker(ctx,sticker,10,10);
   for(const patch of [{maxBubbles:0},{textChance:2},{seconds:0},{fadeSeconds:10},{cooldown:0}]) {const c=structuredClone(config);Object.assign(c.presentation.chatter,patch);assert.throws(()=>validateConfig(c),/聊天/);}

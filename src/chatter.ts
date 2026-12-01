@@ -107,6 +107,7 @@ export default class TankChatter {
 export function drawSticker(ctx: CanvasRenderingContext2D, kind: Sticker, x: number, y: number) {
   ctx.save();
   ctx.translate(x, y);
+  ctx.scale(0.4, 0.4);
   ctx.lineWidth = 2;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
@@ -168,40 +169,37 @@ export function drawBubbles(
 ): BubbleRect[] {
   const boxes: BubbleRect[] = [], c = chatter.c;
   ctx.save(); ctx.font = `600 ${c.fontPixels}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  for (const b of [...chatter.bubbles.values()].sort((a, b) => CHATTER[b.kind].priority - CHATTER[a.kind].priority)) {
+  for (const b of [...chatter.bubbles.values()].sort((a, b) => CHATTER[a.kind].priority - CHATTER[b.kind].priority)) {
     const t = tanks[b.id];
     if (!t?.alive || t.hp <= 0) continue;
     const tx = t.x * scale, ty = (t.y - cameraY) * scale;
     if (tx < 0 || tx > width || ty < 0 || ty > height) continue;
     const lines: string[] = []; let current = '';
     for (const char of b.text ?? '') {
-      if (current && ctx.measureText(current + char).width > c.maxWidth - 24) { lines.push(current); current = ''; }
+      if (current && ctx.measureText(current + char).width > c.maxWidth - 12) { lines.push(current); current = ''; }
       current += char;
     }
     if (current) lines.push(current);
     if (lines.length > 3) { lines.length = 3; lines[2] = lines[2].slice(0, -1) + '…'; }
-    const w = b.sticker ? 78 : Math.min(c.maxWidth, Math.max(70, ...lines.map((s) => ctx.measureText(s).width + 24)));
-    const h = b.sticker ? 56 : lines.length * 19 + 18;
-    const x = Math.max(4, Math.min(width - w - 4, tx - w / 2));
-    let y = ty - Math.max(28, 8 * scale + 6) - h;
-    // 顶部战报与数据按钮占据固定 HUD 区域，边缘气泡放到名字下方。
-    const top = 84;
-    const below = y < top;
-    if (below) y = Math.max(top, ty + 50);
-    const overlaps = () => boxes.some((r) => x < r.x + r.w + 5 && x + w + 5 > r.x && y < r.y + r.h + 5 && y + h + 5 > r.y);
-    for (let tries = 0; overlaps() && tries < c.maxBubbles; tries++) y -= h + 8;
-    if (y < top || y + h > height - 4 || overlaps() || (below && y < ty + 50)) continue;
+    const w = b.sticker ? 28 : Math.min(c.maxWidth, Math.max(40, ...lines.map((s) => ctx.measureText(s).width + 12)));
+    const h = b.sticker ? 26 : lines.length * 15 + 8;
+    const x = tx - w / 2, y = ty - 28 - h;
     boxes.push({ x, y, w, h });
     ctx.globalAlpha = Math.max(0, Math.min(1, (c.seconds - (time - b.time)) / c.fadeSeconds));
-    ctx.fillStyle = '#fff9e9'; ctx.strokeStyle = '#28332f'; ctx.lineWidth = 2;
-    const tailX = Math.max(x + 12, Math.min(x + w - 12, tx));
-    ctx.beginPath(); ctx.moveTo(tailX - 6, below ? y : y + h);
-    ctx.lineTo(tx, below ? ty + 45 : ty - 18);
-    ctx.lineTo(tailX + 6, below ? y : y + h); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.roundRect(x, y, w, h, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#28332f';
-    lines.forEach((text, i) => ctx.fillText(text, x + w / 2, y + 18 + i * 19));
-    if (b.sticker) drawSticker(ctx, b.sticker, x + w / 2 - 3, y + h / 2 + 1);
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)'; ctx.lineWidth = 1;
+    // 主体与尾巴一体填充，半透明背景不因重叠而出现深色接缝。
+    const r = 6, bottom = y + h;
+    ctx.beginPath(); ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+    ctx.lineTo(x + w, bottom - r); ctx.quadraticCurveTo(x + w, bottom, x + w - r, bottom);
+    ctx.lineTo(tx + 3, bottom); ctx.lineTo(tx, ty - 18); ctx.lineTo(tx - 3, bottom);
+    ctx.lineTo(x + r, bottom); ctx.quadraticCurveTo(x, bottom, x, bottom - r);
+    ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f5f5f5';
+    lines.forEach((text, i) => ctx.fillText(text, tx, y + 4 + 7.5 + i * 15));
+    if (b.sticker) drawSticker(ctx, b.sticker, tx - 1.2, y + h / 2 + 0.4);
   }
   ctx.restore(); return boxes;
 }

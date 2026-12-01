@@ -345,7 +345,7 @@ const TANK_CONFIG = {
     wreckTracks: '#292e29',
     wreckEdges: '#a18d6a',
     wreckScorch: '#14201990',
-    chatter: { seconds: 2.8, fadeSeconds: 0.4, cooldown: 4, maxBubbles: 4, textChance: 0.65, fontPixels: 13, maxWidth: 184 },
+    chatter: { seconds: 2.8, fadeSeconds: 0.4, cooldown: 4, maxBubbles: 4, textChance: 0.65, fontPixels: 12, maxWidth: 160 },
     expressions: {
       lowMaxHp: 1,
       highMinHp: 5,
