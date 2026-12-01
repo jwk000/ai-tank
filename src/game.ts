@@ -5,6 +5,7 @@ import * as TankEngine from './engine';
 import TankAudio from './audio';
 import TankEffects from './effects';
 import * as TankExpressions from './expressions';
+import TankChatter, { drawBubbles } from './chatter';
 (() => {
   'use strict';
   function $<T extends HTMLElement = HTMLElement>(id: string): T {
@@ -25,6 +26,7 @@ import * as TankExpressions from './expressions';
     sound = true;
   const audio = new TankAudio(TANK_CONFIG.audio),
     fx = new TankEffects(TANK_CONFIG.effects);
+  let chatter = new TankChatter(config.presentation.chatter);
   let keys: Record<string, boolean> = {},
     firePending = false,
     last = performance.now(),
@@ -68,6 +70,8 @@ import * as TankExpressions from './expressions';
     game = new TankEngine.Game(config);
     audio.reset();
     fx.reset();
+    chatter = new TankChatter(config.presentation.chatter);
+    chatter.update(game);
     feed = [];
     combatLog = [];
     killFloats = [];
@@ -461,7 +465,9 @@ import * as TankExpressions from './expressions';
     updateHUD();
   }
   function events() {
-    for (const e of game.events.splice(0)) {
+    const pending = game.events.splice(0);
+    chatter.update(game, pending);
+    for (const e of pending) {
       let text = '', pickupText: string | undefined;
       if (e.type === 'supply') supplyAt = e.time;
       if (e.type === 'shuffle') {
@@ -979,7 +985,7 @@ import * as TankExpressions from './expressions';
       const half = ctx.measureText(label).width / 2;
       const x = Math.max(half, Math.min(w - half, t.x * worldScale)),
         y = (t.y - cameraY) * worldScale + pres.labelOffsetPixels;
-      if (TankExpressions.visible(game.time, face)) {
+      if (!chatter.bubbles.has(t.id) && TankExpressions.visible(game.time, face)) {
         const faceY =
           (t.y - cameraY - face.topOffsetWorld) * worldScale - face.gapPixels - face.sizePixels / 2;
         TankExpressions.draw(
@@ -1005,6 +1011,7 @@ import * as TankExpressions from './expressions';
       ctx.strokeText(def.name, x, y);
       ctx.fillText(def.name, x, y);
     }
+    drawBubbles(ctx, chatter, game.tanks, game.time, w, h, worldScale, cameraY);
     killFloats = killFloats.filter((f) => game.time - f.time < pres.killFloatSeconds);
     ctx.font = `bold ${pres.floatFontPixels}px sans-serif`;
     ctx.fillStyle = pres.killColor;

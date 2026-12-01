@@ -196,6 +196,11 @@ function validateConfig(c: GameConfig) {
     throw Error('道具闪烁时间不能超过存续时间');
   for (const kind of ['boost', 'rapid', 'shield'] as const)
     if (c.powerups[kind].duration <= 0) throw Error('道具持续时间需大于 0');
+  const chat = c.presentation.chatter;
+  if (chat.seconds <= 0 || chat.fadeSeconds <= 0 || chat.fadeSeconds > chat.seconds ||
+    chat.cooldown < chat.seconds || !Number.isInteger(chat.maxBubbles) || chat.maxBubbles < 1 ||
+    chat.textChance > 1 || chat.fontPixels < 8 || chat.maxWidth < 70)
+    throw Error('聊天气泡时长、冷却、数量、概率或尺寸无效');
   const face = c.presentation.expressions;
   if (
     !Number.isInteger(face.lowMaxHp) ||

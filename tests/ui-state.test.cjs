@@ -25,9 +25,14 @@ const sandbox={window,Blob:class{constructor(parts){this.parts=parts;}},URL:{cre
 const originalBurst=window.TankEffects.prototype.burst;
 window.TankEffects.prototype.burst=function(...args){bursts.push(args);return originalBurst.apply(this,args);};
 const expressions={__esModule:true,...window.TankExpressions};
+const chatterModule=require('../src/chatter.ts');
+let chatterInstance, chatterRects=[];
+const chatterImports={...chatterModule,default:class extends chatterModule.default {
+  constructor(c){super(c,()=>0);chatterInstance=this;}
+},drawBubbles(...args){chatterRects=chatterModule.drawBubbles(...args);return chatterRects;}};
 loadTs(require.resolve('../src/game.ts'),sandbox,{
   './config':{default:config}, './engine':sandbox.TankEngine, './audio':{default:FakeAudio},
-  './effects':{default:window.TankEffects}, './expressions':expressions
+  './effects':{default:window.TankEffects}, './expressions':expressions, './chatter':chatterImports
 });
 const press=(code,repeat=false)=>listeners.keydown({code,repeat,target:{},preventDefault(){}});
 const tick=ms=>{clock+=ms;frame(clock);};
@@ -203,3 +208,17 @@ assert.ok(get('result-ranks').children.some(row=>row.children[2].textContent.sta
 get('start').onclick();tick(100);
 assert.equal(new Set(game.tanks.slice(1,7).map(t=>t.aiProfile)).size,6,'重开重新完整分配策略');
 console.log('PASS 战场、排行榜、结算策略图标前缀，隐藏能力档位，玩家标识、暂停与重开');
+
+// 使用页面真实事件消费与渲染入口验收聊天，而非只调用绘制函数。
+get('start').onclick();tick(100);
+game.emit('pickup',{id:0,kind:'banana',mystery:false});
+game.emit('kill',{id:1,target:2,x:100,y:100});tick(100);
+assert.equal(chatterInstance.bubbles.get(0).kind,'banana');
+assert.equal(chatterInstance.bubbles.get(1).kind,'kill');
+assert.ok(chatterRects.length>0,'玩家或 AI 气泡进入实际绘制');
+press('KeyQ');const frozenBubble=JSON.stringify([...chatterInstance.bubbles]);
+tick(10000);assert.equal(JSON.stringify([...chatterInstance.bubbles]),frozenBubble);
+faces.length=0;game.time=5.25;tick(100);
+assert.equal(faces.length,game.alive().length-chatterInstance.bubbles.size,'有聊天气泡的坦克不画周期血量表情');
+get('start').onclick();tick(100);assert.equal(chatterInstance.bubbles.size,0,'页面重开清空聊天');
+console.log('PASS 玩家与 AI 气泡事件接入、实际绘制、暂停冻结、血量表情互斥和重开清理');
