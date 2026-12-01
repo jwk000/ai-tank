@@ -4,7 +4,9 @@
 
 ## 当前里程碑
 
+本轮优化玩家炮管瞄准：Alt + 方向键从当前炮口沿最短路径转向屏幕对应方向，到位停止；可攻击敌人进入 10° 吸附范围后对准并停留 0.5 秒，持续输入可继续旋转。用户已确认屏幕方向交互。设计先独立审查提交，再实现并验收，最后更新看板和归档。规则与验收标准见 [炮管瞄准设计](tank-aiming.md)。
 
+此前工程里程碑：
 
 增加 GitHub Pages 自动部署脚本，支持 `master` 推送与手动运行；本轮仅完成脚本与本地验证，不推送或触发远程部署。Pages 已配置为 Actions 工作流来源。
 
@@ -16,6 +18,8 @@
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 明确炮管方向瞄准与吸附规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 方向、10° 吸附、0.5 秒停留、真实弹道可达性及状态清理规则明确；设计审查与 Markdown 校验通过；独立提交 | [炮管瞄准设计](tank-aiming.md) | 待提交 |
+| 优化炮管瞄准操作 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 设计全部验收项、npm test、npm run build 及一致性审查通过；更新操作说明、看板与归档；实现独立提交 | [炮管瞄准设计](tank-aiming.md) | 待提交 |
 | 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
 | 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 实现：`5de7e64`；文档：`52ba3c4` |
 | 推送单机 TypeScript 工程到 GitHub | 主 Agent、doc-reviewer、board-keeper | 已完成 | 使用普通 git push 推送 master，未强推；远程 SHA 与本地一致 | [推送归档](progress-history/2026-12-01-push-master.md) | 已推送：`52ba3c4`；文档：`c3bdaf3` |
