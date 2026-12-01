@@ -36,3 +36,6 @@
 - 代码提交：[`2d74038c77a663b7443ce31456e1c179cbab16e3`](https://github.com/jwk000/ai-tank/commit/2d74038c77a663b7443ce31456e1c179cbab16e3)。
 - 代码已推送至既有 GitHub 分支 `tank-brawl-prototype`；主 Agent 通过 `git ls-remote` 回读，提交 SHA 完全一致。
 - 本轮 8 个测试脚本全部通过，浏览器已确认间歇显示与上下分离布局，控制台无错误或警告。全部验收完成。
+
+
+> 历史路径仅指当时结构，当前见 [单机 TypeScript 工程重构方案](../single-game-layout.md)。

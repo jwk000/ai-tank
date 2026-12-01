@@ -1,21 +1,25 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-01，单机 TypeScript 工程目录方案修订中。
+> 由 `board-keeper` 维护。当前快照：2026-12-01，单机 TypeScript 工程重构已完成，本轮提交尚未推送。
 
 ## 当前里程碑
 
 只保留单机《坦克大乱斗》，按源码与编译产物分离的工程目录重构，删除旧多人项目文件。源码放入 `src/`，音频放入 `public/assets/`，根 `index.html` 作为页面入口；`dist/` 仅为生成产物且不提交。
 
-用户已确认将 JavaScript 同步迁移为真正的 TypeScript 源码，使用 Vite 与 TypeScript 构建；测试保留 `.cjs` 并通过 `tsx` 引用 `src/*.ts` 执行。原先直接提升源码到根 `dist/` 的方案已失效，修订后的设计须重新审查。
+用户已确认将 JavaScript 同步迁移为真正的 TypeScript 源码，使用 Vite 与 TypeScript 构建；测试保留 `.cjs` 并通过 `tsx` 引用 `src/*.ts` 执行。设计已重新审查并提交 `044b190`；实现采用 ESM 与 TypeScript `strict: true`，提供开发、类型检查、测试、构建和预览命令。
 
 ## 当前任务
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | 本记录提交 |
-| 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 尚未提交 |
+| 明确单机 TypeScript 工程重构方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确标准工程布局、源码迁移范围、删除范围及验收；类型策略明确；Markdown 与文档重新审查通过；设计独立提交 | [目录重构方案](single-game-layout.md) | `044b190` |
+| 重构为单机 TypeScript 工程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 根 npm test 的 8 个脚本、build 与 typecheck 全部通过；玩法不变；资源完整；dist 不跟踪；旧项目清除；当前说明正确；审查与提交完成 | [目录重构方案](single-game-layout.md) | 实现：`5de7e64`；文档：本记录提交 |
 
-- 当前仅修订方案及文档记录，源码尚未移动；主 Agent 已按用户删除另一套项目的要求清理旧多人设计文档及 5 月归档。
+- 当前实现：单机源码已迁移至 `src/*.ts`，采用 ESM 与 `strict: true`；音频与页面按新布局整理，`dist/` 已忽略。旧多人项目已移除，新建单机 `package-lock.json`，README 已同步。
+- 自动验收：主 Agent 已执行 `npm test`，8 个测试脚本全部通过；`npm run build`（含类型检查）通过。
+- 补充验收：主 Agent 验证种子 `1/11/42/77` 各 7200 步（120 秒）新旧 Game 完整状态及全部配置值一致，4 个 MP3 哈希相同；浏览器构建页面开局、计时、Q 暂停、音频就绪及 4 个 MP3 HTTP 200 检查通过，页面错误和请求失败均为 0。截图：`/tmp/ai-tank-ts-preview.png`；测试日志：`/tmp/ai-tank-ts-tests.txt`。
+- 独立审查：`doc-reviewer` 验证 3 个种子各 1200 步完整状态一致，源码一致性审查通过。
+- 完成记录：实现已由 `doc-reviewer` 审查通过并提交 `5de7e64`（“重构为单机 TypeScript 工程”）；任务标记为“已完成”。README 与最终验收文档以相同任务名单独提交，关联为本记录提交。本轮提交尚未推送。
 - 本轮归档：[2026-12-01-single-game-layout.md](progress-history/2026-12-01-single-game-layout.md)。
 
 ## 已完成的单机相关任务

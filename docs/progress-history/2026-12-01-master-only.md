@@ -41,3 +41,6 @@
 - 远程 `tank-brawl-prototype` 已删除；本地 `git branch -d` 安全删除成功。本地分支列表与远程 `refs/heads/` 均只包含 `master`。
 - 主 Agent 核验分支操作结束时工作区干净；原型测试和源码一致性验收见前述记录。
 - 文档收尾任务“登记 master 单分支验收结果”状态为“待验收”，关联 commit 为本记录提交；等待文档审查与提交同步。
+
+
+> 历史路径仅指当时结构，当前见 [单机 TypeScript 工程重构方案](../single-game-layout.md)。

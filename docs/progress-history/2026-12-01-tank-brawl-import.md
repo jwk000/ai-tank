@@ -121,3 +121,6 @@
 - 从用户目标目录运行 `npm test`，结果为 7 个测试脚本通过、0 失败，日志为 `/tmp/ai-tank-local-tests.txt`。
 - `doc-reviewer` 最终源码一致性审查通过；此前迁移说明与模块隔离说明审查均已通过。
 - 原始本地 `master` 提交 `3c8ff70` 及其 20 个未推送旧提交继续保留。主 Agent 随后完成看板提交推送与目标工作区分支切换。
+
+
+> 历史路径仅指当时结构，当前见 [单机 TypeScript 工程重构方案](../single-game-layout.md)。

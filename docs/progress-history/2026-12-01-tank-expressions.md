@@ -31,3 +31,6 @@
 - 该提交已推送至 `tank-brawl-prototype`；主 Agent 使用 `git ls-remote origin refs/heads/tank-brawl-prototype` 回读，远程 SHA 与代码提交完全一致。
 - 8 个测试脚本全部通过，0 失败；三档表情浏览器验收通过，名字旁布局无覆盖，控制台无错误。
 - 设计、实现、自动测试、浏览器验收与 GitHub 同步已完成，正式登记完成状态。
+
+
+> 历史路径仅指当时结构，当前见 [单机 TypeScript 工程重构方案](../single-game-layout.md)。
