@@ -274,11 +274,10 @@ class TankAudio {
       source.stop(end);
     }
   }
-  update(game: Game, active: boolean) {
+  update(game: Game, active: boolean, listener: Point = game.tanks[0].alive ? game.tanks[0] : game.alive()[0] || game.tanks[0]) {
     this.setActive(active);
     if (!active || !this.ctx) return;
-    const listener = game.tanks[0].alive ? game.tanks[0] : game.alive()[0] || game.tanks[0],
-      dt = this.lastTime === null ? 0 : game.time - this.lastTime;
+    const dt = this.lastTime === null ? 0 : game.time - this.lastTime;
     this.lastTime = game.time;
     const best = {
       engine: { volume: 0, pan: 0, intensity: 0 },

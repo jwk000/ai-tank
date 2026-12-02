@@ -59,8 +59,13 @@ import TankChatter, { drawBubbles } from './chatter';
     $('toast').classList.add('show');
     toastUntil = performance.now() + config.presentation.toastSeconds * 1000;
   }
+  let spectatedId: number | null = null;
   function listener() {
-    return game.tanks[0].alive ? game.tanks[0] : game.alive()[0] || game.tanks[0];
+    const player = game.tanks[0];
+    if (player.alive) return player;
+    const target = game.tanks.find((t) => t.id === spectatedId && t.alive) || game.alive()[0];
+    spectatedId = target?.id ?? null;
+    return target || player;
   }
   function beep(type: string, point?: Point) {
     audio.play(type, point, listener());
@@ -70,6 +75,7 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   function newGame(start = false) {
     game = new TankEngine.Game(config);
+    spectatedId = null;
     audio.reset();
     fx.reset();
     chatter = new TankChatter(config.presentation.chatter);
@@ -153,7 +159,8 @@ import TankChatter, { drawBubbles } from './chatter';
     mode = 'playing';
     showPanel(null);
     canvas.focus();
-    toast('观战中 · 等待最终胜者');
+    updateHUD();
+    toast('观战中 · 点击坦克切换跟随');
   };
   $('sound').onclick = () => {
     sound = !sound;
@@ -306,7 +313,29 @@ import TankChatter, { drawBubbles } from './chatter';
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause();
   });
-  canvas.addEventListener('pointerdown', () => canvas.focus());
+  canvas.addEventListener('pointerdown', (event) => {
+    canvas.focus();
+    if (event.button !== 0 || mode !== 'playing' || game.tanks[0].alive) return;
+    const bounds = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const camera = cameraView(config, canvas.width, canvas.height, listener(), game.preparationRemaining);
+    const x = (event.clientX - bounds.left) * canvas.width / bounds.width / camera.scale + camera.x;
+    const y = (event.clientY - bounds.top) * canvas.height / bounds.height / camera.scale + camera.y;
+    let nearest = config.tank.size * 0.75;
+    let selected: Tank | undefined;
+    for (const tank of game.tanks) {
+      if (!tank.alive || !game.tankOpacity(tank)) continue;
+      const distance = Math.hypot(tank.x - x, tank.y - y);
+      if (distance <= nearest) {
+        nearest = distance;
+        selected = tank;
+      }
+    }
+    if (selected) {
+      spectatedId = selected.id;
+      updateHUD();
+    }
+  });
   function resize() {
     const fit = document.querySelector<HTMLElement>('.arena-fit')!;
     const width = Math.max(1, fit.clientWidth),
@@ -426,7 +455,7 @@ import TankChatter, { drawBubbles } from './chatter';
           ? '毒气即将推进'
           : '生存优先 · 伺机出击';
     $('map-hint').textContent = !p.alive
-      ? '观战：看谁能活到最后'
+      ? (listener().alive ? `观战：${listener().name} · 点击坦克切换` : '观战：等待结算')
       : game.time < p.frozenUntil
         ? '冰冻中'
         : game.time < p.stunUntil
@@ -961,7 +990,7 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   function render() {
     if (!game) return;
-    const focus = game.tanks[0].alive ? game.tanks[0] : game.alive()[0] || game.tanks[0];
+    const focus = listener();
     const { scale, x: cameraX, y: cameraY } = cameraView(
       config, canvas.width, canvas.height, focus, game.preparationRemaining,
     );
@@ -997,6 +1026,16 @@ import TankChatter, { drawBubbles } from './chatter';
     }
     game.tanks.filter((t) => t.alive && t.id !== 0).forEach(drawTank);
     if (p.alive) drawTank(p);
+    if (!p.alive && focus.alive && game.tankOpacity(focus)) {
+      ctx.save();
+      ctx.globalAlpha = game.tankOpacity(focus);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 0.35;
+      ctx.beginPath();
+      ctx.arc(focus.x, focus.y, config.tank.size * 0.85, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
     pickupFlows = pickupFlows.filter((f) => game.time - f.time < config.pickups.collectSeconds);
     for (const f of pickupFlows) {
       const t = game.tanks[f.id], progress = (game.time - f.time) / config.pickups.collectSeconds;
@@ -1238,7 +1277,7 @@ import TankChatter, { drawBubbles } from './chatter';
       updateHUD();
       hudAt = now + config.presentation.hudInterval * 1000;
     }
-    audio.update(game, mode === 'playing' && sound);
+    audio.update(game, mode === 'playing' && sound, listener());
     $('damage-flash').style.opacity = String(
       hurtFlashAt === null
         ? 0

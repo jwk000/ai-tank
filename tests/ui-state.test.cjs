@@ -7,11 +7,13 @@ const engine = require('../src/engine.ts');
 const elements = new Map(), listeners = {};
 let downloadedSource='',downloadedName='';
 let game, frame, clock = 0;const paintedText=[], curves=[], translations=[], bursts=[], playedSounds=[];
-const canvasStack=[], paintedShapes=[];
+const canvasStack=[], paintedShapes=[], transforms=[], arcs=[];
+let audioListener;
 const context = new Proxy({globalAlpha:1,tx:0,ty:0,
   save(){canvasStack.push({globalAlpha:this.globalAlpha,tx:this.tx,ty:this.ty,fillStyle:this.fillStyle,strokeStyle:this.strokeStyle,font:this.font});},
   restore(){Object.assign(this,canvasStack.pop());},
-  setTransform(){this.tx=this.ty=0;},
+  setTransform(...args){transforms.push(args);this.tx=this.ty=0;},
+  arc(...args){arcs.push({args,alpha:this.globalAlpha,color:this.strokeStyle});},
   fill(){paintedShapes.push({x:this.tx,y:this.ty,alpha:this.globalAlpha,color:this.fillStyle});},
   stroke(){paintedShapes.push({x:this.tx,y:this.ty,alpha:this.globalAlpha,color:this.strokeStyle});},
   fillText(text,x,y){paintedText.push({text,x,y,color:this.fillStyle,alpha:this.globalAlpha});},
@@ -22,12 +24,13 @@ const context = new Proxy({globalAlpha:1,tx:0,ty:0,
 function element() {
   const classes=new Set(),attributes={};
   return {style:{setProperty(){}},attributes,clientWidth:1280,clientHeight:720,
+    listeners:{},getBoundingClientRect(){return {left:0,top:0,width:1280,height:720};},
     classList:{toggle(name,force){if(force)classes.add(name);else classes.delete(name);},add(name){classes.add(name);},remove(name){classes.delete(name);},contains(name){return classes.has(name);}},
-    setAttribute(key,value){attributes[key]=value;},_text:'',get textContent(){return this._text+this.children.map(x=>typeof x==='string'?x:x.textContent).join('');},set textContent(value){this._text=String(value);this.children=[];},children:[],append(...items){this.children.push(...items);},click(){downloadedName=this.download;},replaceChildren(...items){this._text='';this.children=items;},focus(){},addEventListener(){},getContext(){return context;},querySelectorAll(){return [];}};
+    setAttribute(key,value){attributes[key]=value;},_text:'',get textContent(){return this._text+this.children.map(x=>typeof x==='string'?x:x.textContent).join('');},set textContent(value){this._text=String(value);this.children=[];},children:[],append(...items){this.children.push(...items);},click(){downloadedName=this.download;},replaceChildren(...items){this._text='';this.children=items;},focus(){},addEventListener(type,fn){this.listeners[type]=fn;},getContext(){return context;},querySelectorAll(){return [];}};
 }
 const get = id => {if(!elements.has(id))elements.set(id,element());return elements.get(id);};
 const audioCalls=[];
-class FakeAudio{constructor(){this.active=false;}setActive(value){this.active=value;audioCalls.push(value);}unlock(){}reset(){}play(type){playedSounds.push(type);}update(game,active){this.setActive(active);}}
+class FakeAudio{constructor(){this.active=false;}setActive(value){this.active=value;audioCalls.push(value);}unlock(){}reset(){}play(type){playedSounds.push(type);}update(game,active,listener){audioListener=listener;this.setActive(active);}}
 const window={TANK_CONFIG:config,TankAudio:FakeAudio,TankEffects:require('../src/effects.ts').default,TankExpressions:require('../src/expressions.ts'),devicePixelRatio:1,addEventListener(type,fn){listeners[type]=fn;}};
 const sandbox={window,Blob:class{constructor(parts){this.parts=parts;}},URL:{createObjectURL(blob){downloadedSource=blob.parts.join('');return 'blob:test';},revokeObjectURL(){}},setTimeout(fn){fn();},document:{getElementById:get,querySelector:get,querySelectorAll:()=>[],createElement:element,createTextNode:String,documentElement:element(),addEventListener(){}},
   TankEngine:{...engine,Game:class extends engine.Game{constructor(c){super(c,42);game=this;}}},
@@ -335,3 +338,64 @@ assert.equal(game.time,iceTime);assert.equal(icedPlayer.frozenUntil,iceUntil);
 startBattle();assert.ok(game.tanks.every(t=>t.weaponKind===null&&t.weaponUntil===0&&t.spray===null&&t.frozenUntil===0));
 assert.equal(get('player-buffs').textContent,'');
 console.log('PASS 四种子弹道具 HUD、范围与攻击特效、冰冻状态、暂停和重开清理');
+
+
+// 观战使用真实输入监听器及渲染循环，核对最终世界变换而非内部选择变量。
+startBattle();
+game.obstacles=[];game.pickups=[];game.bullets=[];game.step=()=>{};
+game.tanks.forEach((t,i)=>Object.assign(t,{alive:i<4,x:100+i*30,y:150,team:0}));
+const arena=get('arena'), player=game.tanks[0], first=game.tanks[1], second=game.tanks[2], third=game.tanks[3];
+arena.width=2560;arena.height=1440;
+arena.getBoundingClientRect=()=>({left:73,top:91,width:960,height:540});
+function spectatorFrame(expected){
+ transforms.length=0;arcs.length=0;tick(160);
+ const c=cameraView(config,arena.width,arena.height,expected,0);
+ assert.deepEqual(transforms[1],[c.scale,0,0,c.scale,-c.x*c.scale,-c.y*c.scale]);
+ assert.equal(audioListener,expected,'持续音效监听位置与镜头一致');
+}
+function clickWorld(target,focus,button=0){
+ const c=cameraView(config,arena.width,arena.height,focus,0), r=arena.getBoundingClientRect();
+ arena.listeners.pointerdown({button,clientX:r.left+(target.x-c.x)*c.scale*r.width/arena.width,clientY:r.top+(target.y-c.y)*c.scale*r.height/arena.height});
+}
+clickWorld(second,player);spectatorFrame(player);
+player.alive=false;
+game.emit('death',{id:0,killer:1});tick(20);
+clickWorld(second,first);spectatorFrame(first);
+get('spectate').onclick();
+clickWorld(second,first);spectatorFrame(second);
+assert.ok(get('map-hint').textContent.includes(second.name));
+assert.ok(arcs.some(a=>a.args[0]===second.x&&a.args[1]===second.y&&a.color==='#ffffff'));
+second.x=180;second.y=190;spectatorFrame(second);
+second.x=298;second.y=298;spectatorFrame(second);
+second.x=160;second.y=150;
+clickWorld({x:150,y:70},second);spectatorFrame(second);
+clickWorld(first,second,2);spectatorFrame(second);
+const wreck=game.tanks[4];wreck.x=140;wreck.y=150;
+clickWorld(wreck,second);spectatorFrame(second);
+game.obstacles=[{type:'grass',x:third.x,y:third.y,w:12,h:12,hp:1}];third.team=1;
+clickWorld(third,second);spectatorFrame(second);
+game.obstacles=[];
+press('Escape');clickWorld(first,second);spectatorFrame(second);press('Escape');
+press('KeyQ');clickWorld(first,second);spectatorFrame(second);press('KeyQ');
+get('settings').onclick();clickWorld(first,second);spectatorFrame(second);get('close-settings').onclick();
+spectatorFrame(second);
+// 重叠目标：最近优先，同距按后绘制者优先。
+third.x=second.x+2;third.y=second.y;
+clickWorld({x:second.x+0.5,y:second.y},second);spectatorFrame(second);
+third.x=second.x;clickWorld(second,second);spectatorFrame(third);
+game.obstacles=[{type:'grass',x:third.x,y:third.y,w:12,h:12,hp:1}];
+spectatorFrame(third);
+assert.ok(!arcs.some(a=>a.args[0]===third.x&&a.args[1]===third.y&&a.color==='#ffffff'));
+third.team=0;spectatorFrame(third);
+assert.ok(arcs.some(a=>a.args[0]===third.x&&a.args[1]===third.y&&a.color==='#ffffff'&&a.alpha===config.presentation.grassAllyAlpha));
+third.alive=false;spectatorFrame(first);
+game.tanks.forEach(t=>t.alive=false);spectatorFrame(player);
+assert.equal(get('map-hint').textContent,'观战：等待结算');
+// 结算面板不接受点击，重开后不继承旧目标。
+first.alive=true;second.alive=true;
+game.emit('over');tick(20);clickWorld(second,first);spectatorFrame(first);
+startBattle();game.step=()=>{};game.obstacles=[];
+spectatorFrame(game.tanks[0]);
+game.tanks[0].alive=false;get('spectate').onclick();spectatorFrame(game.tanks[1]);
+arena.width=1280;arena.height=720;
+console.log('PASS 观战点击切换、持续跟随、缩放坐标、状态边界、隐身标记、阵亡回退和重开清理');

@@ -23,6 +23,10 @@ game.time+=1/60;tank.vx=0;tank.angle+=.03;game.bullets=[{x:150,y:150,travel:10}]
 assert.equal(audio.loops.engine.gain.gain.value,0);assert.ok(audio.loops.turret.gain.gain.value>0);assert.ok(audio.loops.flight.gain.gain.value>0);
 game.time+=1/60;game.bullets=[];audio.update(game,true);
 assert.equal(audio.loops.turret.gain.gain.value,0);assert.equal(audio.loops.flight.gain.gain.value,0);
+// 显式观战目标改变持续音效空间监听位置。
+tank.vx=10;audio.update(game,true,{x:10000,y:10000});
+assert.equal(audio.loops.engine.gain.gain.value,0);
+audio.update(game,true,tank);assert.ok(audio.loops.engine.gain.gain.value>0);tank.vx=0;
 for(let i=0;i<100;i++)audio.play('shot',tank,tank);
 assert.equal(audio.voices.size,config.audio.maxVoices,'shot resources stay bounded');
 audio.play('impact',{x:10000,y:10000},tank);assert.equal(audio.voices.size,config.audio.maxVoices);
