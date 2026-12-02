@@ -688,7 +688,8 @@ import TankChatter, { drawBubbles } from './chatter';
     }
   }
   function drawPickup(p: Pickup) {
-    if (!game.pickupVisible(p)) return;
+    const opacity = game.pickupOpacity(p);
+    if (!opacity) return;
     const airborne = p.landAt > p.spawnedAt,
       progress = airborne ? Math.max(0, Math.min(1, (game.time - p.spawnedAt) / (p.landAt - p.spawnedAt))) : 1,
       landing = airborne ? Math.max(0, Math.min(1, (game.time - p.landAt) / 0.6)) : 1,
@@ -737,6 +738,7 @@ import TankChatter, { drawBubbles } from './chatter';
       ctx.fill();
       ctx.restore();
     }
+    ctx.globalAlpha = opacity;
     circle(0, 0.3, 2.1, p.type === 'candy' ? '#dc92bc15' : '#ead57612');
     if (p.type === 'candy') {
       ctx.fillStyle = '#f7c3d9';
@@ -1100,14 +1102,17 @@ import TankChatter, { drawBubbles } from './chatter';
       ctx.restore();
     }
     for (const item of game.pickups.filter(
-      (p) => game.pickupReady(p) && game.pickupVisible(p) && config.powerups[p.type as PowerupKind]?.name,
+      (p) => game.pickupReady(p) && config.powerups[p.type as PowerupKind]?.name,
     )) {
       const def = config.powerups[item.type as PowerupKind],
         x = (item.x - cameraX) * worldScale,
         y = (item.y - cameraY) * worldScale + pres.labelOffsetPixels;
+      ctx.save();
+      ctx.globalAlpha = game.pickupOpacity(item);
       ctx.fillStyle = def.color;
       ctx.strokeText(def.name, x, y);
       ctx.fillText(def.name, x, y);
+      ctx.restore();
     }
     drawBubbles(ctx, chatter, game.tanks, game.time, w, h, worldScale, cameraY, cameraX, (t) => game.tankOpacity(t));
     killFloats = killFloats.filter((f) => game.time - f.time < pres.killFloatSeconds);

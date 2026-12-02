@@ -25,7 +25,8 @@ const TANK_CONFIG = {
   gas: { interval: 10, step: 5, damageInterval: 1, damage: 1, warning: 3 },
   pickups: {
     // 道具落地后计时，所有空投与定时阵营重组同步。
-    lifetime: 30,
+    lifetimeMin: 10,
+    lifetimeMax: 50,
     blinkSeconds: 10,
     blinkPeriod: 0.5,
     descentSeconds: 2.5,

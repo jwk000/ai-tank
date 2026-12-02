@@ -45,14 +45,14 @@ test('跨准备边界只推进剩余时间，丢弃该步准备期开火', () =>
 test('初始道具准备期不消耗寿命，战斗60秒才首次空投', () => {
   const g=arena();
   assert.ok(g.pickups.length);
-  assert.ok(g.pickups.every(p=>p.spawnedAt===0&&p.landAt===0&&p.expiresAt===30));
+  assert.ok(g.pickups.every(p=>p.spawnedAt===0&&p.landAt===0&&p.expiresAt>=10&&p.expiresAt<=50));
   g.step(5);
   assert.equal(g.time,0); assert.equal(g.events.length,0);
-  g.time=29.99;g.step(.01);
+  g.time=49.99;g.step(.01);
   assert.ok(g.pickups.every(p=>!p.active));
   g.time=59.99;g.events=[];g.step(.01);
   assert.equal(g.events.filter(e=>e.type==='supply').length,1);
-  assert.ok(g.pickups.every(p=>p.landAt===62.5&&p.expiresAt===92.5));
+  assert.ok(g.pickups.every(p=>p.landAt===62.5&&p.expiresAt>=72.5&&p.expiresAt<=112.5));
 });
 test('镜头平滑滑入、双轴居中、四边四角钳制及横竖屏适配', () => {
   for (const [width,height] of [[1440,960],[900,700],[390,844]]) {

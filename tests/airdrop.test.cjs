@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
 const config = require('../src/config.ts').default;
-const { Game } = require('../src/engine.ts');
+const { Game, validateConfig } = require('../src/engine.ts');
 function arena() {
   const c = structuredClone(config);
   c.match.preparationSeconds = 0;
@@ -17,7 +17,7 @@ test('首批地面道具及第60、120秒空投与定时换队同步，18秒不�
   const g = arena();
   assert.equal(g.events.filter(e => e.type === 'supply').length, 0);
   assert.ok(g.pickups.length > 0);
-  assert.ok(g.pickups.every(p => p.landAt === 0 && p.expiresAt === 30));
+  assert.ok(g.pickups.every(p => p.landAt === 0 && p.expiresAt >= 10 && p.expiresAt <= 50));
   g.events = [];
   g.time = 17.99; g.step(.01);
   assert.equal(g.events.filter(e => e.type === 'supply').length, 0);
@@ -39,22 +39,22 @@ test('提前拆队不空投，不改变定时空投周期；自定义换队间�
   assert.ok(g.events.some(e => e.type === 'supply'));
   assert.equal(g.nextShuffle, 20);
 });
-test('所有道具落地20秒开始闪烁，落地30秒失效，失效先于本步拾取', () => {
+test('全部十一类道具剩余10秒平滑闪烁，到期失效先于本步拾取', () => {
   const g = arena();
-  for (const type of ['banana', 'candy', 'boost', 'rapid', 'shield', 'flame', 'explosive', 'freeze', 'electric']) {
+  for (const type of ['banana', 'candy', 'boost', 'rapid', 'shield', 'flame', 'explosive', 'freeze', 'electric', 'mystery', 'bomb']) {
     const p = item(type); g.pickups = [p];
-    g.time = 22.49; assert.equal(g.pickupVisible(p), true);
-    g.time = 22.75; assert.equal(g.pickupVisible(p), false); assert.equal(g.pickupReady(p), true);
-    g.time = 23; assert.equal(g.pickupVisible(p), true);
+    g.time = 22.49; assert.equal(g.pickupOpacity(p), 1);
+    g.time = 22.75; assert.equal(g.pickupOpacity(p), .25); assert.equal(g.pickupReady(p), true);
+    g.time = 23; assert.equal(g.pickupOpacity(p), 1);
     g.time = 32.49; assert.equal(g.pickupReady(p), true);
     Object.assign(g.tanks[0], { x: p.x, y: p.y, hp: 3 });
     g.events = []; g.step(.01);
-    assert.equal(p.active, false); assert.equal(g.pickupReady(p), false); assert.equal(g.pickupVisible(p), false);
+    assert.equal(p.active, false); assert.equal(g.pickupReady(p), false); assert.equal(g.pickupOpacity(p), 0);
     assert.equal(g.tanks[0].hp, 3);
     assert.ok(!g.events.some(e => ['candy', 'banana', 'powerup'].includes(e.type)));
   }
 });
-test('空中不能拾取或挡弹，落地可以，闪烁隐藏阶段仍可拾取', () => {
+test('空中不能拾取或挡弹，落地可以，闪烁暗相位仍可拾取', () => {
   const g = arena(), t = g.tanks[0];
   g.pickups = [item('candy', { x: t.x, y: t.y })]; t.hp = 3;
   g.step(.01); assert.equal(t.hp, 3);
@@ -67,7 +67,7 @@ test('空中不能拾取或挡弹，落地可以，闪烁隐藏阶段仍可拾�
   g.time = 2.5; assert.equal(g.ray(35, 30, 20, 0, 0).kind, 'pickup');
   g.bullets = [{ x: 35, y: 30, angle: 0, owner: 0, travel: 0 }]; g.step(.4); assert.equal(p.active, false);
   const hidden = item('candy', { x: t.x, y: t.y }); g.pickups = [hidden];
-  g.time = 22.75; assert.equal(g.pickupVisible(hidden), false); g.step(.01);
+  g.time = 22.75; assert.equal(g.pickupOpacity(hidden), .25); g.step(.01);
   assert.equal(hidden.active, false); assert.equal(t.hp, 5);
 });
 test('AI忽略空中补给，落地后才选择并拾取', () => {
@@ -150,13 +150,55 @@ test('所有十类实际结果只发一条获得事件；空中、失效和被�
 });
 test('默认十一类均参与空投，盲盒与炸弹也闪烁到期，AI可以争夺未知盲盒', () => {
   const g = arena();
-  assert.deepEqual([...new Set(g.pickups.map(p => p.type))].sort(), ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', 'mystery', 'flame', 'explosive', 'freeze', 'electric'].sort());
+  for (const kind of ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', 'mystery', 'flame', 'explosive', 'freeze', 'electric']) {
+    g.pickups = [];
+    assert.equal(g.spawnPickups(1, [kind]), 1);
+    assert.equal(g.pickups[0].type, kind);
+    assert.equal(g.pickups[0].landAt, g.time + config.pickups.descentSeconds);
+  }
   for (const kind of ['bomb', 'mystery']) {
-    const p = item(kind); g.time = 22.75; assert.equal(g.pickupVisible(p), false);
-    g.time = 32.5; assert.equal(g.pickupReady(p), false); assert.equal(g.pickupVisible(p), false);
+    const p = item(kind); g.time = 22.75; assert.equal(g.pickupOpacity(p), .25);
+    g.time = 32.5; assert.equal(g.pickupReady(p), false); assert.equal(g.pickupOpacity(p), 0);
   }
   const ai = g.tanks[1]; g.tanks[0].x = 250;
   g.time = 3; const box = item('mystery', { x: ai.x + 10, y: ai.y }); g.pickups = [box];
   g.chooseAI(ai); assert.deepEqual(ai.goal, { x: box.x, y: box.y });
   box.type = 'bomb'; ai.goal = null; ai.path = []; ai.nextPath = 0; g.chooseAI(ai); assert.notDeepEqual(ai.goal, { x: box.x, y: box.y });
+});
+
+test('随机寿命覆盖上下边界与中间值，首批和空投均按落地起算且同批不同', () => {
+  const initial = arena();
+  assert.ok(new Set(initial.pickups.map(p => p.expiresAt)).size > 1);
+  for (const initialBatch of [true, false]) {
+    for (const value of [0, .5, 1 - Number.EPSILON]) {
+      const g = arena(); g.pickups = []; g.time = initialBatch ? 0 : 60;
+      let calls = 0;
+      // 每个候选依次抽取类型、横纵坐标、寿命，固定落点以验证真实生成入口。
+      g.rand = () => ++calls % 4 === 0 ? value : .5;
+      g.spawnSupplies(initialBatch);
+      assert.ok(g.pickups.length > 0);
+      const p = g.pickups[0];
+      assert.equal(p.landAt, initialBatch ? 0 : 62.5);
+      assert.ok(Math.abs(p.expiresAt - p.landAt - (10 + 40 * value)) < 1e-10);
+    }
+  }
+});
+test('透明度边界、最短寿命即落地闪烁、空中正常显示和暗相位挡弹', () => {
+  const g = arena(), p = item('shield', {x:45,y:30,expiresAt:12.5});
+  for (const time of [0, 2.49, 2.5]) { g.time = time; assert.equal(g.pickupOpacity(p), 1); }
+  for (const [offset, alpha] of [[.0625,.625+.375*Math.SQRT1_2],[.125,.625],[.25,.25],[.375,.625],[.5,1]]) {
+    g.time=2.5+offset; assert.ok(Math.abs(g.pickupOpacity(p)-alpha)<1e-9);
+  }
+  g.time=2.75;g.pickups=[p];
+  assert.equal(g.ray(35,30,20,0,0).kind,'pickup');
+  g.bullets=[{x:35,y:30,angle:0,owner:0,travel:0}];g.step(.4);
+  assert.equal(p.active,false); assert.equal(g.pickupOpacity(p),0);
+});
+test('拒绝无效寿命范围与超长闪烁，允许固定范围和零闪烁', () => {
+  for (const patch of [{lifetimeMin:0},{lifetimeMax:0},{lifetimeMin:51},{lifetimeMax:9},{blinkSeconds:11},{lifetimeMin:NaN},{lifetimeMax:Infinity}]) {
+    const c=structuredClone(config);Object.assign(c.pickups,patch);assert.throws(()=>validateConfig(c));
+  }
+  const c=structuredClone(config);c.pickups.lifetimeMax=10;assert.doesNotThrow(()=>validateConfig(c));
+  c.pickups.blinkSeconds=0;const g=new Game(c,42),p=g.pickups[0];g.time=p.expiresAt-.01;
+  assert.equal(g.pickupOpacity(p),1);g.time=p.expiresAt;assert.equal(g.pickupOpacity(p),0);
 });

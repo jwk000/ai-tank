@@ -94,7 +94,8 @@ function validateConfig(c: GameConfig) {
     [c.gas.step, '毒气推进'],
     [c.gas.damageInterval, '毒气伤害间隔'],
     [c.match.shuffleSeconds, '换色间隔'],
-    [c.pickups.lifetime, '道具存续时间'],
+    [c.pickups.lifetimeMin, '道具最短存续时间'],
+    [c.pickups.lifetimeMax, '道具最长存续时间'],
     [c.pickups.blinkPeriod, '道具闪烁周期'],
     [c.pickups.descentSeconds, '空投下降时间'],
     [c.pickups.noticeSeconds, '补给提示时间'],
@@ -199,7 +200,9 @@ function validateConfig(c: GameConfig) {
     throw Error('随机道具刷新参数或效果无效');
   if (!(c.presentation.viewWidthRatio >= 0.1 && c.presentation.viewWidthRatio <= 1))
     throw Error('视野比例需在 0.1～1 之间');
-  if (c.pickups.blinkSeconds > c.pickups.lifetime)
+  if (c.pickups.lifetimeMin > c.pickups.lifetimeMax)
+    throw Error('道具最短存续时间不能超过最长存续时间');
+  if (c.pickups.blinkSeconds > c.pickups.lifetimeMin)
     throw Error('道具闪烁时间不能超过存续时间');
   for (const value of [c.powerups.flame.seconds, c.powerups.flame.range, c.powerups.flame.interval,
     c.powerups.freeze.seconds, c.powerups.freeze.range, c.powerups.freeze.frozenSeconds,
@@ -511,10 +514,12 @@ class Game {
   pickupReady(p: Pickup) {
     return p.active && this.time >= p.landAt && this.time < p.expiresAt;
   }
-  pickupVisible(p: Pickup) {
-    if (!p.active || this.time >= p.expiresAt) return false;
+  pickupOpacity(p: Pickup) {
+    if (!p.active || this.time >= p.expiresAt) return 0;
     const blinkAt = p.expiresAt - this.c.pickups.blinkSeconds;
-    return this.time < blinkAt || (this.time - blinkAt) % this.c.pickups.blinkPeriod < this.c.pickups.blinkPeriod / 2;
+    if (this.time < p.landAt || this.time <= blinkAt) return 1;
+    const phase = (this.time - blinkAt) / this.c.pickups.blinkPeriod;
+    return 0.625 + 0.375 * Math.cos(phase * Math.PI * 2);
   }
   spawnSupplies(initial = false) {
     this.pickups = this.pickups.filter((p) => p.active && this.time < p.expiresAt);
@@ -526,8 +531,8 @@ class Game {
       + this.spawnPowerups(initial ? c.powerups.initialCount : c.powerups.spawnBatch);
     if (initial) {
       for (const p of this.pickups) {
+        p.expiresAt -= p.landAt - p.spawnedAt;
         p.landAt = p.spawnedAt;
-        p.expiresAt = p.landAt + c.pickups.lifetime;
       }
     } else if (made > 0) this.emit('supply');
   }
@@ -552,7 +557,7 @@ class Game {
         active: true,
         spawnedAt: this.time,
         landAt,
-        expiresAt: landAt + c.pickups.lifetime,
+        expiresAt: landAt + this.between(c.pickups.lifetimeMin, c.pickups.lifetimeMax),
       };
       if (
         !this.free(q.x, q.y, c.tank.size / 2 + c.pickups.radius) ||

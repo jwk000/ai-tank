@@ -174,12 +174,16 @@ drop.type='shield';
 game.pickups=[drop];game.time=drop.landAt+.1;curves.length=0;tick(20);
 assert.ok(curves.some(c=>c[0]===-5),'落地短暂收伞');
 game.time=drop.landAt+1;curves.length=0;tick(20);assert.equal(curves.length,0,'落地完成后移除伞面');
+for (const [elapsed, alpha] of [[0,1],[.0625,.625+.375*Math.SQRT1_2],[.125,.625],[.25,.25],[.375,.625],[.5,1]]) {
+ game.time=drop.expiresAt-10+elapsed;paintedText.length=0;paintedShapes.length=0;tick(20);
+ const label=paintedText.find(p=>p.text===config.powerups.shield.name);
+ assert.ok(label && Math.abs(label.alpha-alpha)<1e-9,'强化名字平滑改变透明度');
+ const shapes=paintedShapes.filter(p=>p.x===drop.x&&p.y===drop.y);
+ assert.ok(shapes.length && shapes.every(p=>Math.abs(p.alpha-alpha)<1e-9),'图标和名字透明度同步');
+}
 game.time=drop.expiresAt-9.75;paintedText.length=0;tick(20);
-assert.ok(!paintedText.some(p=>p.text===config.powerups.shield.name),'隐藏阶段名字也消失');
-game.time=drop.expiresAt-9.5;paintedText.length=0;tick(20);
-assert.ok(paintedText.some(p=>p.text===config.powerups.shield.name),'亮起阶段名字恢复');
 const freezeTime=game.time;paintedText.length=0;tick(10000);assert.equal(game.time,freezeTime);
-assert.ok(paintedText.some(p=>p.text===config.powerups.shield.name));
+assert.equal(paintedText.find(p=>p.text===config.powerups.shield.name).alpha,.25,'暂停冻结暗相位');
 startBattle();game.obstacles=[];game.pickups=[];
 game.tanks.forEach(t=>Object.assign(t,{nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity}));
 const kinds=['banana','candy','boost','rapid','shield','bomb'];
