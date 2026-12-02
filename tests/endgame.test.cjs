@@ -98,7 +98,9 @@ test('twelve complete battles keep acting during real late-game circle transitio
           active=true;anchors.set(t.id,{x:t.x,y:t.y,shots:t.shots});
         }
       }
-      idle=active?0:idle+config.simulation.step;maxIdle=Math.max(idle,maxIdle);
+      // 所有敌人藏在草丛中时，等待或寻路不能误判为可见敌人前停止交战。
+      const visibleOpponents=g.alive().some(t=>!g.isConcealed(t));
+      idle=active||!visibleOpponents?0:idle+config.simulation.step;maxIdle=Math.max(idle,maxIdle);
       const alive=g.alive();for(let i=0;i<alive.length;i++)for(let j=i+1;j<alive.length;j++)assert.ok(distance(alive[i],alive[j])>=config.tank.size-1e-7);
     }
     assert.equal(g.over,true,`seed ${seed} did not finish`);

@@ -61,6 +61,10 @@ const TANK_CONFIG = {
     searchRange: 45,
     boost: { name: '极速燃料', symbol: '»', color: '#8fe7ff', duration: 8, speedMultiplier: 1.5 },
     rapid: { name: '急速装填', symbol: '↻', color: '#ffcb75', duration: 8, reloadRate: 2 },
+    flame: { name: '喷火器', symbol: '♨', color: '#ff8c42', duration: 12, seconds: 3, range: 18, angle: 60, damage: 1, interval: 1 },
+    explosive: { name: '爆炸弹头', symbol: '✹', color: '#ffcc55', duration: 12, radius: 8 },
+    freeze: { name: '灭火器', symbol: '❄', color: '#a5edff', duration: 12, seconds: 3, range: 18, angle: 60, damage: 1, frozenSeconds: 3 },
+    electric: { name: '高压电', symbol: 'ϟ', color: '#cfadff', duration: 12, range: 18, damage: 1 },
     shield: { name: '护盾电池', symbol: '◇', color: '#baafff', duration: 12, charges: 1 },
   },
   ai: {

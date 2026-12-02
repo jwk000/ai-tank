@@ -69,7 +69,7 @@ export default class TankChatter {
       this.previous.set(t.id, { hp: t.hp, safe, stunUntil: t.stunUntil > game.time ? t.stunUntil : 0 });
     }
     for (const e of events) {
-      if (e.type === 'pickup') add(e.id, e.kind);
+      if (e.type === 'pickup' && e.kind in CHATTER) add(e.id, e.kind as ChatterKind);
       else if (e.type === 'kill' || e.type === 'rampage') add(e.id, e.type);
       else if (e.type === 'shield') add(e.id, 'block');
       else if (e.type === 'hit' && !e.lethal) add(e.target, 'hurt');

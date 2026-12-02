@@ -1,3 +1,4 @@
+import { POWERUP_KINDS, WEAPON_POWERUPS, type WeaponKind } from './types';
 import { aiLabel } from './ai';
 import { cameraView } from './camera';
 import type { Tank, Point, Obstacle, Pickup, PowerupKind } from './types';
@@ -365,7 +366,9 @@ import TankChatter, { drawBubbles } from './chatter';
     }[mode];
     $('player-state').textContent = !p.alive
       ? '已被摧毁'
-      : game.time < p.stunUntil
+      : game.time < p.frozenUntil
+        ? '冰冻中'
+        : game.time < p.stunUntil
         ? '失控旋转'
         : !game.safe(p)
           ? '正在受到毒伤'
@@ -374,7 +377,7 @@ import TankChatter, { drawBubbles } from './chatter';
             : '战斗状态';
     if (mode === 'intro') $('player-state').textContent = '准备就绪';
     $('player-buffs').replaceChildren(
-      ...(['boost', 'rapid', 'shield'] as const)
+      ...POWERUP_KINDS
         .filter((k) => game.hasPowerup(p, k) && p.alive)
         .map((k) => {
           const el = document.createElement('span'),
@@ -385,7 +388,7 @@ import TankChatter, { drawBubbles } from './chatter';
             ' ' +
             def.name +
             ' ' +
-            Math.ceil(p[`${k}Until`] - game.time) +
+            Math.ceil((WEAPON_POWERUPS.includes(k as WeaponKind) ? p.weaponUntil : p[`${k}Until` as 'boostUntil' | 'rapidUntil' | 'shieldUntil']) - game.time) +
             's' +
             (k === 'shield' ? ' · ' + p.shieldCharges + '次' : '');
           return el;
@@ -424,7 +427,9 @@ import TankChatter, { drawBubbles } from './chatter';
           : '生存优先 · 伺机出击';
     $('map-hint').textContent = !p.alive
       ? '观战：看谁能活到最后'
-      : game.time < p.stunUntil
+      : game.time < p.frozenUntil
+        ? '冰冻中'
+        : game.time < p.stunUntil
         ? '香蕉皮！暂时无法操作'
         : !game.safe(p)
           ? '正在中毒，尽快返回安全区'
@@ -793,6 +798,34 @@ import TankChatter, { drawBubbles } from './chatter';
     }
     ctx.restore();
   }
+  function drawWeaponArea(t: Tank, kind: 'flame' | 'freeze' | 'electric', preview = false) {
+    const opacity = game.tankOpacity(t);
+    if (!opacity) return;
+    const def = config.powerups[kind];
+    const half = kind === 'electric' ? Math.PI : config.powerups[kind].angle * Math.PI / 360;
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.rotate(t.angle);
+    ctx.globalAlpha = opacity * (preview ? 0.25 : 0.55);
+    ctx.fillStyle = def.color;
+    ctx.strokeStyle = def.color;
+    ctx.lineWidth = 0.25;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, def.range, -half, half);
+    ctx.closePath();
+    if (preview) ctx.stroke();
+    else {
+      ctx.fill();
+      for (let i = 0; i < 18; i++) {
+        const progress = (game.time * 2 + i / 18) % 1;
+        const a = Math.sin(i * 7) * half;
+        circle(Math.cos(a) * def.range * progress, Math.sin(a) * def.range * progress,
+          0.3 + progress * 1.1, kind === 'flame' ? '#ffe6a0' : '#f4feff');
+      }
+    }
+    ctx.restore();
+  }
   function drawTank(t: Tank) {
     const opacity = game.tankOpacity(t);
     if (!opacity) return;
@@ -825,6 +858,18 @@ import TankChatter, { drawBubbles } from './chatter';
     }
     const color = team(t).color,
       pres = config.presentation;
+    if (game.time < t.frozenUntil) {
+      circle(0, 0, 3.8 * k, '#a5edff66');
+      ctx.strokeStyle = config.powerups.freeze.color;
+      ctx.lineWidth = 0.45 * k;
+      ctx.strokeRect(-3 * k, -3 * k, 6 * k, 6 * k);
+    }
+    const weapon = game.weaponKind(t);
+    if (weapon) {
+      ctx.fillStyle = config.powerups[weapon].color;
+      ctx.font = 'bold 3px sans-serif';
+      ctx.fillText(config.powerups[weapon].symbol, -1.5 * k, -4.5 * k);
+    }
     if (game.hasPowerup(t, 'shield')) {
       ctx.strokeStyle = config.powerups.shield.color;
       ctx.lineWidth = pres.shieldLineWidth;
@@ -929,9 +974,11 @@ import TankChatter, { drawBubbles } from './chatter';
     game.pickups.filter((p) => game.time >= p.landAt).forEach(drawPickup);
     game.tanks.filter((t) => !t.alive).forEach(drawTank);
     const p = game.tanks[0];
-    if (p.alive) {
-      const dx = Math.cos(p.angle) * config.weapon.range,
-        dy = Math.sin(p.angle) * config.weapon.range,
+    if (p.alive && game.weaponKind(p) && game.weaponKind(p) !== 'explosive') {
+      drawWeaponArea(p, game.weaponKind(p) as 'flame' | 'freeze' | 'electric', true);
+    } else if (p.alive) {
+      const dx = Math.cos(p.angle) * game.attackRange(p),
+        dy = Math.sin(p.angle) * game.attackRange(p),
         h = game.ray(p.x, p.y, dx, dy, p.id, true, 'player');
       const f = h ? h.t : 1;
       ctx.setLineDash([1.5, 1.5]);
@@ -968,7 +1015,40 @@ import TankChatter, { drawBubbles } from './chatter';
       }
       ctx.restore();
     }
+    for (const t of game.tanks)
+      if (t.alive && t.spray) drawWeaponArea(t, t.spray.kind);
+    for (const effect of game.effects) {
+      if (effect.type !== 'blast' && effect.type !== 'electric') continue;
+      const color = effect.type === 'blast' ? config.powerups.explosive.color : config.powerups.electric.color;
+      ctx.save();
+      ctx.globalAlpha = effect.life / config.presentation.effectSeconds;
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 0.6;
+      ctx.beginPath();
+      ctx.arc(effect.x, effect.y, effect.radius!, 0, Math.PI * 2);
+      ctx.stroke();
+      if (effect.type === 'electric') {
+        for (let i = 0; i < 12; i++) {
+          const a = i * Math.PI / 6 + game.time;
+          const r = effect.radius!;
+          ctx.beginPath();
+          ctx.moveTo(effect.x, effect.y);
+          ctx.lineTo(effect.x + Math.cos(a + 0.15) * r * 0.45, effect.y + Math.sin(a + 0.15) * r * 0.45);
+          ctx.lineTo(effect.x + Math.cos(a - 0.12) * r * 0.7, effect.y + Math.sin(a - 0.12) * r * 0.7);
+          ctx.lineTo(effect.x + Math.cos(a) * r, effect.y + Math.sin(a) * r);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
     for (const b of game.bullets) {
+      if (b.explosive) {
+        ctx.strokeStyle = config.powerups.explosive.color;
+        ctx.lineWidth = 0.2;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, config.powerups.explosive.radius, 0, Math.PI * 2);
+        ctx.stroke();
+      }
       line(b.x - Math.cos(b.angle) * 2, b.y - Math.sin(b.angle) * 2, b.x, b.y, '#fce9ad90', 0.45);
       circle(b.x, b.y, Math.max(0.4, config.weapon.width / 2), '#fff2b8');
     }

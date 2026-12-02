@@ -169,7 +169,8 @@ assert.ok(paintedText.some(p=>p.text===supplyText));
 assert.ok(curves.some(c=>c[0]===-5&&c[1]===-15),'空中显示完整伞面');
 assert.ok(translations.some(([x,y])=>y< -20),'从落点上方下降');
 press('KeyQ');
-const drop=game.pickups.find(p=>p.type==='shield');
+const drop=game.pickups.find(p=>p.spawnedAt===60);
+drop.type='shield';
 game.pickups=[drop];game.time=drop.landAt+.1;curves.length=0;tick(20);
 assert.ok(curves.some(c=>c[0]===-5),'落地短暂收伞');
 game.time=drop.landAt+1;curves.length=0;tick(20);assert.equal(curves.length,0,'落地完成后移除伞面');
@@ -306,3 +307,27 @@ assert.ok(paintedText.some(p=>p.text.includes(hiddenEnemy.name)&&p.alpha===1),'�
 const pausedGrassTime=game.time;tick(1000);assert.equal(game.time,pausedGrassTime);
 startBattle();assert.equal(game.time,0);assert.equal(chatterInstance.bubbles.size,0);
 console.log('PASS 草丛车体、血条、护盾、标记、姓名、表情、聊天和气流可见性，换阵营、离开、暂停及重开');
+
+// 新武器通过真实 HUD、Canvas 和暂停输入入口验收。
+startBattle();
+game.obstacles=[];game.pickups=[];game.bullets=[];
+game.tanks.forEach((t,i)=>Object.assign(t,{x:150+i*25,y:150,team:i?1:0,nextThink:Infinity,checkAt:Infinity,lockedUntil:Infinity}));
+for(const kind of ['flame','freeze','explosive','electric']) {
+ const player=game.tanks[0];game.collectPowerup(player,{type:kind,active:true});game.fire(player);
+ paintedShapes.length=0;tick(160);
+ assert.ok(get('player-buffs').textContent.includes(config.powerups[kind].name));
+ assert.ok(paintedShapes.some(p=>p.color===config.powerups[kind].color),'绘制当前武器的范围和攻击效果');
+ if(kind==='flame'||kind==='freeze') {
+  assert.ok(player.spray);const until=player.spray.until, time=game.time;
+  press('Escape');tick(1000);assert.equal(game.time,time);assert.equal(player.spray.until,until);press('Escape');
+ }
+}
+const icedPlayer=game.tanks[0];icedPlayer.frozenUntil=game.time+3;icedPlayer.spray=null;
+paintedShapes.length=0;tick(160);
+assert.equal(get('player-state').textContent,'冰冻中');
+assert.ok(paintedShapes.some(p=>p.color==='#a5edff66'),'冻结冰圈');
+press('Escape');const iceTime=game.time, iceUntil=icedPlayer.frozenUntil;tick(1000);
+assert.equal(game.time,iceTime);assert.equal(icedPlayer.frozenUntil,iceUntil);
+startBattle();assert.ok(game.tanks.every(t=>t.weaponKind===null&&t.weaponUntil===0&&t.spray===null&&t.frozenUntil===0));
+assert.equal(get('player-buffs').textContent,'');
+console.log('PASS 四种子弹道具 HUD、范围与攻击特效、冰冻状态、暂停和重开清理');

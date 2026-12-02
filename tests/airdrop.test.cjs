@@ -41,7 +41,7 @@ test('提前拆队不空投，不改变定时空投周期；自定义换队间�
 });
 test('所有道具落地20秒开始闪烁，落地30秒失效，失效先于本步拾取', () => {
   const g = arena();
-  for (const type of ['banana', 'candy', 'boost', 'rapid', 'shield']) {
+  for (const type of ['banana', 'candy', 'boost', 'rapid', 'shield', 'flame', 'explosive', 'freeze', 'electric']) {
     const p = item(type); g.pickups = [p];
     g.time = 22.49; assert.equal(g.pickupVisible(p), true);
     g.time = 22.75; assert.equal(g.pickupVisible(p), false); assert.equal(g.pickupReady(p), true);
@@ -91,8 +91,8 @@ test('各类空投遵守安全区、可达性与间距；没有落点时不发�
   assert.equal(g.pickups.length, 0); assert.ok(!g.events.some(e => e.type === 'supply'));
 });
 
-test('盲盒拾取前不暴露内容，六种结果均在触碰时揭晓且只消费一次', () => {
-  const outcomes = ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb'];
+test('盲盒拾取前不暴露内容，十种结果均在触碰时揭晓且只消费一次', () => {
+  const outcomes = ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', 'flame', 'explosive', 'freeze', 'electric'];
   for (const [i, kind] of outcomes.entries()) {
     const g = arena(), t = g.tanks[0], p = item('mystery', { x: t.x, y: t.y });
     g.pickups = [p]; g.events = []; t.hp = 3;
@@ -114,7 +114,7 @@ test('满血普通糖果不消耗，盲盒开出糖果仍揭晓消耗且不超�
   const g = arena(), t = g.tanks[0]; g.time = 3; g.events = [];
   g.pickups = [item('candy', { x: t.x, y: t.y })]; g.step(.01);
   assert.equal(g.pickups[0].active, true); assert.ok(!g.events.some(e => e.type === 'pickup'));
-  g.pickups = [item('mystery', { x: t.x, y: t.y })]; g.rand = () => 1.5 / 6; g.step(.01);
+  g.pickups = [item('mystery', { x: t.x, y: t.y })]; g.rand = () => 1.5 / 10; g.step(.01);
   assert.equal(g.pickups[0].active, false); assert.equal(t.hp, config.tank.hp);
   assert.equal(g.events.filter(e => e.type === 'pickup').length, 1);
 });
@@ -133,8 +133,8 @@ test('玩家和AI踩炸弹扣1血，护盾不抵挡也不计分；致死后不�
     assert.equal(t.cause, '炸弹'); assert.equal(g.events.find(e => e.type === 'death').cause, '炸弹');
   }
 });
-test('所有六类实际结果只发一条获得事件；空中、失效和被炮弹摧毁不发', () => {
-  for (const kind of ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb']) {
+test('所有十类实际结果只发一条获得事件；空中、失效和被炮弹摧毁不发', () => {
+  for (const kind of ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', 'flame', 'explosive', 'freeze', 'electric']) {
     const g = arena(), t = g.tanks[0]; g.time = 3; t.hp = 3; g.events = [];
     g.pickups = [item(kind, { x: t.x, y: t.y })]; g.step(.01);
     assert.equal(g.events.filter(e => e.type === 'pickup').length, 1);
@@ -148,9 +148,9 @@ test('所有六类实际结果只发一条获得事件；空中、失效和被�
   assert.ok(!g.events.some(e => ['bomb', 'pickup'].includes(e.type)));
   assert.equal(g.tanks[0].hp, 5);
 });
-test('默认七类均参与空投，盲盒与炸弹也闪烁到期，AI可以争夺未知盲盒', () => {
+test('默认十一类均参与空投，盲盒与炸弹也闪烁到期，AI可以争夺未知盲盒', () => {
   const g = arena();
-  assert.deepEqual([...new Set(g.pickups.map(p => p.type))].sort(), ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', 'mystery'].sort());
+  assert.deepEqual([...new Set(g.pickups.map(p => p.type))].sort(), ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', 'mystery', 'flame', 'explosive', 'freeze', 'electric'].sort());
   for (const kind of ['bomb', 'mystery']) {
     const p = item(kind); g.time = 22.75; assert.equal(g.pickupVisible(p), false);
     g.time = 32.5; assert.equal(g.pickupReady(p), false); assert.equal(g.pickupVisible(p), false);

@@ -1,3 +1,4 @@
+import { POWERUP_KINDS, WEAPON_POWERUPS, type WeaponKind } from './types';
 import { AI_PROFILES, AI_SKILLS, aiSettings, type AIProfile, type AISkill } from './ai';
 import type { GameConfig } from './config';
 import type {
@@ -200,7 +201,13 @@ function validateConfig(c: GameConfig) {
     throw Error('视野比例需在 0.1～1 之间');
   if (c.pickups.blinkSeconds > c.pickups.lifetime)
     throw Error('道具闪烁时间不能超过存续时间');
-  for (const kind of ['boost', 'rapid', 'shield'] as const)
+  for (const value of [c.powerups.flame.seconds, c.powerups.flame.range, c.powerups.flame.interval,
+    c.powerups.freeze.seconds, c.powerups.freeze.range, c.powerups.freeze.frozenSeconds,
+    c.powerups.explosive.radius, c.powerups.electric.range])
+    if (value <= 0) throw Error('子弹效果持续时间、射程与间隔需大于 0');
+  for (const kind of ['flame', 'freeze'] as const)
+    if (c.powerups[kind].angle <= 0 || c.powerups[kind].angle > 360) throw Error('喷射角度需在 0～360 度之间');
+  for (const kind of POWERUP_KINDS)
     if (c.powerups[kind].duration <= 0) throw Error('道具持续时间需大于 0');
   const chat = c.presentation.chatter;
   if (chat.seconds <= 0 || chat.fadeSeconds <= 0 || chat.fadeSeconds > chat.seconds ||
@@ -430,6 +437,10 @@ class Game {
         shotAt: null,
         lockedUntil: 0,
         stunUntil: 0,
+        frozenUntil: 0,
+        weaponKind: null,
+        weaponUntil: 0,
+        spray: null,
         boostUntil: 0,
         rapidUntil: 0,
         shieldUntil: 0,
@@ -480,8 +491,10 @@ class Game {
     }
   }
   hasPowerup(t: Tank, type: string) {
+    if (WEAPON_POWERUPS.includes(type as WeaponKind))
+      return t.weaponKind === type && this.time < t.weaponUntil;
     return (
-      this.time < t[(type + 'Until') as `${PowerupKind}Until`] &&
+      this.time < t[(type + 'Until') as 'boostUntil' | 'rapidUntil' | 'shieldUntil'] &&
       (type !== 'shield' || t.shieldCharges > 0)
     );
   }
@@ -519,7 +532,7 @@ class Game {
     } else if (made > 0) this.emit('supply');
   }
   spawnPowerups(count: number) {
-    return this.spawnPickups(count, ['boost', 'rapid', 'shield'], this.c.powerups.maxActive);
+    return this.spawnPickups(count, [...POWERUP_KINDS], this.c.powerups.maxActive);
   }
   spawnPickups(count: number, types: PickupKind[], maxActive = Infinity) {
     const c = this.c, p = c.powerups;
@@ -556,7 +569,12 @@ class Game {
     const d = this.c.powerups[p.type as PowerupKind];
     if (!d || typeof d !== 'object') return false;
     p.active = false;
-    t[(p.type + 'Until') as `${PowerupKind}Until`] = this.time + d.duration;
+    if (WEAPON_POWERUPS.includes(p.type as WeaponKind)) {
+      if (t.weaponKind !== p.type) t.spray = null;
+      t.weaponKind = p.type as WeaponKind;
+      t.weaponUntil = this.time + d.duration;
+      t.nextThink = t.nextPath = 0;
+    } else t[(p.type + 'Until') as 'boostUntil' | 'rapidUntil' | 'shieldUntil'] = this.time + d.duration;
     if (p.type === 'shield') t.shieldCharges = this.c.powerups.shield.charges;
     this.emit('powerup', { id: t.id, kind: p.type as PowerupKind });
     return true;
@@ -706,7 +724,8 @@ class Game {
   requestShot(t: Tank) {
     if (
       this.preparationRemaining > 0 ||
-      !t.alive ||
+      !t.alive || t.hp <= 0 ||
+      this.time < t.frozenUntil || !!t.spray ||
       t.reload > 0 ||
       t.shotAt !== null ||
       this.time < t.stunUntil ||
@@ -719,10 +738,18 @@ class Game {
     return true;
   }
   fire(t: Tank) {
-    if (this.preparationRemaining > 0) return;
+    if (this.preparationRemaining > 0 || !t.alive || t.hp <= 0 || this.time < t.frozenUntil || this.time < t.stunUntil) return;
     const c = this.c,
+      kind = this.weaponKind(t),
       offset = c.tank.size / 2 + c.weapon.width / 2;
-    this.bullets.push({
+    if (kind === 'flame' || kind === 'freeze') {
+      t.spray = { kind, until: this.time + c.powerups[kind].seconds, nextHit: new Map() };
+      this.updateSpray(t);
+    } else if (kind === 'electric') {
+      this.areaDamage(t, t, c.powerups.electric.range, c.powerups.electric.damage);
+      this.effects.push({ type: 'electric', x: t.x, y: t.y, radius: c.powerups.electric.range, life: c.presentation.effectSeconds });
+    } else this.bullets.push({
+      explosive: kind === 'explosive',
       x: t.x + Math.cos(t.angle) * offset,
       y: t.y + Math.sin(t.angle) * offset,
       angle: t.angle,
@@ -745,6 +772,75 @@ class Game {
       life: c.presentation.effectSeconds,
       team: t.team,
     });
+  }
+  weaponKind(t: Tank) {
+    return this.time < t.weaponUntil ? t.weaponKind : null;
+  }
+  attackRange(t: Tank) {
+    const kind = this.weaponKind(t);
+    return kind && kind !== 'explosive' ? this.c.powerups[kind].range : this.c.weapon.range;
+  }
+  areaClear(from: Point, target: Point) {
+    return !this.obstacles.some((o) => o.hp > 0 && o.type !== 'grass' &&
+      segmentRect(from.x, from.y, target.x - from.x, target.y - from.y, o) !== Infinity);
+  }
+  proximityHit(b: Bullet, dx: number, dy: number, target: Tank, limit: number) {
+    const radius = this.c.powerups.explosive.radius;
+    const entry = segmentCircle(b.x, b.y, dx, dy, target.x, target.y, radius);
+    if (entry >= limit) return Infinity;
+    const clearAt = (at: number) => {
+      const point = { x: b.x + dx * at, y: b.y + dy * at };
+      return dist(point, target) <= radius + 1e-9 && this.areaClear(point, target);
+    };
+    if (clearAt(entry)) return entry;
+    const candidates: number[] = [];
+    // 视线遮挡仅在越过障碍角点射线时变化，检查这些边界以免大步长漏掉墙边近炸。
+    for (const o of this.obstacles) {
+      if (o.hp <= 0 || o.type === 'grass') continue;
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+        const cx = o.x + sx * o.w / 2 - target.x, cy = o.y + sy * o.h / 2 - target.y;
+        const cross = dx * cy - dy * cx;
+        if (Math.abs(cross) < 1e-12) continue;
+        const at = ((target.y - b.y) * -cx + (target.x - b.x) * cy) / cross;
+        // 略过恰好接触角点的闭区间边界，距离误差小于百万分之一米。
+        const after = at + 1e-7 / Math.max(1, Math.hypot(dx, dy));
+        if (after >= entry && after <= 1 && after < limit) candidates.push(after);
+      }
+    }
+    candidates.sort((a, b) => a - b);
+    return candidates.find(clearAt) ?? Infinity;
+  }
+  areaDamage(owner: Tank, center: Point, radius: number, damage: number) {
+    for (const target of this.tanks)
+      if (target.alive && target.hp > 0 && target.team !== owner.team &&
+        dist(center, target) <= radius + 1e-9 && this.areaClear(center, target))
+        this.hurt(target, damage, owner);
+  }
+  updateSpray(t: Tank) {
+    const spray = t.spray;
+    if (!spray) return;
+    if (!t.alive || t.hp <= 0 || this.time < t.frozenUntil || this.time < t.stunUntil || this.time >= spray.until - 1e-9) {
+      t.spray = null;
+      return;
+    }
+    const def = this.c.powerups[spray.kind];
+    for (const target of this.tanks) {
+      if (!target.alive || target.hp <= 0 || target.team === t.team ||
+        this.time + 1e-9 < (spray.nextHit.get(target.id) ?? -Infinity) ||
+        dist(t, target) > def.range + 1e-9 ||
+        Math.abs(angleDiff(Math.atan2(target.y - t.y, target.x - t.x), t.angle)) > deg(def.angle / 2) + 1e-9 ||
+        !this.areaClear(t, target)) continue;
+      spray.nextHit.set(target.id, spray.kind === 'freeze' ? Infinity : this.time + this.c.powerups.flame.interval);
+      const hp = target.hp;
+      this.hurt(target, def.damage, t);
+      if (spray.kind === 'freeze' && target.hp < hp && target.hp > 0) {
+        target.frozenUntil = this.time + this.c.powerups.freeze.frozenSeconds;
+        target.spray = null;
+        target.shotAt = null;
+        target.vx = target.vy = 0;
+        if (target.id === 0) this.playerAim = null;
+      }
+    }
   }
   ray(
     x: number,
@@ -812,6 +908,7 @@ class Game {
       }
     }
     if (t.hp === 0) {
+      t.spray = null;
       t.streak = 0;
       t.lastKillTime = null;
     }
@@ -876,6 +973,11 @@ class Game {
       if (sweets.length && this.candyCost(sweets[0], t, others) < a.healSearchRange)
         goal = { x: sweets[0].x, y: sweets[0].y };
     }
+    const closeWeapon = this.weaponKind(t);
+    if (closeWeapon && closeWeapon !== 'explosive') {
+      style.max = Math.min(style.max, this.attackRange(t) * 0.8);
+      style.min = Math.min(style.min, style.max * 0.5);
+    }
     const distance = target ? dist(t, target) : Infinity;
     const crowded = others.filter((q) => dist(q, t) < a.crowdedRadius).length >= style.crowd;
     const retreat = !!target && (distance < style.min || crowded ||
@@ -900,7 +1002,7 @@ class Game {
       const bonuses = this.pickups.filter(
         (p) =>
           this.pickupReady(p) &&
-          (['boost', 'rapid', 'shield', 'mystery'].includes(p.type) ||
+          ([...POWERUP_KINDS, 'mystery'].includes(p.type) ||
             (t.aiProfile === 'scavenger' && p.type === 'candy' && t.hp < c.tank.hp)) &&
           !this.hasPowerup(t, p.type) &&
           this.safe(p, 0, planningInset) &&
@@ -948,7 +1050,7 @@ class Game {
     }
     t.urgent = urgent;
     if (target) {
-      const flight = dist(t, target) / c.weapon.speed * style.skill.lead;
+      const flight = closeWeapon && closeWeapon !== 'explosive' ? 0 : dist(t, target) / c.weapon.speed * style.skill.lead;
       t.aim =
         Math.atan2(target.y + target.vy * flight - t.y, target.x + target.vx * flight - t.x) +
         deg(this.between(-a.aimErrorDeg, a.aimErrorDeg) * style.skill.error);
@@ -1032,7 +1134,7 @@ class Game {
     );
   }
   move(t: Tank, dx: number, dy: number, dt: number) {
-    if (this.preparationRemaining > 0) return false;
+    if (this.preparationRemaining > 0 || this.time < t.frozenUntil) return false;
     const c = this.c,
       r = c.tank.size / 2,
       len = Math.hypot(dx, dy);
@@ -1065,6 +1167,9 @@ class Game {
       offset = this.c.tank.size / 2 + this.c.weapon.width / 2,
       dx = Math.cos(angle),
       dy = Math.sin(angle);
+    const kind = this.weaponKind(t);
+    if (kind && kind !== 'explosive')
+      return dist(t, target) <= this.attackRange(t) && this.areaClear(t, target) ? angle : null;
     const hit = this.ray(
       t.x + dx * offset, t.y + dy * offset,
       dx * this.c.weapon.range, dy * this.c.weapon.range, t.id,
@@ -1072,7 +1177,7 @@ class Game {
     return hit?.object === target ? angle : null;
   }
   aimPlayer(t: Tank, input: Input, dt: number) {
-    if (this.preparationRemaining > 0) return;
+    if (this.preparationRemaining > 0 || this.time < t.frozenUntil) return;
     const x = Number(!!input.right) - Number(!!input.left),
       y = Number(!!input.down) - Number(!!input.up);
     if (!input.aim || (!x && !y)) {
@@ -1150,7 +1255,7 @@ class Game {
       this.gasInset = inset;
       this.emit('gas');
       this.pickups
-        .filter((p) => ['boost', 'rapid', 'shield'].includes(p.type) && !this.safe(p))
+        .filter((p) => POWERUP_KINDS.includes(p.type as PowerupKind) && !this.safe(p))
         .forEach((p) => (p.active = false));
       if (inset >= c.world.size / 2)
         this.pickups.filter((p) => p.type === 'candy').forEach((p) => (p.active = false));
@@ -1178,7 +1283,15 @@ class Game {
         }
       }
       if (t.hp <= 0) continue;
+      if (this.time < t.frozenUntil) {
+        if (t.id === 0) this.playerAim = null;
+        t.shotAt = null;
+        t.spray = null;
+        t.vx = t.vy = 0;
+        continue;
+      }
       if (this.time < t.stunUntil) {
+        t.spray = null;
         if (t.id === 0) this.playerAim = null;
         t.shotAt = null;
         t.vx = t.vy = 0;
@@ -1244,7 +1357,7 @@ class Game {
           !dodging &&
           t.reload === 0 &&
           Math.abs(angleDiff(t.aim, t.angle)) < deg(c.ai.fireAngleToleranceDeg) &&
-          dist(t, target) <= c.weapon.range
+          dist(t, target) <= this.attackRange(t)
         ) {
           const visible = this.ray(t.x, t.y, target.x - t.x, target.y - t.y, t.id, true, 'ai');
           const aimed = this.ray(
@@ -1259,8 +1372,9 @@ class Game {
               visible?.kind === 'pickup') &&
             aimed?.object === visible.object;
           if (
-            (visible?.object === target || breakCover) &&
-            !(aimed?.kind === 'tank' && aimed.object.team === t.team)
+            ((this.weaponKind(t) && this.weaponKind(t) !== 'explosive')
+              ? this.areaClear(t, target) : (visible?.object === target || breakCover)) &&
+            ((this.weaponKind(t) && this.weaponKind(t) !== 'explosive') || !(aimed?.kind === 'tank' && aimed.object.team === t.team))
           )
             this.requestShot(t);
         }
@@ -1293,13 +1407,14 @@ class Game {
         if (t.hp <= 0) break;
         if (!this.pickupReady(p) || dist(t, p) > c.tank.size / 2 + c.pickups.radius) continue;
         const mystery = p.type === 'mystery';
-        const outcomes: PickupResult[] = ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb'];
+        const outcomes: PickupResult[] = ['banana', 'candy', 'boost', 'rapid', 'shield', 'bomb', ...WEAPON_POWERUPS];
         const kind = mystery ? outcomes[Math.floor(this.rand() * outcomes.length)] : p.type as PickupResult;
         if (kind === 'candy' && t.hp >= c.tank.hp && !mystery) continue;
         p.active = false;
         this.emit('pickup', { id: t.id, kind, mystery });
         if (kind === 'banana') {
           if (t.id === 0) this.playerAim = null;
+          t.spray = null;
           t.stunUntil = this.time + c.pickups.stunSeconds;
           t.body = this.between(0, TAU);
           t.shotAt = null;
@@ -1318,12 +1433,32 @@ class Game {
       }
     }
 
+    for (const t of living) this.updateSpray(t);
+
     let rebuild = false;
     this.bullets = this.bullets.filter((b) => {
       const length = Math.min(c.weapon.speed * dt, c.weapon.range - b.travel),
         dx = Math.cos(b.angle) * length,
         dy = Math.sin(b.angle) * length;
-      const hit = this.ray(b.x, b.y, dx, dy, b.owner);
+      let hit = this.ray(b.x, b.y, dx, dy, b.owner);
+      if (b.explosive) {
+        const owner = this.tanks[b.owner], radius = c.powerups.explosive.radius;
+        for (const target of this.tanks) {
+          if (!target.alive || target.hp <= 0 || target.team === owner.team) continue;
+          const at = this.proximityHit(b, dx, dy, target, hit?.t ?? Infinity);
+          if (at < (hit?.t ?? Infinity))
+            hit = { kind: 'tank', object: target, t: at };
+        }
+        if (hit) {
+          const center = { x: b.x + dx * hit.t, y: b.y + dy * hit.t };
+          if (hit.kind === 'obstacle' && hit.object.destructible !== false) {
+            hit.object.hp = Math.max(0, hit.object.hp - c.weapon.damage);
+            if (hit.object.hp === 0) rebuild = true;
+          } else if (hit.kind === 'pickup') hit.object.active = false;
+          this.areaDamage(owner, center, radius, c.weapon.damage);
+          this.effects.push({ type: 'blast', ...center, radius, life: c.presentation.effectSeconds });
+        }
+      }
       if (hit) {
         this.emit('impact', { x: b.x + dx * hit.t, y: b.y + dy * hit.t, kind: hit.kind });
         this.effects.push({
@@ -1335,10 +1470,10 @@ class Game {
         if (hit.kind === 'tank') {
           const o = hit.object;
           const owner = this.tanks[b.owner];
-          if (owner.team !== o.team) this.hurt(o, c.weapon.damage, owner);
+          if (!b.explosive && owner.team !== o.team) this.hurt(o, c.weapon.damage, owner);
         } else if (hit.kind === 'obstacle') {
           const o = hit.object;
-          if (o.destructible !== false) {
+          if (!b.explosive && o.destructible !== false) {
             o.hp = Math.max(0, o.hp - c.weapon.damage);
             if (o.hp === 0) rebuild = true;
           }

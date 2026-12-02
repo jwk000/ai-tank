@@ -9,7 +9,15 @@ export interface Rect extends Point {
   w: number;
   h: number;
 }
-export type PowerupKind = 'boost' | 'rapid' | 'shield';
+export const WEAPON_POWERUPS = ['flame', 'explosive', 'freeze', 'electric'] as const;
+export type WeaponKind = typeof WEAPON_POWERUPS[number];
+export const POWERUP_KINDS = ['boost', 'rapid', 'shield', ...WEAPON_POWERUPS] as const;
+export type PowerupKind = typeof POWERUP_KINDS[number];
+export interface Spray {
+  kind: 'flame' | 'freeze';
+  until: number;
+  nextHit: Map<number, number>;
+}
 export type PickupResult = PowerupKind | 'banana' | 'candy' | 'bomb';
 export type PickupKind = PickupResult | 'mystery';
 export interface Pickup extends Point {
@@ -29,6 +37,7 @@ export interface Obstacle extends Rect {
   destructible: boolean;
 }
 export interface Bullet extends Point {
+  explosive?: boolean;
   angle: number;
   owner: number;
   travel: number;
@@ -49,6 +58,10 @@ export interface Tank extends Point {
   shotAt: number | null;
   lockedUntil: number;
   stunUntil: number;
+  frozenUntil: number;
+  weaponKind: WeaponKind | null;
+  weaponUntil: number;
+  spray: Spray | null;
   boostUntil: number;
   rapidUntil: number;
   shieldUntil: number;
@@ -123,6 +136,7 @@ export type GameEvent = {
 export interface EngineEffect extends Point {
   type: string;
   life: number;
+  radius?: number;
   team?: number;
 }
 export type ExpressionConfig = GameConfig['presentation']['expressions'];
