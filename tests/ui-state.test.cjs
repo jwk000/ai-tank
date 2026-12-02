@@ -286,7 +286,7 @@ startBattle();press('KeyQ');
 game.time=5.25;game.pickups=[];game.events=[];game.bullets=[];
 game.tanks.forEach((t,i)=>Object.assign(t,{alive:i<3,hp:3,x:i<3?150+(i===1?30:i===2?-30:0):260,y:i<3?150:260,
   team:i===1?1:0,nextThink:Infinity,lockedUntil:Infinity,checkAt:Infinity,shieldUntil:20,shieldCharges:1}));
-game.obstacles=[{id:900,type:'grass',x:150,y:150,w:100,h:30,hp:1,maxHp:1,solid:false,destructible:false}];
+game.obstacles=[120,150,180].map((x,i)=>({id:900+i,type:'grass',x,y:150,w:18,h:30,hp:1,maxHp:1,solid:false,destructible:false}));
 const hiddenEnemy=game.tanks[1],grassAlly=game.tanks[2],alpha=config.presentation.grassAllyAlpha;
 function grassFrame(){paintedShapes.length=paintedText.length=faces.length=curves.length=0;tick(20);}
 grassFrame();
@@ -303,6 +303,17 @@ grassFrame();assert.equal(chatterRects.length,2);
 assert.ok(!paintedText.some(p=>p.text==='草丛气泡1'));
 assert.ok(paintedText.some(p=>p.text==='草丛气泡2'&&p.alpha===alpha));
 assert.equal(faces.length,0);
+// 共同进入一片草丛后，敌人的车体及附属表现也以同样透明度显示。
+game.obstacles.push({id:903,type:'grass',x:150,y:150,w:100,h:30,hp:1,maxHp:1,solid:false,destructible:false});
+grassFrame();assert.equal(chatterRects.length,3);
+assert.ok(paintedText.some(p=>p.text==='草丛气泡1'&&p.alpha===alpha));
+assert.ok(paintedText.some(p=>p.text.includes(hiddenEnemy.name)&&p.alpha===alpha));
+const sharedEnemyShapes=paintedShapes.filter(p=>p.x===hiddenEnemy.x&&p.y===hiddenEnemy.y);
+assert.ok(sharedEnemyShapes.length>0&&sharedEnemyShapes.every(p=>p.alpha===alpha));
+chatterInstance.bubbles.clear();grassFrame();assert.equal(faces.length,3);
+assert.ok(faces.every(p=>p.alpha===alpha));
+game.obstacles.pop();grassFrame();assert.equal(faces.length,2);
+assert.ok(!paintedText.some(p=>p.text.includes(hiddenEnemy.name)),'离开共同草丛后恢复隐藏');
 // 拾取气流随当前坦克可见性更新，暂停也能正确渲染。
 game.emit('pickup',{id:1,kind:'shield',mystery:false});press('KeyQ');tick(20);press('KeyQ');grassFrame();
 assert.ok(!paintedShapes.some(p=>p.x===hiddenEnemy.x&&p.y===hiddenEnemy.y));

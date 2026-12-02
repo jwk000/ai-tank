@@ -313,17 +313,27 @@ class Game {
   alive() {
     return this.tanks.filter((t) => t.alive);
   }
-  isConcealed(t: Tank) {
-    return t.alive && this.obstacles.some((o) => o.type === 'grass' && o.hp > 0 &&
-      Math.abs(t.x - o.x) <= o.w / 2 && Math.abs(t.y - o.y) <= o.h / 2);
+  isConcealed(t: Tank, observer?: Tank) {
+    if (!t.alive) return false;
+    let covered = false;
+    for (const o of this.obstacles) {
+      if (o.type !== 'grass' || o.hp <= 0 ||
+        Math.abs(t.x - o.x) > o.w / 2 || Math.abs(t.y - o.y) > o.h / 2) continue;
+      covered = true;
+      // 不传观察者时只检查草丛覆盖；同草丛的存活观察者可以看见目标。
+      if (observer?.alive && Math.abs(observer.x - o.x) <= o.w / 2 &&
+        Math.abs(observer.y - o.y) <= o.h / 2) return false;
+    }
+    return covered;
   }
   tankOpacity(t: Tank) {
     if (!this.isConcealed(t)) return 1;
-    return t.id === 0 || t.team === this.tanks[0].team ? this.c.presentation.grassAllyAlpha : 0;
+    return t.id === 0 || t.team === this.tanks[0].team || !this.isConcealed(t, this.tanks[0])
+      ? this.c.presentation.grassAllyAlpha : 0;
   }
   forgetConcealed(t: Tank) {
-    const lostAttack = t.target !== null && this.isConcealed(this.tanks[t.target]);
-    const lostFollow = t.followTarget !== null && this.isConcealed(this.tanks[t.followTarget]);
+    const lostAttack = t.target !== null && this.isConcealed(this.tanks[t.target], t);
+    const lostFollow = t.followTarget !== null && this.isConcealed(this.tanks[t.followTarget], t);
     if (!lostAttack && !lostFollow) return;
     t.target = t.followTarget = null;
     t.goal = null;
@@ -614,7 +624,7 @@ class Game {
       !this.obstacles.some((o) => o.hp > 0 && o.solid && circleRect(x, y, r, o)) &&
       (!withTanks ||
         !this.tanks.some(
-          (t) => t !== ignore && t.alive && (!perception || !this.isConcealed(t)) && Math.hypot(t.x - x, t.y - y) < r + this.c.tank.size / 2,
+          (t) => t !== ignore && t.alive && (!perception || !this.isConcealed(t, ignore ?? undefined)) && Math.hypot(t.x - x, t.y - y) < r + this.c.tank.size / 2,
         ))
     );
   }
@@ -871,7 +881,7 @@ class Game {
     };
     for (const t of this.tanks)
       if (t.alive && t.hp > 0 && t.id !== owner &&
-        (perception === 'physical' || !this.isConcealed(t) ||
+        (perception === 'physical' || !this.isConcealed(t, this.tanks[owner]) ||
           (perception === 'player' && t.team === this.tanks[owner].team)))
         consider(t, 'tank', segmentCircle(x, y, dx, dy, t.x, t.y, this.c.tank.size / 2 + r));
     for (const o of this.obstacles)
@@ -932,7 +942,7 @@ class Game {
       a = c.ai,
       z = c.world.size,
       style = aiSettings(c, t),
-      others = this.alive().filter((q) => q.team !== t.team && !this.isConcealed(q));
+      others = this.alive().filter((q) => q.team !== t.team && !this.isConcealed(q, t));
     const visible = others.filter(
       (q) =>
         dist(t, q) <= c.weapon.range &&
@@ -996,7 +1006,7 @@ class Game {
       (t.aiProfile === 'skirmisher' && t.reload > 0)))
       goal = retreatGoal();
     if (!goal && t.aiProfile === 'follower') {
-      const ally = this.alive().filter((q) => q !== t && q.team === t.team && !this.isConcealed(q))
+      const ally = this.alive().filter((q) => q !== t && q.team === t.team && !this.isConcealed(q, t))
         .sort((u, v) => dist(t, u) - dist(t, v))[0];
       if (ally) {
         t.followTarget = ally.id;
@@ -1063,7 +1073,7 @@ class Game {
   }
   spacedGoal(t: Tank, goal: Point, bounds: Bounds) {
     const a = this.c.ai,
-      neighbors = this.alive().filter((q) => q !== t && !this.isConcealed(q)),
+      neighbors = this.alive().filter((q) => q !== t && !this.isConcealed(q, t)),
       candidates = [goal];
     for (let ring = 1; ring <= a.goalSearchRings; ring++)
       for (let i = 0; i < a.goalSearchDirections; i++) {
@@ -1095,7 +1105,7 @@ class Game {
     const a = this.c.ai,
       desired = Math.atan2(my, mx),
       r = this.c.tank.size / 2;
-    const neighbors = this.alive().filter((q) => q !== t && !this.isConcealed(q) && dist(q, t) < a.separationDistance);
+    const neighbors = this.alive().filter((q) => q !== t && !this.isConcealed(q, t) && dist(q, t) < a.separationDistance);
     if (!neighbors.length) return this.move(t, mx, my, dt);
     let best: Point | null = null,
       bestScore = -Infinity;
@@ -1167,7 +1177,7 @@ class Game {
     return Math.hypot(t.x - ox, t.y - oy) > Number.EPSILON;
   }
   aimTargetAngle(t: Tank, target: Tank) {
-    if (!target.alive || target.hp <= 0 || target.team === t.team || this.isConcealed(target)) return null;
+    if (!target.alive || target.hp <= 0 || target.team === t.team || this.isConcealed(target, t)) return null;
     const angle = Math.atan2(target.y - t.y, target.x - t.x),
       offset = this.c.tank.size / 2 + this.c.weapon.width / 2,
       dx = Math.cos(angle),
@@ -1356,7 +1366,7 @@ class Game {
         const target = t.target === null ? undefined : this.tanks[t.target];
         if (
           target?.alive &&
-          !this.isConcealed(target) &&
+          !this.isConcealed(target, t) &&
           target.team !== t.team &&
           (!t.urgent || dist(t, target) <= c.ai.closeCombatRange) &&
           !dodging &&
