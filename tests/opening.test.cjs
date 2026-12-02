@@ -59,13 +59,17 @@ test('镜头平滑滑入、双轴居中、四边四角钳制及横竖屏适配',
     const size=config.world.size, vw=size*.85, vh=height/(width/vw);
     for (const focus of [{x:150,y:150},{x:0,y:0},{x:300,y:0},{x:0,y:300},{x:300,y:300},
       {x:0,y:150},{x:300,y:150},{x:150,y:0},{x:150,y:300}]) {
-      const a=cameraView(config,width,height,focus,5), b=cameraView(config,width,height,focus,2.5), end=cameraView(config,width,height,focus,0);
+      const a=cameraView(config,width,height,focus,5), b=cameraView(config,width,height,focus,3.5), end=cameraView(config,width,height,focus,0);
       close(a.x,(size-vw)/2);close(a.y,(size-vh)/2);
       close(b.x,(a.x+end.x)/2);close(b.y,(a.y+end.y)/2);
       close(end.x,Math.max(0,Math.min(size-vw,focus.x-vw/2)));
       close(end.y,vh>=size?(size-vh)/2:Math.max(0,Math.min(size-vh,focus.y-vh/2)));
-      const near=cameraView(config,width,height,focus,.00001);
+      const near=cameraView(config,width,height,focus,2.00001);
       close(near.x,end.x);close(near.y,end.y);
+      for (const remaining of [2, 1, 0]) {
+        assert.deepEqual(cameraView(config,width,height,focus,remaining),end,
+          '第 3 秒到位后保持至第 5 秒');
+      }
       assert.ok(Object.values(end).every(Number.isFinite));
     }
     const center=cameraView(config,width,height,{x:150,y:150},0);
@@ -90,5 +94,30 @@ test('视野比例两端有效、拒绝越界和非有限值，缩放及边界�
   for (const ratio of [.09,0,1.01,-1,NaN,Infinity]) {
     const c=structuredClone(config);c.presentation.viewWidthRatio=ratio;
     assert.throws(()=>validateConfig(c));
+  }
+});
+
+
+test('镜头第三秒到位后仍冻结两秒，短准备期与零准备期正常到位', () => {
+  const g=arena(), before=JSON.stringify(g.tanks);
+  const view=()=>cameraView(g.c,1440,960,g.tanks[0],g.preparationRemaining);
+  const initial=view();
+  g.step(3,{right:true,fire:true});
+  const arrived=view();
+  assert.notDeepEqual(arrived,initial);
+  assert.equal(g.preparationRemaining,2);
+  assert.equal(g.time,0);
+  for (let i=0;i<120;i++) {
+    g.step(1/60,{right:true,fire:true});
+    assert.deepEqual(view(),arrived);
+    assert.equal(JSON.stringify(g.tanks),before);
+    assert.equal(g.time,0);
+  }
+  assert.equal(g.preparationRemaining,0);
+  const restarted=arena();
+  assert.deepEqual(cameraView(restarted.c,1440,960,restarted.tanks[0],restarted.preparationRemaining),initial);
+  for (const duration of [0,1,2]) {
+    const c=structuredClone(config);c.match.preparationSeconds=duration;
+    assert.deepEqual(cameraView(c,1440,960,g.tanks[0],0),arrived);
   }
 });
