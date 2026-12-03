@@ -1,3 +1,5 @@
+import { Multiplayer } from './multiplayer';
+import { applySnapshot, SNAPSHOT_MS, type BattleSnapshot } from './multiplayer-protocol';
 import { POWERUP_KINDS, WEAPON_POWERUPS, type WeaponKind } from './types';
 import { aiLabel } from './ai';
 import { cameraView } from './camera';
@@ -18,8 +20,13 @@ import TankChatter, { drawBubbles } from './chatter';
   const canvas = $<HTMLCanvasElement>('arena'),
     ctx = canvas.getContext('2d')!;
   if (!ctx) throw new Error('当前浏览器不支持 Canvas 2D');
-  type Mode = 'intro' | 'playing' | 'paused' | 'intel' | 'settings' | 'dead' | 'result';
+  type Mode = 'intro' | 'playing' | 'paused' | 'intel' | 'settings' | 'dead' | 'result' | 'network';
   type CombatLog = { text: string; time: number; id: number; target?: number; kill?: boolean; pickup?: string };
+  let multiplayer: Multiplayer;
+  let localPlayerId = 0;
+  let latestSnapshot: BattleSnapshot | null = null;
+  let previousPositions: { x: number; y: number; angle: number; body: number }[] = [];
+  let snapshotAt = 0, inputAt = 0;
   let config = structuredClone(TANK_CONFIG),
     game: TankEngine.Game;
   let mode: Mode = 'intro',
@@ -45,13 +52,14 @@ import TankChatter, { drawBubbles } from './chatter';
   const timeText = (t: number) =>
     `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const team = (t: Tank) => config.presentation.teams[t.team];
-  const panels = ['intro', 'pause-panel', 'death-panel', 'result', 'settings-panel', 'intel-panel'];
+  const panels = ['intro', 'pause-panel', 'death-panel', 'result', 'settings-panel', 'intel-panel', 'network-panel'];
   function showPanel(id: string | null) {
     $('intel-toggle').setAttribute('aria-expanded', String(id === 'intel-panel'));
     $('overlay').classList.toggle('hidden', !id);
     panels.forEach((p) => $(p).classList.toggle('hidden', p !== id));
     keys = {};
     firePending = false;
+    multiplayer?.inputState({});
     audio.setActive(mode === 'playing' && sound);
   }
   function toast(text: string) {
@@ -61,7 +69,7 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   let spectatedId: number | null = null;
   function listener() {
-    const player = game.tanks[0];
+    const player = game.tanks[localPlayerId];
     if (player.alive) return player;
     const target = game.tanks.find((t) => t.id === spectatedId && t.alive) || game.alive()[0];
     spectatedId = target?.id ?? null;
@@ -75,6 +83,7 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   function newGame(start = false) {
     game = new TankEngine.Game(config);
+    game.playerId = localPlayerId;
     spectatedId = null;
     audio.reset();
     fx.reset();
@@ -116,12 +125,14 @@ import TankChatter, { drawBubbles } from './chatter';
     if (start) {
       initAudio();
       canvas.focus();
-      toast(game.tanks[0].name + ' · 已加入' + team(game.tanks[0]).name + '阵营');
+      if (!multiplayer.battle) toast(game.tanks[localPlayerId].name + ' · 已加入' + team(game.tanks[localPlayerId]).name + '阵营');
     }
   }
   function pause() {
     if (mode !== 'playing') return;
     mode = 'paused';
+    $('pause-title').textContent = multiplayer.battle ? '暂离战场' : '战场已暂停';
+    $('pause-note').textContent = multiplayer.battle ? '联机对局继续进行，你的坦克停止接收操作。' : '坦克、毒气和计时都已暂停。';
     showPanel('pause-panel');
     updateHUD();
   }
@@ -134,6 +145,7 @@ import TankChatter, { drawBubbles } from './chatter';
     updateHUD();
   }
   function toggleIntel() {
+    $('intel-note').textContent = multiplayer.battle ? '联机对局继续进行 · 按 Q 或 Esc 返回' : '游戏已暂停 · 按 Q 或 Esc 返回';
     if (mode === 'intel') {
       mode = intelReturnMode;
       showPanel(mode === 'paused' ? 'pause-panel' : null);
@@ -150,6 +162,10 @@ import TankChatter, { drawBubbles } from './chatter';
   $('intel-toggle').onclick = toggleIntel;
   $('close-intel').onclick = toggleIntel;
   function start() {
+    if (multiplayer.battle) { multiplayer.show(); return; }
+    multiplayer.disconnect();
+    localPlayerId = 0;
+    latestSnapshot = null;
     newGame(true);
   }
   $('start').onclick = start;
@@ -197,6 +213,7 @@ import TankChatter, { drawBubbles } from './chatter';
     ['pickups.bananaCount', '香蕉皮数量', 0, 100, 1],
   ];
   $('settings').onclick = () => {
+    if (multiplayer.battle) { toast('联机对局使用服务器参数'); return; }
     if (mode === 'settings') return;
     returnMode = mode;
     mode = 'settings';
@@ -224,6 +241,7 @@ import TankChatter, { drawBubbles } from './chatter';
     mode = returnMode;
     showPanel(
       {
+        network: 'network-panel',
         intro: 'intro',
         playing: null,
         settings: null,
@@ -315,7 +333,7 @@ import TankChatter, { drawBubbles } from './chatter';
   });
   canvas.addEventListener('pointerdown', (event) => {
     canvas.focus();
-    if (event.button !== 0 || mode !== 'playing' || game.tanks[0].alive) return;
+    if (event.button !== 0 || mode !== 'playing' || game.tanks[localPlayerId].alive) return;
     const bounds = canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const camera = cameraView(config, canvas.width, canvas.height, listener(), game.preparationRemaining);
@@ -354,7 +372,7 @@ import TankChatter, { drawBubbles } from './chatter';
   }
   function leaderRow(t: Tank, rank: number) {
     const el = document.createElement('div');
-    el.className = 'leader-row' + (t.id === 0 ? ' you' : '') + (!t.alive ? ' dead' : '');
+    el.className = 'leader-row' + (t.id === localPlayerId ? ' you' : '') + (!t.alive ? ' dead' : '');
     const n = document.createElement('span');
     n.className = 'num';
     n.textContent = String(rank).padStart(2, '0');
@@ -362,7 +380,7 @@ import TankChatter, { drawBubbles } from './chatter';
     mark.style.color = team(t).color;
     mark.textContent = team(t).symbol;
     const name = document.createElement('span');
-    name.textContent = (t.id === 0 ? '' : aiLabel(t) + ' ') + t.name + (t.id === 0 ? '（你）' : '') + (t.alive ? '' : ' · 淘汰');
+    name.textContent = (t.aiProfile ? aiLabel(t) + ' ' : '') + t.name + (t.id === localPlayerId ? '（你）' : '') + (t.alive ? '' : ' · 淘汰');
     const score = document.createElement('span');
     score.className = 'point';
     score.textContent = String(t.score);
@@ -370,7 +388,7 @@ import TankChatter, { drawBubbles } from './chatter';
     return el;
   }
   function updateHUD() {
-    const p = game.tanks[0],
+    const p = game.tanks[localPlayerId],
       c = config,
       color = team(p);
     document.documentElement.style.setProperty('--team', color.color);
@@ -385,10 +403,11 @@ import TankChatter, { drawBubbles } from './chatter';
     $('match-time').textContent = timeText(game.time);
     $('team-label').textContent = color.symbol + ' ' + color.name;
     $('arena-state').textContent = {
+      network: multiplayer.battle ? '联机对局继续进行' : '联机房间',
       intro: '等待部署',
       playing: p.alive ? '战斗进行中' : '观战中',
-      paused: '战场已暂停',
-      intel: '数据面板 · 已暂停',
+      paused: multiplayer.battle ? '联机对局继续进行' : '战场已暂停',
+      intel: multiplayer.battle ? '数据面板 · 对局继续' : '数据面板 · 已暂停',
       settings: '调整战场',
       dead: '玩家已淘汰',
       result: '对局结束',
@@ -471,9 +490,9 @@ import TankChatter, { drawBubbles } from './chatter';
   function report() {
     mode = 'result';
     showPanel('result');
-    const p = game.tanks[0],
+    const p = game.tanks[localPlayerId],
       ranks = game.ranking(),
-      own = ranks.find((r) => r.tank.id === 0)!,
+      own = ranks.find((r) => r.tank.id === localPlayerId)!,
       winners = ranks.filter((r) => r.rank === 1),
       top = [...game.tanks].sort((a, b) => b.score - a.score)[0];
     $('result-title').textContent =
@@ -507,7 +526,7 @@ import TankChatter, { drawBubbles } from './chatter';
       let text = '', pickupText: string | undefined;
       if (e.type === 'supply') supplyAt = e.time;
       if (e.type === 'shuffle') {
-        toast('阵营重组 · 你现在属于' + team(game.tanks[0]).name + '阵营');
+        toast('阵营重组 · 你现在属于' + team(game.tanks[localPlayerId]).name + '阵营');
         beep('shuffle');
         text = '阵营已重新分配';
       }
@@ -522,7 +541,7 @@ import TankChatter, { drawBubbles } from './chatter';
         beep('impact', e);
         fx.burst('impact', e.x, e.y, 0, e.time);
       }
-      if (e.type === 'hit' && e.target === 0) hurtFlashAt = performance.now();
+      if (e.type === 'hit' && e.target === localPlayerId) hurtFlashAt = performance.now();
       if (e.type === 'hit' && !e.lethal) {
         text = game.tanks[e.id].name + '击中了' + game.tanks[e.target].name;
         combatLog.unshift({ text, time: e.time, id: e.id, target: e.target });
@@ -540,7 +559,7 @@ import TankChatter, { drawBubbles } from './chatter';
         rampage = { text, time: e.time, streak: e.streak, id: e.id };
         beep('rampage');
       }
-      if (e.type === 'ready') beep('ready');
+      if (e.type === 'ready' && (e.id ?? 0) === localPlayerId) beep('ready');
       if (e.type === 'pickup') {
         const name = e.kind === 'candy' ? '糖果' : e.kind === 'banana' ? '香蕉皮'
           : e.kind === 'bomb' ? '炸弹' : config.powerups[e.kind].name;
@@ -553,21 +572,21 @@ import TankChatter, { drawBubbles } from './chatter';
       if (e.type === 'bomb') {
         fx.burst('explosion', e.x, e.y, 0, e.time);
         beep('impact', e);
-        if (e.id === 0) hurtFlashAt = performance.now();
+        if (e.id === localPlayerId) hurtFlashAt = performance.now();
       }
       if (e.type === 'powerup') {
         const d = config.powerups[e.kind];
-        if (e.id === 0) {
+        if (e.id === localPlayerId) {
           beep('candy');
           toast(d.name + ' · ' + d.duration + ' 秒');
         }
       }
-      if (e.type === 'shield' && e.id === 0) toast('护盾抵挡了炮击');
-      if (e.type === 'banana' && e.id === 0) {
+      if (e.type === 'shield' && e.id === localPlayerId) toast('护盾抵挡了炮击');
+      if (e.type === 'banana' && e.id === localPlayerId) {
         beep('danger');
         toast('踩中香蕉皮 · 失控 ' + config.pickups.stunSeconds + ' 秒');
       }
-      if (e.type === 'candy' && e.id === 0) {
+      if (e.type === 'candy' && e.id === localPlayerId) {
         beep('candy');
         toast('糖果补给 · 生命 +' + config.pickups.heal);
       }
@@ -577,11 +596,11 @@ import TankChatter, { drawBubbles } from './chatter';
         beep('kill', t);
         if (game.tanks[e.id].killedBy === undefined)
           text = game.tanks[e.id].name + ' 被' + e.cause + '摧毁';
-        if (e.id === 0 && !game.over) {
+        if (e.id === localPlayerId && !game.over) {
           mode = 'dead';
           showPanel('death-panel');
           $('death-copy').textContent =
-            `你因${e.cause}被淘汰，存活 ${timeText(game.time)}，获得 ${game.tanks[0].score} 分。剩余坦克 ${game.alive().length} 辆。`;
+            `你因${e.cause}被淘汰，存活 ${timeText(game.time)}，获得 ${game.tanks[localPlayerId].score} 分。剩余坦克 ${game.alive().length} 辆。`;
         }
       }
       combatLog = combatLog.slice(0, config.presentation.combatLogCount);
@@ -916,7 +935,7 @@ import TankChatter, { drawBubbles } from './chatter';
           pres.buffDotRadius * k,
           config.powerups[kind].color,
         );
-    if (t.id === 0) {
+    if (t.id === localPlayerId) {
       ctx.strokeStyle = '#f8ffe5';
       ctx.lineWidth = 0.35 * k;
       ctx.beginPath();
@@ -952,7 +971,7 @@ import TankChatter, { drawBubbles } from './chatter';
       rect(-2.7 * k, 3.6 * k, 5.4 * k, 0.55 * k, '#14231c');
       rect(-2.7 * k, 3.6 * k, (5.4 * k * t.hp) / config.tank.hp, 0.55 * k, color);
     }
-    if (t.id !== 0) {
+    if (t.id !== localPlayerId) {
       ctx.font = `${1.8 * k}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.fillStyle = color;
@@ -1004,7 +1023,7 @@ import TankChatter, { drawBubbles } from './chatter';
     game.obstacles.forEach(drawObstacle);
     game.pickups.filter((p) => game.time >= p.landAt).forEach(drawPickup);
     game.tanks.filter((t) => !t.alive).forEach(drawTank);
-    const p = game.tanks[0];
+    const p = game.tanks[localPlayerId];
     if (p.alive && game.weaponKind(p) && game.weaponKind(p) !== 'explosive') {
       drawWeaponArea(p, game.weaponKind(p) as 'flame' | 'freeze' | 'electric', true);
     } else if (p.alive) {
@@ -1024,7 +1043,7 @@ import TankChatter, { drawBubbles } from './chatter';
       ctx.setLineDash([]);
       circle(p.x + dx * f, p.y + dy * f, 0.7, '#f5f4cc85');
     }
-    game.tanks.filter((t) => t.alive && t.id !== 0).forEach(drawTank);
+    game.tanks.filter((t) => t.alive && t.id !== localPlayerId).forEach(drawTank);
     if (p.alive) drawTank(p);
     if (!p.alive && focus.alive && game.tankOpacity(focus)) {
       ctx.save();
@@ -1115,7 +1134,7 @@ import TankChatter, { drawBubbles } from './chatter';
     for (const t of game.tanks.filter((t) => t.alive)) {
       const opacity = game.tankOpacity(t);
       if (!opacity) continue;
-      const label = (t.id === 0 ? '' : aiLabel(t) + ' ') + t.name + (t.id === 0 ? ' · 你' : ''),
+      const label = (t.aiProfile ? aiLabel(t) + ' ' : '') + t.name + (t.id === localPlayerId ? ' · 你' : ''),
         face = pres.expressions;
       const tx = (t.x - cameraX) * worldScale, ty = (t.y - cameraY) * worldScale;
       if (tx < 0 || tx > w || ty < 0 || ty > h) continue;
@@ -1251,7 +1270,7 @@ import TankChatter, { drawBubbles } from './chatter';
   function frame(now: number) {
     const delta = Math.min(config.simulation.maxFrame, (now - last) / 1000);
     last = now;
-    if (mode === 'playing') {
+    if (mode === 'playing' && !multiplayer.battle) {
       accumulator += delta;
       let steps = 0;
       while (
@@ -1273,6 +1292,27 @@ import TankChatter, { drawBubbles } from './chatter';
         events();
       }
     } else accumulator = 0;
+    if (multiplayer.battle) {
+      if (now >= inputAt) {
+        multiplayer.inputState(mode === 'playing' ? {
+          up: !!keys.ArrowUp, down: !!keys.ArrowDown, left: !!keys.ArrowLeft, right: !!keys.ArrowRight,
+          aim: !!(keys.AltLeft || keys.AltRight), fire: firePending,
+        } : {});
+        firePending = false;
+        inputAt = now + SNAPSHOT_MS;
+      }
+      if (latestSnapshot) {
+        const progress = Math.min(1, Math.max(0, (now - snapshotAt) / SNAPSHOT_MS));
+        for (const t of game.tanks) {
+          const target = latestSnapshot.tanks[t.id], prev = previousPositions[t.id];
+          if (!target || !prev) continue;
+          t.x = prev.x + (target.x - prev.x) * progress;
+          t.y = prev.y + (target.y - prev.y) * progress;
+          t.angle = prev.angle + TankEngine.angleDiff(target.angle, prev.angle) * progress;
+          t.body = prev.body + TankEngine.angleDiff(target.body, prev.body) * progress;
+        }
+      }
+    }
     if (now >= hudAt) {
       updateHUD();
       hudAt = now + config.presentation.hudInterval * 1000;
@@ -1288,6 +1328,47 @@ import TankChatter, { drawBubbles } from './chatter';
     render();
     requestAnimationFrame(frame);
   }
+  function resetNetworkView() {
+    latestSnapshot = null;
+    localPlayerId = 0;
+    config = structuredClone(TANK_CONFIG);
+    $('mode-tag').textContent = '单机战场';
+    ($('settings') as HTMLButtonElement).disabled = false;
+    document.querySelectorAll<HTMLElement>('.restart').forEach(b => b.textContent = '再来一局');
+    newGame();
+  }
+  multiplayer = new Multiplayer(document, {
+    panel() { mode = 'network'; showPanel('network-panel'); },
+    home(message) { resetNetworkView(); $('multiplayer-status').textContent = message; },
+    reset: resetNetworkView,
+    start(nextConfig, playerId, snapshot) {
+      config = nextConfig;
+      localPlayerId = playerId;
+      newGame(true);
+      game.setHumanPlayers(snapshot.tanks.filter(t => !t.aiProfile).map(t => t.id));
+      applySnapshot(game, snapshot);
+      toast(game.tanks[localPlayerId].name + ' · 已加入' + team(game.tanks[localPlayerId]).name + '阵营');
+      latestSnapshot = snapshot;
+      previousPositions = snapshot.tanks.map(t => ({ x: t.x, y: t.y, angle: t.angle, body: t.body }));
+      snapshotAt = performance.now();
+      $('mode-tag').textContent = '联机战场';
+      $('settings').setAttribute('disabled', '');
+      document.querySelectorAll<HTMLElement>('.restart').forEach(b => b.textContent = '返回房间');
+      events(); updateHUD();
+    },
+    snapshot(snapshot) {
+      previousPositions = game.tanks.map(t => ({ x: t.x, y: t.y, angle: t.angle, body: t.body }));
+      latestSnapshot = snapshot;
+      snapshotAt = performance.now();
+      applySnapshot(game, snapshot);
+      events();
+    },
+  });
+  $('net-return').onclick = () => {
+    if (!multiplayer.battle) return;
+    if (game.over) { report(); return; }
+    mode = 'playing'; showPanel(null); canvas.focus();
+  };
   try {
     newGame();
     resize();

@@ -127,7 +127,7 @@ export interface EventData {
   shuffle: Record<string, never>;
   supply: Record<string, never>;
   gas: Record<string, never>;
-  ready: Record<string, never>;
+  ready: { id?: number };
   over: Record<string, never>;
 }
 export type GameEvent = {

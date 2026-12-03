@@ -239,6 +239,7 @@ function validateConfig(c: GameConfig) {
     throw Error('表情显示间隔、时长或顶部间距无效');
   return true;
 }
+type AimState = { direction: number; seen: Set<number>; target: Tank | null; until: number };
 class Game {
   c: GameConfig;
   seed: number;
@@ -257,7 +258,35 @@ class Game {
   nextId: number;
   gridN = 0;
   grid: boolean[] = [];
-  playerAim: { direction: number; seen: Set<number>; target: Tank | null; until: number } | null = null;
+  playerId = 0;
+  humanIds = new Set([0]);
+  playerAims = new Map<number, AimState>();
+  // 保留单机调用接口，联机吸附状态按坦克分别保存。
+  get playerAim() { return this.playerAims.get(0) ?? null; }
+  set playerAim(value: AimState | null) {
+    if (value) this.playerAims.set(0, value);
+    else this.playerAims.delete(0);
+  }
+  setHumanPlayers(ids: number[]) {
+    this.humanIds = new Set(ids);
+    this.playerAims.clear();
+    for (const t of this.tanks) if (this.humanIds.has(t.id)) {
+      t.aiProfile = null;
+      t.aiSkill = null;
+    }
+  }
+  leavePlayer(id: number) {
+    const t = this.tanks[id];
+    if (!t?.alive) return;
+    t.hp = 0;
+    t.alive = false;
+    t.deathTime = this.time;
+    t.cause = '离开房间';
+    t.spray = null;
+    t.vx = t.vy = 0;
+    this.playerAims.delete(id);
+    this.emit('death', { id, cause: t.cause });
+  }
 
   constructor(config: GameConfig, seed = Date.now()) {
     validateConfig(config);
@@ -328,7 +357,7 @@ class Game {
   }
   tankOpacity(t: Tank) {
     if (!this.isConcealed(t)) return 1;
-    return t.id === 0 || t.team === this.tanks[0].team || !this.isConcealed(t, this.tanks[0])
+    return t.id === this.playerId || t.team === this.tanks[this.playerId].team || !this.isConcealed(t, this.tanks[this.playerId])
       ? this.c.presentation.grassAllyAlpha : 0;
   }
   forgetConcealed(t: Tank) {
@@ -853,7 +882,7 @@ class Game {
         target.spray = null;
         target.shotAt = null;
         target.vx = target.vy = 0;
-        if (target.id === 0) this.playerAim = null;
+        this.playerAims.delete(target.id);
       }
     }
   }
@@ -1196,13 +1225,13 @@ class Game {
     const x = Number(!!input.right) - Number(!!input.left),
       y = Number(!!input.down) - Number(!!input.up);
     if (!input.aim || (!x && !y)) {
-      this.playerAim = null;
+      this.playerAims.delete(t.id);
       return;
     }
     const direction = Math.atan2(y, x), cone = deg(10), epsilon = 1e-9;
-    if (this.playerAim?.direction !== direction)
-      this.playerAim = { direction, seen: new Set(), target: null, until: 0 };
-    const state = this.playerAim;
+    if (this.playerAims.get(t.id)?.direction !== direction)
+      this.playerAims.set(t.id, { direction, seen: new Set(), target: null, until: 0 });
+    const state = this.playerAims.get(t.id)!;
     if (state.target) {
       const angle = this.aimTargetAngle(t, state.target);
       if (angle !== null && Math.abs(angleDiff(angle, t.angle)) <= cone + epsilon) {
@@ -1247,8 +1276,9 @@ class Game {
       state.until = this.time + 0.5;
     } else t.angle += rotation;
   }
-  step(dt: number, input: Input = {}) {
+  step(dt: number, input: Input = {}, inputs?: ReadonlyMap<number, Input>) {
     if (this.over) return;
+    let justStarted = false;
     if (this.preparationRemaining > 0) {
       const waiting = Math.min(dt, this.preparationRemaining);
       this.preparationRemaining -= waiting;
@@ -1256,6 +1286,7 @@ class Game {
       // 消除固定步长累积误差，避免多显示一帧倒计时。
       if (this.preparationRemaining < 1e-9) this.preparationRemaining = 0;
       if (dt < 1e-9) return;
+      justStarted = true;
       input = { ...input, fire: false };
     }
     const c = this.c;
@@ -1286,10 +1317,13 @@ class Game {
       if (this.time >= this.allianceAt) this.shuffle();
     } else this.allianceAt = null;
     for (const t of living) {
+      const human = this.humanIds.has(t.id);
+      const control = inputs?.get(t.id) ?? (t.id === 0 ? input : {});
+      const tankInput = justStarted ? { ...control, fire: false } : control;
       const oldReload = t.reload;
       const fastTime = Math.max(0, Math.min(dt, t.rapidUntil - (this.time - dt)));
       t.reload = Math.max(0, t.reload - dt - fastTime * (c.powerups.rapid.reloadRate - 1));
-      if (oldReload > 0 && t.reload === 0 && t.id === 0) this.emit('ready');
+      if (oldReload > 0 && t.reload === 0 && human) this.emit('ready', { id: t.id });
       if (!this.safe(t)) {
         t.gasTime += dt;
         while (t.gasTime >= c.gas.damageInterval) {
@@ -1299,7 +1333,7 @@ class Game {
       }
       if (t.hp <= 0) continue;
       if (this.time < t.frozenUntil) {
-        if (t.id === 0) this.playerAim = null;
+        this.playerAims.delete(t.id);
         t.shotAt = null;
         t.spray = null;
         t.vx = t.vy = 0;
@@ -1307,24 +1341,24 @@ class Game {
       }
       if (this.time < t.stunUntil) {
         t.spray = null;
-        if (t.id === 0) this.playerAim = null;
+        this.playerAims.delete(t.id);
         t.shotAt = null;
         t.vx = t.vy = 0;
         t.body += deg(c.pickups.spinDeg) * dt;
         t.angle = t.body;
         continue;
       }
-      if (t.id !== 0) this.forgetConcealed(t);
+      if (!human) this.forgetConcealed(t);
       if (t.shotAt !== null && this.time >= t.shotAt) this.fire(t);
       let mx = 0,
         my = 0;
-      if (t.id === 0) {
-        this.aimPlayer(t, input, dt);
-        if (!input.aim) {
-          mx = Number(!!input.right) - Number(!!input.left);
-          my = Number(!!input.down) - Number(!!input.up);
+      if (human) {
+        this.aimPlayer(t, tankInput, dt);
+        if (!tankInput.aim) {
+          mx = Number(!!tankInput.right) - Number(!!tankInput.left);
+          my = Number(!!tankInput.down) - Number(!!tankInput.up);
         }
-        if (input.fire) this.requestShot(t);
+        if (tankInput.fire) this.requestShot(t);
       } else {
         if (this.time >= t.nextThink) {
           this.chooseAI(t);
@@ -1406,7 +1440,7 @@ class Game {
       }
       if (this.time < t.lockedUntil || t.shotAt !== null) {
         t.vx = t.vy = 0;
-      } else if (t.id === 0) this.move(t, mx, my, dt);
+      } else if (human) this.move(t, mx, my, dt);
       else if (mx || my) {
         if (!this.steer(t, mx, my, dt)) {
           const a = Math.atan2(my, mx);
@@ -1428,7 +1462,7 @@ class Game {
         p.active = false;
         this.emit('pickup', { id: t.id, kind, mystery });
         if (kind === 'banana') {
-          if (t.id === 0) this.playerAim = null;
+          this.playerAims.delete(t.id);
           t.spray = null;
           t.stunUntil = this.time + c.pickups.stunSeconds;
           t.body = this.between(0, TAU);
@@ -1509,7 +1543,7 @@ class Game {
     if (rebuild) this.buildGrid();
     for (const t of living)
       if (t.hp <= 0 && t.alive) {
-        if (t.id === 0) this.playerAim = null;
+        this.playerAims.delete(t.id);
         t.alive = false;
         t.deathTime = this.time;
         t.shotAt = null;

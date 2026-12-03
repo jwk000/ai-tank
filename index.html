@@ -9,6 +9,7 @@
 <body>
 <div id="damage-flash" aria-hidden="true"></div>
 <div class="app">
+  <button id="room-manage" class="room-manage secondary hidden">房间管理</button>
   <button id="intel-toggle" class="intel-toggle" aria-controls="intel-panel" aria-expanded="false">战场数据 <kbd>Q</kbd></button>
 
   <main>
@@ -22,10 +23,10 @@
 </div>
 <div id="overlay" class="overlay">
 <section class="modal intel-modal hidden" id="intel-panel" role="dialog" aria-modal="true" aria-labelledby="intel-title">
-<div class="intel-heading"><div><h2 id="intel-title">战场数据</h2><span>游戏已暂停 · 按 Q 或 Esc 返回</span></div><button id="close-intel" class="secondary">返回战场 <kbd>Q</kbd></button></div>
+<div class="intel-heading"><div><h2 id="intel-title">战场数据</h2><span id="intel-note">游戏已暂停 · 按 Q 或 Esc 返回</span></div><button id="close-intel" class="secondary">返回战场 <kbd>Q</kbd></button></div>
   <header class="topbar">
     <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 12h7v24H6zm21 0h7v24h-7zM13 16h14v16H13zM18 3h4v20h-4z" fill="currentColor"/></svg><div><h1>坦克大乱斗</h1><span>TANK BRAWL / SURVIVAL ARENA</span></div></div>
-    <div class="top-status"><span class="tag">单机战场</span><span id="match-time">00:00</span></div>
+    <div class="top-status"><span class="tag" id="mode-tag">单机战场</span><span id="match-time">00:00</span></div>
     <nav aria-label="游戏选项"><button id="sound" class="icon-button" aria-label="关闭声音" title="声音开关">声音 开</button><button id="fullscreen" class="icon-button">全屏</button><button id="settings" class="icon-button">参数</button></nav>
   </header>
       <div class="arena-top"><span><i class="live-dot"></i><b id="arena-state">等待部署</b></span><span id="map-label">300 × 300 M</span><span id="phase">生存优先 · 伺机出击</span></div>
@@ -43,9 +44,25 @@
     <div class="eyebrow">一场没有永远队友的生存战</div><div class="hero-tank" aria-hidden="true"><div class="track a"></div><div class="track b"></div><div class="hull"></div><div class="turret"></div><div class="barrel"></div></div>
     <h2>活到最后。<br><em>下一分钟，重新站队。</em></h2><p id="intro-copy">16 辆坦克，4 个临时阵营。毒气正在逼近，<br>每 60 秒，敌我关系重新洗牌。</p>
     <div class="intro-facts"><div><strong id="intro-hp">5</strong><span>初始生命</span></div><div><strong id="intro-reload">5s</strong><span>主炮装弹</span></div><div><strong id="intro-range">100m</strong><span>最大射程</span></div></div>
-    <button id="start" class="primary">进入战场 <span>ENTER</span></button><p class="intro-note">使用键盘游玩 · Q 查看数据并暂停 · Esc 暂停</p>
+    <button id="start" class="primary">单机战场 <span>ENTER</span></button><button id="multiplayer" class="secondary">多人联机</button><p id="multiplayer-status" role="alert"></p><p class="intro-note">使用键盘游玩 · Q 查看数据并暂停 · Esc 暂停</p>
   </div>
-  <div class="modal hidden" id="pause-panel"><div class="eyebrow">TAKE A BREATH</div><h2>战场已暂停</h2><p>坦克、毒气和计时都已暂停。</p><button id="resume" class="primary">继续战斗</button><button class="secondary restart">重新开始</button></div>
+  <section class="modal network-modal hidden" id="network-panel" role="dialog" aria-modal="true" aria-labelledby="net-title">
+    <div class="eyebrow">一起进入战场</div><h2 id="net-title">多人联机</h2><p id="net-subtitle"></p>
+    <div id="net-lobby">
+      <label class="net-field">你的昵称<input id="net-name" maxlength="16" placeholder="玩家" autocomplete="off"></label>
+      <button id="net-create" class="primary">创建房间</button>
+      <div class="net-join-row"><label class="net-field">房间码<input id="net-code" maxlength="6" placeholder="六位房间码" autocomplete="off"></label><button id="net-join" class="secondary">进入房间</button></div>
+      <button id="net-home" class="secondary">返回首页</button>
+    </div>
+    <div id="net-room" class="hidden">
+      <ol id="net-members" aria-label="房间成员"></ol>
+      <label class="net-check"><input id="net-fill" type="checkbox">用 AI 补满 10 辆坦克</label><p id="net-ai-count"></p>
+      <button id="net-start" class="primary">开始战斗</button><button id="net-return" class="secondary hidden">返回战场</button>
+      <button id="net-leave" class="secondary">离开房间</button><p class="intro-note">房主离开后，房间自动解散</p>
+    </div>
+    <p id="net-error" role="alert" aria-live="polite"></p>
+  </section>
+  <div class="modal hidden" id="pause-panel"><div class="eyebrow">TAKE A BREATH</div><h2 id="pause-title">战场已暂停</h2><p id="pause-note">坦克、毒气和计时都已暂停。</p><button id="resume" class="primary">继续战斗</button><button class="secondary restart">重新开始</button></div>
   <div class="modal hidden" id="death-panel"><div class="eyebrow">MISSION ENDED</div><h2>你的坦克被摧毁了</h2><p id="death-copy"></p><button id="spectate" class="primary">观战到最后</button><button class="secondary restart">再来一局</button></div>
   <div class="modal result-modal hidden" id="result"><div class="eyebrow">BATTLE REPORT</div><h2 id="result-title">战斗结束</h2><p id="result-subtitle"></p><div class="result-stats" id="result-stats"></div><div id="result-ranks"></div><button class="primary restart">再来一局</button></div>
   <div class="modal settings-modal hidden" id="settings-panel"><div class="eyebrow">TUNE THE BATTLE</div><h2>战场参数</h2><p>修改应用于新对局。全部数值也可在 <code>src/config.ts</code> 中调整。</p><form id="settings-form"><div id="settings-fields"></div><p id="settings-error" role="alert"></p><button type="submit" class="primary">应用并开始新对局</button></form><div class="settings-actions"><button id="export-config" class="secondary">下载完整配置</button><button id="close-settings" class="secondary">返回</button></div></div>
