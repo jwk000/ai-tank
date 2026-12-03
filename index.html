@@ -34,7 +34,7 @@
       <section class="player-card"><div class="section-label"><b id="player-name">你的坦克</b> <span id="team-label"></span></div><div class="player-title"><strong id="player-state">准备就绪</strong><span id="hp-label">5 / 5</span></div><div id="health" class="health"></div><div id="player-buffs" class="player-buffs" aria-label="当前道具效果"></div><div class="reload-label"><span>主炮装填</span><b id="reload-label">已就绪</b></div><div class="reload-track"><i id="reload-bar"></i></div><div class="stats"><div><strong id="score">0</strong><span>个人得分</span></div><div><strong id="kills">0</strong><span>击杀</span></div><div><strong id="alive">16</strong><span>存活坦克</span></div></div></section>
       <section class="zone-card"><div class="timer-row"><div><span class="section-label">毒气推进</span><strong id="gas-timer">10<span>s</span></strong></div><svg viewBox="0 0 50 50" aria-hidden="true"><rect x="4" y="4" width="42" height="42" rx="3"/><rect x="13" y="13" width="24" height="24" rx="2"/><path d="M25 0v9M25 41v9M0 25h9M41 25h9"/></svg></div><div class="zone-detail"><span id="safe-size">安全区 300 × 300 m</span><span id="gas-step">每次推进 5 m</span></div><div class="alliance-row"><span>阵营重组</span><strong id="shuffle-timer">60s</strong></div><div id="team-swatches" class="team-swatches"></div></section>
       <section class="leader-card"><div class="section-label">战场积分榜 <span>个人</span></div><div id="leaderboard"></div></section>
-      <section class="controls-card"><div class="section-label">驾驶手册</div><div><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>移动</span></div><div><span><kbd>Alt</kbd> + <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>炮管朝按键方向旋转</span></div><div><kbd class="space-key">SPACE</kbd><span>停车开火</span></div><div><kbd>Q</kbd><span>数据面板 / 暂停</span></div><p>炮口在 10° 内自动吸附可攻击敌人，停留 0.5 秒后持续按键可继续旋转。装弹时可移动，同色队友会挡弹。房屋、墙与树不可摧毁。» 极速燃料 · ↻ 急速装填 · ◇ 护盾电池；道具随机刷新，护盾不抵挡毒气。</p></section>
+      <section class="controls-card"><div class="section-label">驾驶手册</div><div><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>移动</span></div><div><span><kbd>Alt</kbd> + <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>炮管朝按键方向旋转</span></div><div><kbd class="space-key">SPACE</kbd><span>停车开火</span></div><div><kbd>Q</kbd><span id="controls-q">数据面板 / 暂停</span></div><p>炮口在 10° 内自动吸附可攻击敌人，停留 0.5 秒后持续按键可继续旋转。装弹时可移动，同色队友会挡弹。房屋、墙与树不可摧毁。» 极速燃料 · ↻ 急速装填 · ◇ 护盾电池；道具随机刷新，护盾不抵挡毒气。</p></section>
       <div class="feed" id="feed" aria-live="polite"></div>
     </aside>
       <footer class="arena-footer"><span><i class="legend-line"></i>虚线为下一轮安全区</span><span id="map-hint">看清颜色，再开火。</span></footer>
@@ -49,13 +49,15 @@
   <section class="modal network-modal hidden" id="network-panel" role="dialog" aria-modal="true" aria-labelledby="net-title">
     <div class="eyebrow">一起进入战场</div><h2 id="net-title">多人联机</h2><p id="net-subtitle"></p>
     <div id="net-lobby">
-      <label class="net-field">你的昵称<input id="net-name" maxlength="16" placeholder="玩家" autocomplete="off"></label>
+      <div class="net-profile-heading"><span>设置玩家资料</span><button id="net-random" class="secondary">随机生成名字和头像</button></div>
+      <label class="net-field">你的名字<input id="net-name" maxlength="16" placeholder="输入 1～16 字的名字" autocomplete="off"></label>
+      <fieldset class="net-avatar-field"><legend>选择头像</legend><div id="net-avatars" aria-label="头像选项"></div></fieldset>
       <button id="net-create" class="primary">创建房间</button>
       <div class="net-join-row"><label class="net-field">房间码<input id="net-code" maxlength="6" placeholder="六位房间码" autocomplete="off"></label><button id="net-join" class="secondary">进入房间</button></div>
       <button id="net-home" class="secondary">返回首页</button>
     </div>
     <div id="net-room" class="hidden">
-      <ol id="net-members" aria-label="房间成员"></ol>
+      <ol id="net-members" aria-label="房间的十个位置"></ol>
       <label class="net-check"><input id="net-fill" type="checkbox">用 AI 补满 10 辆坦克</label><p id="net-ai-count"></p>
       <button id="net-start" class="primary">开始战斗</button><button id="net-return" class="secondary hidden">返回战场</button>
       <button id="net-leave" class="secondary">离开房间</button><p class="intro-note">房主离开后，房间自动解散</p>

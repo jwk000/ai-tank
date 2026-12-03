@@ -1,3 +1,4 @@
+import { isAvatar, type AvatarId } from '../src/player-profile';
 import { createServer } from 'node:http';
 import { randomBytes, randomUUID } from 'node:crypto';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -7,7 +8,7 @@ import type { GameConfig } from '../src/config';
 import type { Input } from '../src/types';
 import { battleSnapshot, MAX_PLAYERS, SNAPSHOT_MS, type RoomView, type ServerMessage } from '../src/multiplayer-protocol';
 
-type Session = { id: string; socket: WebSocket; name: string; room?: Room; tankId?: number;
+type Session = { id: string; socket: WebSocket; name: string; avatar: AvatarId; slot?: number; room?: Room; tankId?: number;
   input: Input; inputAt: number; alive: boolean; rateAt: number; count: number };
 type Room = { code: string; hostId: string; fillAI: boolean; phase: RoomView['phase'];
   members: Map<string, Session>; game?: Game; accumulator: number };
@@ -34,7 +35,7 @@ export async function startServer(options: { port?: number; config?: GameConfig;
   }
   function view(room: Room): RoomView {
     return { code: room.code, hostId: room.hostId, fillAI: room.fillAI, phase: room.phase,
-      members: [...room.members.values()].map(({ id, name }) => ({ id, name })) };
+      members: [...room.members.values()].map(({ id, name, avatar, slot }) => ({ id, name, avatar, slot: slot! })) };
   }
   function broadcastRoom(room: Room) {
     for (const s of room.members.values()) send(s, { type: 'room', room: view(room) });
@@ -48,6 +49,7 @@ export async function startServer(options: { port?: number; config?: GameConfig;
       for (const member of room.members.values()) {
         member.room = undefined;
         member.tankId = undefined;
+        member.slot = undefined;
         member.input = {};
         send(member, { type: 'closed', message: '房主已离开，房间已解散' });
       }
@@ -57,6 +59,7 @@ export async function startServer(options: { port?: number; config?: GameConfig;
       room.members.delete(s.id);
       s.room = undefined;
       s.tankId = undefined;
+      s.slot = undefined;
       send(s, { type: reason, message: reason === 'kicked' ? '你已被房主移出房间' : '已离开房间' });
       broadcastRoom(room);
     }
@@ -66,8 +69,11 @@ export async function startServer(options: { port?: number; config?: GameConfig;
     return s.room;
   }
   function name(value: unknown): string {
-    if (typeof value !== 'string' || value.length > 16) throw Error('昵称最长 16 个字符');
-    return value.trim() || '玩家';
+    if (typeof value !== 'string') throw Error('请输入有效的名字');
+    const trimmed = value.trim();
+    if (trimmed.length > 16) throw Error('昵称最长 16 个字符');
+    if (!trimmed) throw Error('请输入名字，或点击随机生成');
+    return trimmed;
   }
   function command(s: Session, raw: unknown) {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('无效的消息');
@@ -75,7 +81,8 @@ export async function startServer(options: { port?: number; config?: GameConfig;
     switch (m.type) {
       case 'create': {
         if (s.room) throw Error('请先离开当前房间');
-        s.name = name(m.name);
+        if (!isAvatar(m.avatar)) throw Error('请选择有效的头像');
+        s.name = name(m.name); s.avatar = m.avatar; s.slot = 0;
         let code: string;
         do { code = randomBytes(3).toString('hex').toUpperCase(); } while (rooms.has(code));
         const room: Room = { code, hostId: s.id, fillAI: false, phase: 'waiting', members: new Map([[s.id, s]]), accumulator: 0 };
@@ -88,7 +95,11 @@ export async function startServer(options: { port?: number; config?: GameConfig;
         if (!room) throw Error('房间不存在或已解散');
         if (room.phase === 'playing') throw Error('房间已开局，暂时不能加入');
         if (room.members.size >= MAX_PLAYERS) throw Error('房间已满，最多 10 人');
-        s.name = name(m.name); room.members.set(s.id, s); s.room = room; broadcastRoom(room); break;
+        if (!isAvatar(m.avatar)) throw Error('请选择有效的头像');
+        s.name = name(m.name); s.avatar = m.avatar;
+        const occupied = new Set([...room.members.values()].map(member => member.slot));
+        s.slot = Array.from({ length: MAX_PLAYERS }, (_, slot) => slot).find(slot => !occupied.has(slot))!;
+        room.members.set(s.id, s); s.room = room; broadcastRoom(room); break;
       }
       case 'fillAI': {
         const room = host(s);
@@ -138,7 +149,7 @@ export async function startServer(options: { port?: number; config?: GameConfig;
   }
   wss.on('connection', socket => {
     const now = performance.now();
-    const s: Session = { id: randomUUID(), socket, name: '玩家', input: {}, inputAt: now, alive: true, rateAt: now, count: 0 };
+    const s: Session = { id: randomUUID(), socket, name: '玩家', avatar: 'fox', input: {}, inputAt: now, alive: true, rateAt: now, count: 0 };
     sessions.set(s.id, s);
     socket.on('error', () => socket.terminate());
     socket.on('pong', () => { s.alive = true; });

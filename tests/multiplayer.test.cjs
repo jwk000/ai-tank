@@ -43,12 +43,12 @@ async function setup(t, options = {}) {
   t.after(() => server.close());
   return server;
 }
-async function create(c, name = '房主') {
-  c.send({ type: 'create', name });
+async function create(c, name = '房主', avatar = 'fox') {
+  c.send({ type: 'create', name, avatar });
   return (await c.wait('room')).room.code;
 }
-async function join(c, code, name = '成员') {
-  c.send({ type: 'join', code, name });
+async function join(c, code, name = '成员', avatar = 'cat') {
+  c.send({ type: 'join', code, name, avatar });
   return c.wait('room');
 }
 
@@ -161,4 +161,33 @@ test('心跳清理失活房主并通知成员，拒绝外部网页来源', async
     denied.once('open', () => { denied.terminate(); reject(Error('不应接受外部来源')); });
     denied.once('error', error => { assert.match(error.message, /401/); resolve(); });
   });
+});
+
+
+test('资料校验、名字头像广播与固定席位空缺复用', async t => {
+  const server = await setup(t);
+  const [a, b, c, d] = await Promise.all(Array.from({ length: 4 }, () => client(server.port)));
+  for (const profile of [
+    { name: '   ', avatar: 'fox' }, { name: '名字'.repeat(9), avatar: 'fox' },
+    { name: '测试', avatar: 'https://example.com/avatar.png' }, { name: '测试', avatar: null },
+  ]) {
+    a.send({ type: 'create', ...profile }); assert.ok((await a.wait('error')).message);
+  }
+  const code = await create(a, '          房主          ', 'panda');
+  const joinedB = (await join(b, code, '小狐狸', 'fox')).room;
+  assert.deepEqual(joinedB.members.map(m => [m.slot, m.name, m.avatar]), [[0, '房主', 'panda'], [1, '小狐狸', 'fox']]);
+  await join(c, code, '小老虎', 'tiger');
+  b.send({ type: 'leave' }); await b.wait('left');
+  const vacant = (await c.wait('room', m => m.room.members.length === 2)).room;
+  assert.equal(vacant.members.find(m => m.id === c.id).slot, 2);
+  d.send({ type: 'join', code, name: '非法头像', avatar: 'bad' }); await d.wait('error');
+  const filled = (await join(d, code, '<小猫>', 'cat')).room;
+  assert.equal(filled.members.find(m => m.id === d.id).slot, 1);
+  assert.equal(filled.members.find(m => m.id === c.id).slot, 2);
+  a.send({ type: 'kick', id: d.id }); await d.wait('kicked');
+  const kicked = (await c.wait('room', m => m.room.members.length === 2 && !m.room.members.some(x => x.id === d.id))).room;
+  assert.equal(kicked.members.find(m => m.id === c.id).slot, 2);
+  const rejoined = (await join(b, code, '兔子', 'rabbit')).room;
+  assert.equal(rejoined.members.find(m => m.id === b.id).slot, 1);
+  assert.equal(new Set(rejoined.members.map(m => m.slot)).size, 3);
 });

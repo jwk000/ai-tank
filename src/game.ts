@@ -53,13 +53,16 @@ import TankChatter, { drawBubbles } from './chatter';
     `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
   const team = (t: Tank) => config.presentation.teams[t.team];
   const panels = ['intro', 'pause-panel', 'death-panel', 'result', 'settings-panel', 'intel-panel', 'network-panel'];
+  function clearInput() {
+    keys = {};
+    firePending = false;
+    multiplayer?.inputState({});
+  }
   function showPanel(id: string | null) {
     $('intel-toggle').setAttribute('aria-expanded', String(id === 'intel-panel'));
     $('overlay').classList.toggle('hidden', !id);
     panels.forEach((p) => $(p).classList.toggle('hidden', p !== id));
-    keys = {};
-    firePending = false;
-    multiplayer?.inputState({});
+    clearInput();
     audio.setActive(mode === 'playing' && sound);
   }
   function toast(text: string) {
@@ -84,6 +87,10 @@ import TankChatter, { drawBubbles } from './chatter';
   function newGame(start = false) {
     game = new TankEngine.Game(config);
     game.playerId = localPlayerId;
+    $('controls-q').textContent = multiplayer.battle ? '数据面板（对局继续）' : '数据面板 / 暂停';
+    canvas.setAttribute('aria-label', multiplayer.battle
+      ? '联机坦克战场。方向键移动，Alt 加方向键瞄准，空格射击，Q 查看数据，Esc 房间管理。联机对局无法暂停。'
+      : '坦克战场。方向键移动，Alt 加方向键瞄准，空格射击，Q 打开数据并暂停，Esc 暂停。');
     spectatedId = null;
     audio.reset();
     fx.reset();
@@ -129,10 +136,10 @@ import TankChatter, { drawBubbles } from './chatter';
     }
   }
   function pause() {
-    if (mode !== 'playing') return;
+    if (multiplayer.battle || mode !== 'playing') return;
     mode = 'paused';
-    $('pause-title').textContent = multiplayer.battle ? '暂离战场' : '战场已暂停';
-    $('pause-note').textContent = multiplayer.battle ? '联机对局继续进行，你的坦克停止接收操作。' : '坦克、毒气和计时都已暂停。';
+    $('pause-title').textContent = '战场已暂停';
+    $('pause-note').textContent = '坦克、毒气和计时都已暂停。';
     showPanel('pause-panel');
     updateHUD();
   }
@@ -304,6 +311,12 @@ import TankChatter, { drawBubbles } from './chatter';
     }
     if (e.code === 'Escape') {
       e.preventDefault();
+      if (multiplayer.battle) {
+        if (mode === 'intel') toggleIntel();
+        else if (mode === 'network') returnFromRoom();
+        else if (mode === 'playing') multiplayer.show();
+        return;
+      }
       if (mode === 'playing') pause();
       else if (mode === 'paused') resume();
       else if (mode === 'settings') $('close-settings').click();
@@ -324,12 +337,11 @@ import TankChatter, { drawBubbles } from './chatter';
     delete keys[e.code];
   });
   window.addEventListener('blur', () => {
-    keys = {};
-    firePending = false;
+    clearInput();
     pause();
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) pause();
+    if (document.hidden) { clearInput(); pause(); }
   });
   canvas.addEventListener('pointerdown', (event) => {
     canvas.focus();
@@ -1364,11 +1376,12 @@ import TankChatter, { drawBubbles } from './chatter';
       events();
     },
   });
-  $('net-return').onclick = () => {
+  function returnFromRoom() {
     if (!multiplayer.battle) return;
     if (game.over) { report(); return; }
     mode = 'playing'; showPanel(null); canvas.focus();
-  };
+  }
+  $('net-return').onclick = returnFromRoom;
   try {
     newGame();
     resize();

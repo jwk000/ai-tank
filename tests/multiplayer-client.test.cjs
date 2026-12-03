@@ -5,13 +5,13 @@ const loadTs = require('./helpers/load-ts.cjs');
 function harness() {
   const nodes = new Map(), timers = new Set(), intervals = new Set(), sockets = [], messages = [];
   let panels = 0;
-  const element = () => ({ textContent: '', classList: { toggle() {}, add() {} }, setAttribute() {}, append() {}, replaceChildren() {} });
+  const element = () => ({ attributes: {}, children: [], textContent: '', classList: { toggle() {}, add() {} }, setAttribute(k, v) { this.attributes[k] = v; }, append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; } });
   const doc = { getElementById(id) { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); }, createElement: element };
   class Socket {
     static OPEN = 1;
-    constructor() { this.readyState = 1; sockets.push(this); }
+    constructor() { this.readyState = 1; this.sent = []; sockets.push(this); }
     close() { this.readyState = 3; this.onclose?.(); }
-    send() {}
+    send(raw) { this.sent.push(JSON.parse(raw)); }
     receive(raw) { this.onmessage({ data: raw }); }
   }
   const { Multiplayer } = loadTs(require.resolve('../src/multiplayer.ts'), {
@@ -45,4 +45,27 @@ test('重复握手拒绝并释放计时器，离开后的旧连接消息不起�
   s.receive('{"type":"welcome","id":"甲"}');
   assert.equal(h.intervals.size, 0); assert.match(h.messages[0], /连接中断/);
   s.receive('{"type":"welcome","id":"旧消息"}'); assert.equal(h.panelCount(), 1);
+});
+
+
+test('玩家资料可手填选头像或随机，创建加入都携带资料，固定显示十席', async () => {
+  const h = harness(); await h.client.connect(); const s = h.sockets[0];
+  s.receive('{"type":"welcome","id":"甲"}');
+  const name = h.nodes.get('net-name'), choices = h.nodes.get('net-avatars').children;
+  assert.equal(choices.length, 8); assert.ok(name.value.length > 0 && name.value.length <= 16);
+  assert.equal(choices.filter(b => b.attributes['aria-pressed'] === 'true').length, 1);
+  name.value = '手填名字'; choices[3].onclick(); h.nodes.get('net-create').onclick();
+  assert.deepEqual(s.sent.at(-1), { type: 'create', name: '手填名字', avatar: 'panda' });
+  name.value = '  '; const sent = s.sent.length; h.nodes.get('net-create').onclick(); assert.equal(s.sent.length, sent);
+  assert.match(h.nodes.get('net-error').textContent, /名字/);
+  h.nodes.get('net-random').onclick(); assert.ok(name.value.trim());
+  h.nodes.set('net-code', { value: 'ab1234' }); h.nodes.get('net-join').onclick();
+  assert.equal(s.sent.at(-1).type, 'join'); assert.equal(s.sent.at(-1).code, 'AB1234');
+  s.receive(JSON.stringify({ type: 'room', room: { code: 'AB1234', hostId: '甲', fillAI: false, phase: 'waiting',
+    members: [{ id: '甲', name: '房主', avatar: 'fox', slot: 0 }, { id: '乙', name: '猫', avatar: 'cat', slot: 4 }] } }));
+  const seats = h.nodes.get('net-members').children;
+  assert.equal(seats.length, 10); assert.equal(seats.filter(s => s.className.includes('occupied')).length, 2);
+  assert.equal(seats[4].children[2].textContent, '猫'); assert.equal(seats[4].children[1].textContent, '🐱');
+  assert.equal(seats[1].children[2].textContent, '等待玩家');
+  h.client.disconnect();
 });

@@ -1,3 +1,4 @@
+import type { AvatarId } from './player-profile';
 import type { Game } from './engine';
 import type { GameConfig } from './config';
 import type { Input, Tank } from './types';
@@ -9,7 +10,7 @@ export interface RoomView {
   hostId: string;
   fillAI: boolean;
   phase: 'waiting' | 'playing' | 'ended';
-  members: { id: string; name: string }[];
+  members: { id: string; name: string; avatar: AvatarId; slot: number }[];
 }
 type TankView = Omit<Tank, 'spray' | 'path' | 'goal' | 'target' | 'followTarget' |
   'nextThink' | 'nextPath' | 'aim' | 'moveX' | 'moveY' | 'wanderAt' | 'checkAt' |
@@ -21,8 +22,8 @@ export interface BattleSnapshot extends Pick<Game, 'time' | 'preparationRemainin
   tanks: TankView[];
 }
 export type ClientMessage =
-  | { type: 'create'; name: string }
-  | { type: 'join'; code: string; name: string }
+  | { type: 'create'; name: string; avatar: AvatarId }
+  | { type: 'join'; code: string; name: string; avatar: AvatarId }
   | { type: 'fillAI'; enabled: boolean }
   | { type: 'kick'; id: string }
   | { type: 'start' | 'leave' }

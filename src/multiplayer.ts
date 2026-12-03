@@ -1,3 +1,5 @@
+import { AVATARS, randomProfile, type AvatarId } from './player-profile';
+import { MAX_PLAYERS } from './multiplayer-protocol';
 import type { GameConfig } from './config';
 import type { Input } from './types';
 import type { BattleSnapshot, ClientMessage, RoomView, ServerMessage } from './multiplayer-protocol';
@@ -13,6 +15,8 @@ export class Multiplayer {
   room: RoomView | null = null;
   id = '';
   battle = false;
+  private avatar: AvatarId = 'fox';
+  private avatarButtons: HTMLButtonElement[] = [];
   private socket: WebSocket | null = null;
   private connecting = false;
   private timer?: ReturnType<typeof setTimeout>;
@@ -21,12 +25,37 @@ export class Multiplayer {
   constructor(private doc: Document, private hooks: Hooks) {
     this.el('multiplayer').onclick = () => void this.connect();
     this.el('room-manage').onclick = () => this.show();
-    this.el('net-create').onclick = () => this.send({ type: 'create', name: this.input('net-name').value });
-    this.el('net-join').onclick = () => this.send({ type: 'join', name: this.input('net-name').value, code: this.input('net-code').value.trim().toUpperCase() });
+    this.el('net-create').onclick = () => this.enterRoom(false);
+    this.el('net-join').onclick = () => this.enterRoom(true);
     this.el('net-fill').onchange = () => this.send({ type: 'fillAI', enabled: this.input('net-fill').checked });
     this.el('net-start').onclick = () => this.send({ type: 'start' });
     this.el('net-leave').onclick = () => this.send({ type: 'leave' });
     this.el('net-home').onclick = () => { this.disconnect(); this.hooks.home(''); };
+    this.avatarButtons = AVATARS.map(avatar => {
+      const button = this.doc.createElement('button');
+      button.type = 'button'; button.className = 'net-avatar-option'; button.textContent = avatar.icon;
+      button.setAttribute('aria-label', `选择${avatar.name}头像`);
+      button.onclick = () => this.selectAvatar(avatar.id);
+      return button;
+    });
+    this.el('net-avatars').replaceChildren(...this.avatarButtons);
+    const randomize = () => {
+      const profile = randomProfile(); this.input('net-name').value = profile.name;
+      this.selectAvatar(profile.avatar);
+    };
+    this.el('net-random').onclick = randomize;
+    randomize();
+  }
+  private selectAvatar(id: AvatarId) {
+    this.avatar = id;
+    this.avatarButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(AVATARS[i].id === id)));
+  }
+  private enterRoom(join: boolean) {
+    const name = this.input('net-name').value.trim();
+    if (!name || name.length > 16) { this.error('请输入 1～16 字的名字，或点击随机生成'); return; }
+    this.send(join
+      ? { type: 'join', name, avatar: this.avatar, code: this.input('net-code').value.trim().toUpperCase() }
+      : { type: 'create', name, avatar: this.avatar });
   }
   private el(id: string) { return this.doc.getElementById(id)!; }
   private input(id: string) { return this.el(id) as HTMLInputElement; }
@@ -47,11 +76,26 @@ export class Multiplayer {
     (this.el('net-start') as HTMLButtonElement).disabled = !host || room.phase === 'playing';
     this.el('net-start').textContent = room.phase === 'playing' ? '对局进行中' : host ? '开始战斗' : '等待房主开始';
     this.el('net-return').classList.toggle('hidden', !this.battle);
-    this.el('net-members').replaceChildren(...room.members.map(member => {
-      const row = this.doc.createElement('li'), label = this.doc.createElement('span');
-      label.textContent = member.name + (member.id === room.hostId ? ' · 房主' : '') + (member.id === this.id ? '（你）' : '');
-      row.append(label);
-      if (host && member.id !== this.id) {
+    this.el('net-members').replaceChildren(...Array.from({ length: MAX_PLAYERS }, (_, slot) => {
+      const member = room.members.find(member => member.slot === slot);
+      const row = this.doc.createElement('li'), number = this.doc.createElement('span');
+      row.className = 'net-seat ' + (member ? 'occupied' : 'empty');
+      row.setAttribute('data-slot', String(slot));
+      number.className = 'net-seat-number'; number.textContent = String(slot + 1).padStart(2, '0'); row.append(number);
+      const avatar = this.doc.createElement('span'), label = this.doc.createElement('strong'), meta = this.doc.createElement('small');
+      avatar.className = 'net-seat-avatar';
+      if (member) {
+        const selected = AVATARS.find(avatar => avatar.id === member.avatar)!;
+        avatar.textContent = selected.icon; avatar.setAttribute('role', 'img'); avatar.setAttribute('aria-label', selected.name + '头像');
+        label.textContent = member.name;
+        meta.textContent = [member.id === room.hostId ? '房主' : '玩家', member.id === this.id ? '你' : ''].filter(Boolean).join(' · ');
+      } else {
+        avatar.textContent = '+'; avatar.setAttribute('aria-hidden', 'true');
+        label.textContent = '等待玩家';
+        meta.textContent = room.fillAI && room.phase !== 'playing' ? '开局由 AI 补位' : '空位';
+      }
+      row.append(avatar, label, meta);
+      if (host && member && member.id !== this.id) {
         const button = this.doc.createElement('button'); button.className = 'secondary'; button.textContent = '踢出';
         button.setAttribute('aria-label', `踢出 ${member.name}`);
         button.onclick = () => this.send({ type: 'kick', id: member.id }); row.append(button);
