@@ -56,6 +56,9 @@ export interface Tank extends Point {
   vx: number;
   vy: number;
   reload: number;
+  dashRemaining: number;
+  dashCooldown: number;
+  dashAngle: number;
   shotAt: number | null;
   lockedUntil: number;
   stunUntil: number;
@@ -103,6 +106,7 @@ export interface Input {
   right?: boolean;
   aim?: boolean;
   fire?: boolean;
+  dash?: boolean;
 }
 export interface Bounds {
   lo: number;
@@ -114,6 +118,7 @@ export type RayHit =
   | { kind: 'pickup'; object: Pickup; t: number };
 export interface EventData {
   shot: Point & { id: number; angle: number };
+  dash: Point & { id: number; angle: number };
   impact: Point & { kind: RayHit['kind'] };
   hit: { id: number; target: number; lethal: boolean };
   kill: Point & { id: number; target: number };

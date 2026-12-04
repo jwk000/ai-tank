@@ -38,6 +38,7 @@ import TankChatter, { drawBubbles } from './chatter';
   let chatter = new TankChatter(config.presentation.chatter);
   let keys: Record<string, boolean> = {},
     firePending = false,
+    dashPending = false,
     last = performance.now(),
     accumulator = 0,
     hudAt = 0,
@@ -56,6 +57,7 @@ import TankChatter, { drawBubbles } from './chatter';
   function clearInput() {
     keys = {};
     firePending = false;
+    dashPending = false;
     multiplayer?.inputState({});
   }
   function showPanel(id: string | null) {
@@ -89,8 +91,8 @@ import TankChatter, { drawBubbles } from './chatter';
     game.playerId = localPlayerId;
     $('controls-q').textContent = multiplayer.battle ? '数据面板（对局继续）' : '数据面板 / 暂停';
     canvas.setAttribute('aria-label', multiplayer.battle
-      ? '联机坦克战场。方向键移动，Alt 加方向键瞄准，空格射击，Q 查看数据，Esc 房间管理。联机对局无法暂停。'
-      : '坦克战场。方向键移动，Alt 加方向键瞄准，空格射击，Q 打开数据并暂停，Esc 暂停。');
+      ? '联机坦克战场。方向键移动，Alt 加方向键瞄准，Shift 冲刺，空格射击，Q 查看数据，Esc 房间管理。联机对局无法暂停。'
+      : '坦克战场。方向键移动，Alt 加方向键瞄准，Shift 冲刺，空格射击，Q 打开数据并暂停，Esc 暂停。');
     spectatedId = null;
     audio.reset();
     fx.reset();
@@ -108,6 +110,7 @@ import TankChatter, { drawBubbles } from './chatter';
     accumulator = 0;
     keys = {};
     firePending = false;
+    dashPending = false;
     $('rampage').style.color = config.presentation.rampageColor;
     const flash = config.effects.damageFlash;
     $('damage-flash').style.background =
@@ -298,6 +301,8 @@ import TankChatter, { drawBubbles } from './chatter';
     'ArrowRight',
     'AltLeft',
     'AltRight',
+    'ShiftLeft',
+    'ShiftRight',
     'Space',
   ];
   window.addEventListener('keydown', (e) => {
@@ -328,6 +333,7 @@ import TankChatter, { drawBubbles } from './chatter';
     }
     if (gameKeys.includes(e.code) || e.key === 'Alt') e.preventDefault();
     if (mode !== 'playing') return;
+    if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat && !keys[e.code]) dashPending = true;
     keys[e.code] = true;
     if (e.code === 'Space' && !e.repeat) firePending = true;
   });
@@ -546,6 +552,10 @@ import TankChatter, { drawBubbles } from './chatter';
       if (e.type === 'shot') {
         beep('shot', game.tanks[e.id]);
         fx.burst('muzzle', e.x, e.y, e.angle, e.time);
+      }
+      if (e.type === 'dash') {
+        beep('dash', e);
+        if (game.tankOpacity(game.tanks[e.id])) fx.burst('dash', e.x, e.y, e.angle, e.time);
       }
       if (e.type === 'impact') {
         beep('impact', e);
@@ -956,6 +966,16 @@ import TankChatter, { drawBubbles } from './chatter';
       ctx.beginPath();
       ctx.arc(0, 0, 3.7 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * loaded);
       ctx.stroke();
+      const dashReady = Math.max(0, Math.min(1, 1 - t.dashCooldown / config.dash.cooldown));
+      ctx.strokeStyle = '#173a45';
+      ctx.lineWidth = 0.3 * k;
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.4 * k, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = '#65dcff';
+      ctx.beginPath();
+      ctx.arc(0, 0, 4.4 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * dashReady);
+      ctx.stroke();
       ctx.fillStyle = '#f3f9dd';
       ctx.beginPath();
       ctx.moveTo(0, -6 * k);
@@ -1300,8 +1320,10 @@ import TankChatter, { drawBubbles } from './chatter';
           right: keys.ArrowRight,
           aim: keys.AltLeft || keys.AltRight,
           fire: firePending,
+          dash: dashPending,
         });
         firePending = false;
+        dashPending = false;
         accumulator -= config.simulation.step;
         steps++;
         events();
@@ -1311,9 +1333,10 @@ import TankChatter, { drawBubbles } from './chatter';
       if (now >= inputAt) {
         multiplayer.inputState(mode === 'playing' ? {
           up: !!keys.ArrowUp, down: !!keys.ArrowDown, left: !!keys.ArrowLeft, right: !!keys.ArrowRight,
-          aim: !!(keys.AltLeft || keys.AltRight), fire: firePending,
+          aim: !!(keys.AltLeft || keys.AltRight), fire: firePending, dash: dashPending,
         } : {});
         firePending = false;
+        dashPending = false;
         inputAt = now + SNAPSHOT_MS;
       }
       if (latestSnapshot) {

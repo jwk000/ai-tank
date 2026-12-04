@@ -39,7 +39,13 @@ assert.equal(audio.ctx.oscillators.length,oscillatorCount,'frames do not leak lo
 audio.reset();assert.equal(media.currentTime,0);assert.equal(audio.angles.size,0);
 const before=audio.ctx.buffers.length;audio.play('impact',tank,tank);assert.equal(audio.ctx.buffers.length,before+1,'impact plays decoded explosion sample');assert.equal(audio.ctx.buffers.at(-1).buffer,audio.buffers.explosion);
 audio.reset();assert.equal(audio.voices.size,0);
-const failed=new window.TankAudio(config.audio);const saved=window.TANK_SOUNDS;soundModule.default={};failed.setActive(true);failed.unlock();await failed.loading;assert.equal(failed.sampleErrors.length,3);failed.setActive(false);soundModule.default=saved;
+const dashOscillators=audio.ctx.oscillators.length,dashBuffers=audio.ctx.buffers.length;
+audio.play('dash',tank,tank);
+assert.equal(audio.ctx.buffers.length,dashBuffers+1,'冲刺使用 AI 生成的采样');
+assert.equal(audio.ctx.buffers.at(-1).buffer,audio.buffers.dashWush);
+assert.equal(audio.ctx.oscillators.length,dashOscillators,'冲刺不得合成振荡器声音');
+audio.reset();
+const failed=new window.TankAudio(config.audio);const saved=window.TANK_SOUNDS;soundModule.default={};failed.setActive(true);failed.unlock();await failed.loading;assert.equal(failed.sampleErrors.length,4);failed.setActive(false);soundModule.default=saved;
 console.log('PASS embedded sample decoding, sample impact, missing asset handling, moving / turning / flying loop lifecycles, bounded shot voices, distance, pause / resume, mute and restart');
 
 })().catch(error=>{console.error(error);process.exitCode=1;});

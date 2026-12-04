@@ -222,3 +222,22 @@ test('资料校验、名字头像广播与固定席位空缺复用', async t => 
   assert.equal(rejoined.members.find(m => m.id === b.id).slot, 1);
   assert.equal(new Set(rejoined.members.map(m => m.slot)).size, 3);
 });
+
+test('服务器消费单次冲刺请求并同步非房主冷却，冷却结束不自动重复', async t => {
+  const c=emptyConfig();c.dash={duration:.1,distance:2,cooldown:.3};
+  const server=await setup(t,{config:c}),a=await client(server.port),b=await client(server.port);
+  const code=await create(a);await join(b,code);a.send({type:'start'});
+  await a.wait('started');const initial=(await b.wait('started')).snapshot;
+  b.send({type:'input',input:{dash:true}});
+  b.send({type:'input',input:{dash:false}});
+  const active=(await a.wait('snapshot',m=>m.snapshot.tanks[1].dashCooldown>0)).snapshot;
+  assert.ok(active.events.some(e=>e.type==='dash'&&e.id===1));
+  assert.equal(active.tanks[0].dashCooldown,0);
+  const ended=(await a.wait('snapshot',m=>m.snapshot.time>.4)).snapshot;
+  const p=ended.tanks[1],start=initial.tanks[1];
+  assert.ok(Math.abs(Math.hypot(p.x-start.x,p.y-start.y)-2)<1e-8);
+  assert.equal(p.dashRemaining,0);assert.equal(p.dashCooldown,0);
+  const later=(await a.wait('snapshot',m=>m.snapshot.time>.6)).snapshot.tanks[1];
+  assert.equal(later.x,p.x);assert.equal(later.y,p.y);assert.equal(later.dashCooldown,0);
+  b.send({type:'input',input:{dash:'yes'}});assert.match((await b.wait('error')).message,/输入/);
+});

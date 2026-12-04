@@ -2,7 +2,7 @@ import type { GameConfig } from './config';
 import type { Game } from './engine';
 import type { Point } from './types';
 
-type BurstKind = 'muzzle' | 'impact' | 'explosion';
+type BurstKind = 'muzzle' | 'impact' | 'explosion' | 'dash';
 interface Particle extends Point {
   vx: number;
   vy: number;
@@ -11,6 +11,7 @@ interface Particle extends Point {
   radius: number;
   smoke: boolean;
   trail?: boolean;
+  dash?: boolean;
 }
 interface Burst extends Point {
   kind: BurstKind;
@@ -55,7 +56,7 @@ class TankEffects {
     this.bursts.push({ kind, x, y, angle, time });
     if (this.bursts.length > this.c.maxBursts) this.bursts.shift();
     for (let i = 0; i < d.particles; i++) {
-      const a = angle + ((this.random() - 0.5) * d.spreadDeg * Math.PI) / 180,
+      const a = angle + (kind === 'dash' ? Math.PI : 0) + ((this.random() - 0.5) * d.spreadDeg * Math.PI) / 180,
         speed = d.speed * (this.c.minSpeedRatio + (1 - this.c.minSpeedRatio) * this.random());
       this.add({
         x,
@@ -66,9 +67,10 @@ class TankEffects {
         life: d.seconds * (this.c.minLifeRatio + (1 - this.c.minLifeRatio) * this.random()),
         radius: d.particleRadius,
         smoke: false,
+        dash: kind === 'dash',
       });
     }
-    if (kind !== 'muzzle')
+    if (kind !== 'muzzle' && kind !== 'dash')
       for (let i = 0; i < this.c.smoke.count; i++) {
         const a = this.random() * Math.PI * 2,
           speed = this.c.smoke.speed;
@@ -98,17 +100,25 @@ class TankEffects {
         const dx = t.x - prev.x,
           dy = t.y - prev.y,
           distance = Math.hypot(dx, dy);
-        if (distance > def.maxSegment) continue;
+        const dashing = t.dashRemaining > 0 ||
+          t.dashCooldown > game.c.dash.cooldown - game.c.dash.duration - 1e-9;
+        if (distance > (dashing ? Math.max(def.maxSegment, game.c.dash.distance) : def.maxSegment)) continue;
         // 累积不足一个间距的位移，使履带痕迹与帧率无关。
         const count = Math.floor(distance / def.spacing);
-        for (let i = 1; i <= count; i++)
-          this.trackMarks.push({
-            x: prev.x + (dx * i * def.spacing) / distance,
-            y: prev.y + (dy * i * def.spacing) / distance,
-            angle: t.body,
-            time: game.time,
-            size: game.c.tank.size,
+        for (let i = 1; i <= count; i++) {
+          const x = prev.x + (dx * i * def.spacing) / distance,
+            y = prev.y + (dy * i * def.spacing) / distance;
+          if (game.isConcealed({ ...t, x, y })) continue;
+          this.trackMarks.push({ x, y, angle: t.body, time: game.time, size: game.c.tank.size });
+          if (dashing) for (const side of [-1, 1]) this.add({
+            x: x - Math.sin(t.dashAngle) * game.c.tank.size * side * 0.65,
+            y: y + Math.cos(t.dashAngle) * game.c.tank.size * side * 0.65,
+            vx: -Math.cos(t.dashAngle) * this.c.dash.speed,
+            vy: -Math.sin(t.dashAngle) * this.c.dash.speed,
+            time: game.time, life: this.c.dash.seconds,
+            radius: this.c.dash.particleRadius, smoke: false, dash: true,
           });
+        }
         this.trackPositions.set(
           t.id,
           count
@@ -199,6 +209,7 @@ class TankEffects {
     }
     ctx.globalCompositeOperation = 'lighter';
     for (const b of this.bursts) {
+      if (b.kind === 'dash') continue;
       const d = c[b.kind],
         v = Math.max(0, (this.time - b.time) / d.seconds),
         fade = 1 - v;
@@ -243,10 +254,11 @@ class TankEffects {
         disc(x, y, p.radius * fade, c.yellow, fade);
       } else {
         ctx.globalAlpha = fade;
-        ctx.strokeStyle = v < c.hotRatio ? c.yellow : c.orange;
+        ctx.strokeStyle = p.dash ? c.dash.color : v < c.hotRatio ? c.yellow : c.orange;
         ctx.lineWidth = p.radius;
         ctx.beginPath();
-        ctx.moveTo(x - p.vx * c.sparkTailSeconds, y - p.vy * c.sparkTailSeconds);
+        const tail = p.dash ? c.dash.tailSeconds : c.sparkTailSeconds;
+        ctx.moveTo(x - p.vx * tail, y - p.vy * tail);
         ctx.lineTo(x, y);
         ctx.stroke();
       }

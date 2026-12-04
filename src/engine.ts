@@ -87,6 +87,9 @@ function validateConfig(c: GameConfig) {
     [c.tank.size, '坦克大小'],
     [c.tank.hp, '生命'],
     [c.tank.speed, '速度'],
+    [c.dash.duration, '冲刺时间'],
+    [c.dash.distance, '冲刺距离'],
+    [c.dash.cooldown, '冲刺冷却'],
     [c.weapon.reload, '装弹'],
     [c.weapon.speed, '弹速'],
     [c.weapon.range, '射程'],
@@ -274,6 +277,7 @@ class Game {
     t.alive = false;
     t.deathTime = this.time;
     t.cause = '离开房间';
+    t.dashRemaining = 0;
     t.spray = null;
     t.vx = t.vy = 0;
     this.emit('death', { id, cause: t.cause });
@@ -467,6 +471,9 @@ class Game {
         vx: 0,
         vy: 0,
         reload: 0,
+        dashRemaining: 0,
+        dashCooldown: 0,
+        dashAngle: 0,
         shotAt: null,
         lockedUntil: 0,
         stunUntil: 0,
@@ -757,12 +764,46 @@ class Game {
     this.allianceAt = null;
     if (announce) this.emit('shuffle');
   }
+  requestDash(t: Tank, input: Input) {
+    if (this.preparationRemaining > 0 || !t.alive || t.hp <= 0 ||
+      this.time < t.frozenUntil || this.time < t.stunUntil ||
+      t.dashRemaining > 0 || t.dashCooldown > 1e-9 ||
+      t.shotAt !== null || this.time < t.lockedUntil || t.spray) return false;
+    const x = input.aim ? 0 : Number(!!input.right) - Number(!!input.left),
+      y = input.aim ? 0 : Number(!!input.down) - Number(!!input.up);
+    t.dashAngle = x || y ? Math.atan2(y, x) : t.body;
+    t.body = t.dashAngle;
+    t.dashRemaining = this.c.dash.duration;
+    t.dashCooldown = this.c.dash.cooldown;
+    this.emit('dash', { id: t.id, x: t.x, y: t.y, angle: t.dashAngle });
+    return true;
+  }
+  moveDash(t: Tank, dt: number) {
+    const seconds = Math.min(dt, t.dashRemaining),
+      distance = this.c.dash.distance / this.c.dash.duration * seconds,
+      steps = Math.max(1, Math.ceil(distance / (this.c.tank.size / 4))),
+      dx = Math.cos(t.dashAngle) * distance / steps,
+      dy = Math.sin(t.dashAngle) * distance / steps,
+      ox = t.x, oy = t.y;
+    let blocked = false;
+    for (let i = 0; i < steps; i++) {
+      if (!this.free(t.x + dx, t.y + dy, this.c.tank.size / 2, t, true)) {
+        blocked = true;
+        break;
+      }
+      t.x += dx; t.y += dy;
+    }
+    t.vx = (t.x - ox) / dt; t.vy = (t.y - oy) / dt;
+    t.dashRemaining = blocked ? 0 : Math.max(0, t.dashRemaining - seconds);
+    if (t.dashRemaining < 1e-9) t.dashRemaining = 0;
+    return blocked ? 0 : dt - seconds;
+  }
   requestShot(t: Tank) {
     if (
       this.preparationRemaining > 0 ||
       !t.alive || t.hp <= 0 ||
       this.time < t.frozenUntil || !!t.spray ||
-      t.reload > 0 ||
+      t.reload > 0 || t.dashRemaining > 0 ||
       t.shotAt !== null ||
       this.time < t.stunUntil ||
       this.time < t.lockedUntil
@@ -774,7 +815,7 @@ class Game {
     return true;
   }
   fire(t: Tank) {
-    if (this.preparationRemaining > 0 || !t.alive || t.hp <= 0 || this.time < t.frozenUntil || this.time < t.stunUntil) return;
+    if (this.preparationRemaining > 0 || !t.alive || t.hp <= 0 || this.time < t.frozenUntil || this.time < t.stunUntil || t.dashRemaining > 0) return;
     const c = this.c,
       kind = this.weaponKind(t),
       offset = c.tank.size / 2 + c.weapon.width / 2;
@@ -871,6 +912,7 @@ class Game {
       const hp = target.hp;
       this.hurt(target, def.damage, t);
       if (spray.kind === 'freeze' && target.hp < hp && target.hp > 0) {
+        target.dashRemaining = 0;
         target.frozenUntil = this.time + this.c.powerups.freeze.frozenSeconds;
         target.spray = null;
         target.shotAt = null;
@@ -1218,7 +1260,7 @@ class Game {
       if (this.preparationRemaining < 1e-9) this.preparationRemaining = 0;
       if (dt < 1e-9) return;
       justStarted = true;
-      input = { ...input, fire: false };
+      input = { ...input, fire: false, dash: false };
     }
     const c = this.c;
     this.time += dt;
@@ -1250,7 +1292,8 @@ class Game {
     for (const t of living) {
       const human = this.humanIds.has(t.id);
       const control = inputs?.get(t.id) ?? (t.id === 0 ? input : {});
-      const tankInput = justStarted ? { ...control, fire: false } : control;
+      const tankInput = justStarted ? { ...control, fire: false, dash: false } : control;
+      t.dashCooldown = Math.max(0, t.dashCooldown - dt);
       const oldReload = t.reload;
       const fastTime = Math.max(0, Math.min(dt, t.rapidUntil - (this.time - dt)));
       t.reload = Math.max(0, t.reload - dt - fastTime * (c.powerups.rapid.reloadRate - 1));
@@ -1264,12 +1307,14 @@ class Game {
       }
       if (t.hp <= 0) continue;
       if (this.time < t.frozenUntil) {
+        t.dashRemaining = 0;
         t.shotAt = null;
         t.spray = null;
         t.vx = t.vy = 0;
         continue;
       }
       if (this.time < t.stunUntil) {
+        t.dashRemaining = 0;
         t.spray = null;
         t.shotAt = null;
         t.vx = t.vy = 0;
@@ -1287,6 +1332,8 @@ class Game {
           mx = Number(!!tankInput.right) - Number(!!tankInput.left);
           my = Number(!!tankInput.down) - Number(!!tankInput.up);
         }
+        if (tankInput.dash && this.requestDash(t, tankInput))
+          t.dashCooldown = Math.max(0, t.dashCooldown - dt);
         if (tankInput.fire) this.requestShot(t);
       } else {
         if (this.time >= t.nextThink) {
@@ -1369,6 +1416,9 @@ class Game {
       }
       if (this.time < t.lockedUntil || t.shotAt !== null) {
         t.vx = t.vy = 0;
+      } else if (t.dashRemaining > 0) {
+        const remaining = this.moveDash(t, dt);
+        if (remaining > 0) this.move(t, mx, my, remaining);
       } else if (human) this.move(t, mx, my, dt);
       else if (mx || my) {
         if (!this.steer(t, mx, my, dt)) {
@@ -1391,6 +1441,7 @@ class Game {
         p.active = false;
         this.emit('pickup', { id: t.id, kind, mystery });
         if (kind === 'banana') {
+          t.dashRemaining = 0;
           t.spray = null;
           t.stunUntil = this.time + c.pickups.stunSeconds;
           t.body = this.between(0, TAU);
@@ -1471,6 +1522,7 @@ class Game {
     if (rebuild) this.buildGrid();
     for (const t of living)
       if (t.hp <= 0 && t.alive) {
+        t.dashRemaining = 0;
         t.alive = false;
         t.deathTime = this.time;
         t.shotAt = null;

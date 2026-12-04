@@ -147,9 +147,9 @@ export async function startServer(options: { port?: number; config?: GameConfig;
         if (!s.room?.game || s.room.phase !== 'playing' || s.tankId === undefined) return;
         if (!m.input || typeof m.input !== 'object' || Array.isArray(m.input)) throw Error('无效的输入');
         const input = m.input as Record<string, unknown>;
-        const allowed = ['up', 'down', 'left', 'right', 'aim', 'fire'];
+        const allowed = ['up', 'down', 'left', 'right', 'aim', 'fire', 'dash'];
         if (Object.entries(input).some(([k, v]) => !allowed.includes(k) || typeof v !== 'boolean')) throw Error('无效的输入字段');
-        s.input = { ...input, fire: s.input.fire || !!input.fire };
+        s.input = { ...input, fire: s.input.fire || !!input.fire, dash: s.input.dash || !!input.dash };
         s.inputAt = performance.now(); break;
       }
       default: throw Error('未知的消息类型');
@@ -184,7 +184,7 @@ export async function startServer(options: { port?: number; config?: GameConfig;
         const inputs = new Map<number, Input>();
         for (const s of room.members.values()) {
           if (now - s.inputAt > 500) s.input = {};
-          inputs.set(s.tankId!, { ...s.input }); s.input.fire = false;
+          inputs.set(s.tankId!, { ...s.input }); s.input.fire = false; s.input.dash = false;
         }
         game.step(game.c.simulation.step, {}, inputs);
         room.accumulator -= game.c.simulation.step;

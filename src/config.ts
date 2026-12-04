@@ -21,6 +21,7 @@ const TANK_CONFIG = {
     allianceBreakSeconds: 3,
   },
   tank: { size: 5, hp: 5, speed: 10, barrelTurnDeg: 120, shotStopBefore: 0.2, shotStopAfter: 0.2 },
+  dash: { duration: 0.5, distance: 20, cooldown: 10 },
   weapon: { damage: 1, reload: 5, speed: 50, range: 100, width: 0.6, hitScore: 1, killScore: 5 },
   gas: { interval: 10, step: 5, damageInterval: 1, damage: 1, warning: 3 },
   pickups: {
@@ -195,6 +196,7 @@ const TANK_CONFIG = {
     turret: { frequency: 165, pitchRange: 110, volume: 0.012, wave: 'triangle' },
     flight: { sample: 'flight', playbackRate: 0.95, rateRange: 0.12, volume: 0.24 },
     sounds: {
+      dash: { sample: 'dashWush', playbackRate: 1, seconds: 0.5, volume: 0.65 },
       shot: {
         frequency: 155,
         endFrequency: 38,
@@ -280,6 +282,7 @@ const TANK_CONFIG = {
       maxSegment: 5,
     },
     damageFlash: { seconds: 0.32, alpha: 0.68, clearCenterPercent: 55, color: '#f12d38' },
+    dash: { seconds: 0.35, particles: 18, speed: 22, spreadDeg: 55, particleRadius: 0.18, tailSeconds: 0.14, color: '#bdf7ff' },
     muzzle: {
       seconds: 0.18,
       length: 7,

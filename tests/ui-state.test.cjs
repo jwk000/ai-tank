@@ -453,3 +453,42 @@ multiplayerHooks.snapshot(battleSnapshot(authority));get('spectate').onclick();
 assert.equal(paintReload().length,0,'死亡观战不显示其他坦克装填进度');
 multiplayerInstance.battle=false;multiplayerHooks.reset();
 console.log('PASS 本人装填圆环进度、开火重置、急速装填、暂停重开和联机身份隔离');
+
+
+// 冲刺键只产生一次请求，动画与音效接真实事件入口。
+startBattle();game.obstacles=[];game.pickups=[];game.c.gas.interval=1000;
+game.tanks.forEach((t,i)=>Object.assign(t,{x:i?250:100,y:i?250:100,body:0,nextThink:Infinity,checkAt:Infinity,lockedUntil:i?Infinity:0}));
+const dasher=game.tanks[0];playedSounds.length=0;bursts.length=0;
+press('ShiftLeft');tick(20);
+assert.ok(dasher.dashCooldown>9 && dasher.x>100);
+assert.ok(playedSounds.includes('dash'));assert.ok(bursts.some(b=>b[0]==='dash'));
+for(let i=0;i<12;i++)tick(50);
+assert.ok(Math.abs(dasher.x-120)<1e-8);
+const cooldownBefore=dasher.dashCooldown;press('ShiftLeft',true);tick(20);
+assert.ok(dasher.dashCooldown<cooldownBefore,'按住键不会重置冷却');
+dasher.dashCooldown=0;press('ShiftLeft',true);tick(20);assert.equal(dasher.dashCooldown,0);
+listeners.keyup({code:'ShiftLeft'});press('ShiftRight');tick(20);assert.ok(dasher.dashCooldown>9);
+listeners.keyup({code:'ShiftRight'});
+press('Escape');const frozenDash=dasher.dashCooldown;tick(1000);assert.equal(dasher.dashCooldown,frozenDash);
+press('Escape');
+startBattle();const freshDash=game.tanks[0];press('ShiftLeft');listeners.blur();
+press('Escape');tick(20);assert.equal(freshDash.dashCooldown,0,'失焦清除未消费冲刺');
+press('ShiftLeft',true);tick(20);assert.equal(freshDash.dashCooldown,0,'恢复暂停的按住键不触发');
+listeners.keyup({code:'ShiftLeft'});
+const dashRings=()=>arcs.filter(a=>a.args[2]===4.4 && a.color==='#65dcff');
+const paintDash=()=>{arcs.length=0;tick(20);return dashRings();};
+game.step=()=>{};game.obstacles=[];
+for(const [remaining,portion] of [[10,0],[5,.5],[0,1]]) {
+  freshDash.dashCooldown=remaining;
+  const rings=paintDash();assert.equal(rings.length,1);
+  assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-Math.PI*2*portion)<1e-8);
+}
+const dashAuthority=new engine.Game(config,42);dashAuthority.preparationRemaining=0;dashAuthority.obstacles=[];
+dashAuthority.tanks.forEach((t,i)=>Object.assign(t,{x:140+i*3,y:150,aiProfile:null,dashCooldown:i===1?5:0}));
+multiplayerInstance.battle=true;multiplayerHooks.start(structuredClone(config),1,battleSnapshot(dashAuthority));
+let dashRing=paintDash();assert.equal(dashRing.length,1);
+assert.ok(Math.abs(dashRing[0].args[4]-dashRing[0].args[3]-Math.PI)<1e-8);
+dashAuthority.tanks[1].alive=false;dashAuthority.tanks[1].hp=0;
+multiplayerHooks.snapshot(battleSnapshot(dashAuthority));get('spectate').onclick();assert.equal(paintDash().length,0);
+multiplayerInstance.battle=false;multiplayerHooks.reset();
+console.log('PASS Shift 冲刺输入、一次性消费、破空音画、本人CD、暂停失焦与联机身份隔离');
