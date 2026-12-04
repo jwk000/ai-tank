@@ -1,12 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。GitHub Pages 联机接入此前已发布完成，但 master `64692fe` 未包含后续子弹尾迹修复。本轮正在合并修复并补发 Pages；合并待验收，发布待办。ECS 尾迹修复已生效，本轮不重启 ECS。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。子弹尾迹修复已通过普通 merge `50a69e5` 合入并推送 master，GitHub Pages Actions 与线上双入口开火验收通过。合并任务已完成；发布任务待最终文档审查及独立提交。此前修复只在 ECS 生效，本轮已补发 Pages，未重启 ECS。
 
 ## 当前里程碑
 
-GitHub Pages 子弹尾迹补发：用户反馈“GitHub网页没有生效”。已确认 master `64692fe` 缺少修复分支的 3 个提交；当前在独立 worktree `/Users/happyelements/ai-games/ai-tank-pages` 合并 `codex/multiplayer-local`，已处理看板唯一冲突，保留 Pages 接入与尾迹修复双方记录。两分支已分叉，本轮使用普通 merge 保留双方历史，不沿用此前快进计划。合并版本 112/112 测试、类型检查与构建通过，产物 `index-tgVkOho4.js` 与已部署 ECS 一致；合并任务待验收，源码一致性、Pages 接入保留及最终文档审查通过后提交 merge。随后非强制推送，跟进 Actions，并验证线上脚本与真实 Pages / ECS 双入口开火短尾迹；本轮不重启 ECS。P40 由主 Agent 记录，详见 [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)。
+GitHub Pages 子弹尾迹补发：用户反馈“GitHub网页没有生效”，原因是此前尾迹修复仅发布到 ECS，master `64692fe` 缺少修复分支的 3 个提交。现已在独立 worktree `/Users/happyelements/ai-games/ai-tank-pages` 完成普通 merge `50a69e5` 并非强制推送 master，保留分叉双方历史与 Pages 接入。合并版本 112/112 测试、类型检查、构建和审查通过，合并任务已完成。[Actions 47259123665](https://github.com/jwk000/ai-tank/actions/runs/47259123665) 对应 `50a69e5`，结果成功；Pages 普通首页已引用 `index-tgVkOho4.js`，公开下载 SHA256 与本地及 ECS 产物一致。真实 Chrome 的 Pages 创建房间、ECS 加入并共同开局开火通过，254 个快照、稳定子弹 ID、pageErrors 为 0，截图已由主 Agent 目视确认短尾迹正常。发布任务待最终文档审查及独立提交；最终文档推送会再次触发同代码发布，由主 Agent 继续跟进，尚不登记第二次成功。本轮未重启 ECS，P40 已由主 Agent 记录，详见 [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)。
 
-联机子弹尾迹修复：设计已独立提交 `b449c7a`。稳定子弹 ID、跨快照按 ID 跟踪尾迹及补画距离上限已实现；本地 111/111 测试、类型检查和构建通过，云端保留 Pages 接入的合并版本 112/112 测试、类型检查和构建通过。已在确认 2567 端口无在线连接、当前发布目录未变化后切换至 `/opt/ai-tank/releases/20261204-bullet-trails-fix`，云端修复已生效，旧目录保留回滚。公网脚本校验、ECS / Pages 两 Origin 的 WSS 同房间尾迹验证及真实 Chrome 双窗口开火验收通过，截图已由主 Agent 目视确认短尾迹正常；最终服务 active、无在线连接。实现与最终文档审查通过，代码已独立提交 `e40d204`，任务已完成。本轮未增加子弹插值，未发布 Pages 静态站，后者由并行任务负责；见 [修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md)。
+联机子弹尾迹修复：设计已独立提交 `b449c7a`。稳定子弹 ID、跨快照按 ID 跟踪尾迹及补画距离上限已实现；本地 111/111 测试、类型检查和构建通过，云端保留 Pages 接入的合并版本 112/112 测试、类型检查和构建通过。已在确认 2567 端口无在线连接、当前发布目录未变化后切换至 `/opt/ai-tank/releases/20261204-bullet-trails-fix`，云端修复已生效，旧目录保留回滚。公网脚本校验、ECS / Pages 两 Origin 的 WSS 同房间尾迹验证及真实 Chrome 双窗口开火验收通过，截图已由主 Agent 目视确认短尾迹正常；最终服务 active、无在线连接。实现与最终文档审查通过，代码已独立提交 `e40d204`，任务已完成。原修复阶段未增加子弹插值，当时只发布 ECS；Pages 静态站现已由上方补发任务发布，见 [修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md)。
 
 GitHub Pages 联机接入：`https://jwk000.github.io/ai-tank/` 已连接 `wss://60.205.165.204/multiplayer`，与 ECS 网页共用房间。设计 `da28774`、实现 `b1cc654`、实现文档 `9aa41f7` 已分别提交；master 已快进推送 `9aa41f7`，对应 [Actions 运行](https://github.com/jwk000/ai-tank/actions/runs/47253869224) 测试构建和发布全部成功。线上脚本与本机构建字节一致；真实 Chrome 的 Pages 创建房间、ECS 加入、10 席位与双方名字同步、共同开局和战斗验收通过，截图正常、双方 error / warn 日志为空，房间已清理并保留 Pages 首页。发布任务最终审查通过，随同名文档独立提交完成，主 Agent 随后推送并跟进末次文档工作流；本任务为纯部署调整，无新增玩法提示词，见 [接入设计](pages-multiplayer.md) 与 [本轮归档](progress-history/2026-12-04-pages-multiplayer.md)。
 
@@ -76,8 +76,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 合并子弹尾迹修复到 master | 主 Agent、doc-reviewer、board-keeper | 已完成 | 源码与原修复一致、保留 Pages 接入；112 项全量测试、类型检查与构建、文档及最终审查通过后提交 merge | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)、[多人设计](multiplayer.md)、[Pages 设计](pages-multiplayer.md) | 待提交 |
-| 发布 GitHub Pages 子弹尾迹修复 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 非强制推送、对应 Actions 成功；线上脚本匹配且包含 ID 修复，真实 Pages / ECS 双入口开火短尾迹通过，最终归档与审查完成 | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md) | 待提交 |
+| 合并子弹尾迹修复到 master | 主 Agent、doc-reviewer、board-keeper | 已完成 | 源码与原修复一致、保留 Pages 接入；112/112 测试、类型检查、构建及最终审查通过；普通 merge 已提交并推送 | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)、[多人设计](multiplayer.md)、[Pages 设计](pages-multiplayer.md) | `50a69e5` |
+| 发布 GitHub Pages 子弹尾迹修复 | 主 Agent、doc-reviewer、board-keeper | 已完成 | Actions 47259123665 成功、线上脚本校验及真实 Pages / ECS 双入口短尾迹验收通过；最终文档审查通过，随本记录独立提交完成，随后跟进文档推送触发的同代码发布 | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md) | 发布版本：`50a69e5`；最终文档：待提交 |
 | 明确联机子弹尾迹修复方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 稳定子弹 ID、尾迹跨度上限、清理规则、测试与发布边界明确；Markdown、差异检查及设计审查通过，已独立提交 | [多人联机设计](multiplayer.md)、[修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md) | `b449c7a` |
 | 修复联机子弹尾迹重复绘制 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 本地 111/111、云端 112/112 测试及类型构建通过；云端已生效，静态资源、WSS 与 Chrome 双窗口短尾迹验收通过；代码和最终文档审查通过，代码已独立提交 | [多人联机设计](multiplayer.md)、[修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md) | 设计：`b449c7a`；实现：`e40d204` |
 

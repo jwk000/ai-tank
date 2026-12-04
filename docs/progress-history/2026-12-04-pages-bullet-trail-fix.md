@@ -39,3 +39,15 @@
 - Pages Actions 运行与线上脚本：待发布后记录。
 - 发布记录提交信息：发布 GitHub Pages 子弹尾迹修复。
 - ECS：沿用已生效的服务，本轮不重启。
+
+## 追加：Pages 发布与线上验收结果
+
+此前阶段记录原样保留。本次已完成合并和线上验收：普通 merge `50a69e5` 保留两个父提交及双方历史，已非强制推送 master。合并任务已完成；发布任务最终文档审查、Markdown 及差异检查通过，随本记录独立提交完成。
+
+[Actions 运行 47259123665](https://github.com/jwk000/ai-tank/actions/runs/47259123665) 的 head 为 `50a69e5`，结果 success。GitHub Pages 普通 URL 首页现在引用 `index-tgVkOho4.js`，公开下载的 SHA256 为 `9632c79e6e8aec1de0ab75593768062a2b48e98d6d704532934107159aedbe0e`，与本地及已部署 ECS 产物一致，包含稳定子弹 ID 和尾迹修复。
+
+真实 Chrome 使用 Pages 创建房间、ECS 加入，双入口共同开局和开火验收通过：254 个快照、稳定子弹 ID、pageErrors 为 0。截图 `/tmp/ai-tank-trails-fixed-pages.png` 已由主 Agent 目视核对，短尾迹正常。本次未重启 ECS。
+
+用户反馈的原因是此前修复只在 ECS 生效，Pages 静态页面仍是缺少修复的版本；本轮已完成 Pages 补发。上述验收针对本轮显示修复，不作为长时间性能结论。
+
+最终发布记录已审查通过，以“发布 GitHub Pages 子弹尾迹修复”独立提交并推送。文档推送会再次触发同代码的 Pages 发布，由主 Agent 持续跟进；当前不预写第二次发布成功。
