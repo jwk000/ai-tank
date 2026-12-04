@@ -202,3 +202,27 @@ test('拒绝无效寿命范围与超长闪烁，允许固定范围和零闪烁',
   c.pickups.blinkSeconds=0;const g=new Game(c,42),p=g.pickups[0];g.time=p.expiresAt-.01;
   assert.equal(g.pickupOpacity(p),1);g.time=p.expiresAt;assert.equal(g.pickupOpacity(p),0);
 });
+
+
+test('九类随机池首批与空投均可抽中糖果香蕉皮，不再固定追加', () => {
+  const kinds = ['boost','rapid','shield','flame','explosive','freeze','electric','banana','candy'];
+  for (const initial of [true, false]) for (const [i, kind] of kinds.entries()) {
+    const g = arena(); g.pickups = []; g.time = initial ? 0 : 60;
+    g.c.pickups.mysteryCount = g.c.pickups.bombCount = 0;
+    g.c.powerups.initialCount = g.c.powerups.spawnBatch = 1;
+    let calls = 0;
+    g.rand = () => calls++ % 4 === 0 ? (i + .5) / kinds.length : .5;
+    g.spawnSupplies(initial);
+    assert.equal(g.pickups.length, 1); assert.equal(g.pickups[0].type, kind);
+    assert.equal(g.pickups[0].landAt, initial ? 0 : 62.5);
+    assert.equal(g.pickups[0].expiresAt - g.pickups[0].landAt, 30);
+  }
+});
+test('糖果香蕉皮与强化共同占用上限，空中道具也占用名额', () => {
+  const g = arena(); g.c.powerups.maxActive = 3;
+  g.pickups = [item('banana'), item('candy'), item('shield')];
+  assert.equal(g.spawnPowerups(9), 0);
+  g.pickups[0].active = false;
+  assert.equal(g.spawnPowerups(9), 1);
+  assert.equal(g.pickups.filter(p => p.active).length, 3);
+});

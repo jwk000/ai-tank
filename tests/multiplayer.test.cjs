@@ -10,7 +10,7 @@ function emptyConfig(n = 2) {
   const c = structuredClone(config);
   c.match.tanks = n; c.match.preparationSeconds = 0;
   c.powerups.initialCount = c.powerups.spawnBatch = 0;
-  c.pickups.mysteryCount = c.pickups.bombCount = c.pickups.bananaCount = c.pickups.candyCount = 0;
+  c.pickups.mysteryCount = c.pickups.bombCount = 0;
   for (const o of Object.values(c.obstacles)) if (typeof o === 'object') o.count = 0;
   return c;
 }

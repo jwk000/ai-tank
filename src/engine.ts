@@ -554,9 +554,7 @@ class Game {
   spawnSupplies(initial = false) {
     this.pickups = this.pickups.filter((p) => p.active && this.time < p.expiresAt);
     const c = this.c;
-    const made = this.spawnPickups(c.pickups.bananaCount, ['banana'])
-      + this.spawnPickups(c.pickups.candyCount, ['candy'])
-      + this.spawnPickups(c.pickups.mysteryCount, ['mystery'])
+    const made = this.spawnPickups(c.pickups.mysteryCount, ['mystery'])
       + this.spawnPickups(c.pickups.bombCount, ['bomb'])
       + this.spawnPowerups(initial ? c.powerups.initialCount : c.powerups.spawnBatch);
     if (initial) {
@@ -567,7 +565,7 @@ class Game {
     } else if (made > 0) this.emit('supply');
   }
   spawnPowerups(count: number) {
-    return this.spawnPickups(count, [...POWERUP_KINDS], this.c.powerups.maxActive);
+    return this.spawnPickups(count, [...POWERUP_KINDS, 'banana', 'candy'], this.c.powerups.maxActive);
   }
   spawnPickups(count: number, types: PickupKind[], maxActive = Infinity) {
     const c = this.c, p = c.powerups;
@@ -576,7 +574,6 @@ class Game {
       hi = c.world.size - lo;
     if (hi <= lo) return 0;
     let made = 0;
-    const separation = types.includes('banana') || types.includes('candy') ? c.pickups.separation : p.separation;
     for (let i = 0; i < p.spawnAttempts && made < Math.min(count, room); i++) {
       const landAt = this.time + c.pickups.descentSeconds;
       const q: Pickup = {
@@ -589,6 +586,7 @@ class Game {
         landAt,
         expiresAt: landAt + this.between(c.pickups.lifetimeMin, c.pickups.lifetimeMax),
       };
+      const separation = q.type === 'banana' || q.type === 'candy' ? c.pickups.separation : p.separation;
       if (
         !this.free(q.x, q.y, c.tank.size / 2 + c.pickups.radius) ||
         this.pickups.some((v) => v.active && dist(q, v) < separation) ||

@@ -216,8 +216,6 @@ import TankChatter, { drawBubbles } from './chatter';
     ['match.shuffleSeconds', '换色间隔（s）', 5, 180, 5],
     ['gas.interval', '毒气推进间隔（s）', 1, 60, 1],
     ['gas.step', '毒气推进距离（m）', 1, 30, 1],
-    ['pickups.candyCount', '糖果数量', 0, 100, 1],
-    ['pickups.bananaCount', '香蕉皮数量', 0, 100, 1],
   ];
   $('settings').onclick = () => {
     if (multiplayer.battle) { toast('联机对局使用服务器参数'); return; }

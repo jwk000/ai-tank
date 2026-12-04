@@ -7,7 +7,7 @@ function arena() {
   const c = structuredClone(config);
   c.match.preparationSeconds = 0; c.match.tanks = 5; c.gas.interval = 1000;
   c.powerups.initialCount = c.powerups.spawnBatch = 0;
-  c.pickups.bananaCount = c.pickups.candyCount = c.pickups.mysteryCount = c.pickups.bombCount = 0;
+  c.pickups.mysteryCount = c.pickups.bombCount = 0;
   for (const d of Object.values(c.obstacles)) if (typeof d === 'object') d.count = 0;
   const g = new Game(c, 42);
   g.tanks.forEach((t, i) => Object.assign(t, { x: i ? 220 + i * 10 : 100, y: 100, team: i ? 1 : 0,

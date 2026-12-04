@@ -34,8 +34,6 @@ const TANK_CONFIG = {
     collectSeconds: 0.9,
     mysteryCount: 6,
     bombCount: 6,
-    bananaCount: 12,
-    candyCount: 16,
     radius: 1.5,
     stunSeconds: 1,
     spinDeg: 840,

@@ -9,7 +9,7 @@ function scene(n = 3) {
   const c = structuredClone(config);
   c.match.preparationSeconds = 0; c.match.tanks = n;
   c.powerups.initialCount = c.powerups.spawnBatch = 0;
-  for (const k of ['bananaCount', 'candyCount', 'mysteryCount', 'bombCount']) c.pickups[k] = 0;
+  for (const k of ['mysteryCount', 'bombCount']) c.pickups[k] = 0;
   for (const o of Object.values(c.obstacles)) if (typeof o === 'object') o.count = 0;
   const g = new Game(c, 42);
   g.tanks.forEach((t, i) => Object.assign(t, { x: 100 + i * 30, y: 150, team: i,
