@@ -1,5 +1,7 @@
 # ECS 网页与联机服务部署
 
+> HTTPS 追加设计（2026-12-04）：用户要求升级为 HTTPS，[ECS HTTPS 与证书续期](ecs-https.md) 覆盖本文首次 HTTP 部署的入口、来源和证书配置。首次部署记录保留；当前实施和验收状态以看板为准。
+
 ## 范围与现状
 
 设计任务：明确 ECS 公网部署方案。实现任务：部署 ECS 联机服务器。
@@ -38,3 +40,40 @@
 4. 从本机公网访问网页和实际脚本资源成功，健康检查成功；允许来源的 WebSocket 握手成功，不允许来源被拒绝。
 5. 经公网代理使用至少两个客户端创建、加入同一房间、开局并收到同步快照；浏览器验证网页和多人入口，检查页面错误。
 6. 最终实现和验收记录经 doc-reviewer 审查，board-keeper 更新看板并追加历史；实现以“部署 ECS 联机服务器”提交，记录部署版本。无新增玩法提示词。
+
+## 本次安装与日常维护
+
+本机 SSH 登录命令（密钥仅保存在本机）：
+
+```bash
+ssh -i ~/.ssh/ai_tank_ecs_60_205_165_204_20261204 root@60.205.165.204
+```
+
+安装采用阿里云系统仓库的 Nginx，以及 Node.js 官方 `v24.23.0` Linux x64 包，下载后与该版本 `SHASUMS256.txt` 校验。Node.js 位于 `/opt/node-v24.23.0-linux-x64`，`node`、`npm`、`npx` 通过 `/usr/local/bin` 链接使用。版本选择参考 [Node.js 官方支持列表](https://nodejs.org/en/about/previous-releases)。
+
+首次发布目录为 `/opt/ai-tank/releases/20261204-ecs-initial`。上传项目的 `src/`、`server/`、`deploy/`、`tests/`、`public/`、入口和包配置；在该目录执行 `npm ci --include=dev --no-audit --no-fund`、`npm test`、`npm run build`，再创建 `current` 链接。安装阶段必须保留 `tsx` 和构建工具。
+
+安装服务模板并启用（先确保当前版本目录已经安装依赖并构建）：
+
+```bash
+cd /opt/ai-tank/current
+install -m 644 deploy/ai-tank.service /etc/systemd/system/ai-tank.service
+install -m 644 deploy/nginx.conf /etc/nginx/conf.d/ai-tank.conf
+/usr/sbin/nginx -t
+systemctl daemon-reload
+systemctl enable --now ai-tank nginx
+```
+
+服务用户应事先通过 `useradd --system --home-dir /opt/ai-tank --shell /sbin/nologin ai-tank` 创建。版本目录及文件由 root 管理，服务用户仅需读取权限。
+
+常用运维命令：
+
+```bash
+systemctl status ai-tank nginx --no-pager
+journalctl -u ai-tank -n 100 --no-pager
+curl -fsS http://127.0.0.1:2567/health
+curl -fsS http://60.205.165.204/health
+systemctl restart ai-tank
+```
+
+更新或回滚时，先将目标版本准备在独立发布目录并完成检查；通过临时软链接配合 `mv -Tf` 原子替换 `current`，随后重启 `ai-tank` 并复验健康、网页与 WebSocket。切换前记录旧链接目标。服务重启会解散当前房间，应在无正在进行的对局时操作。
