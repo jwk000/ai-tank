@@ -5,6 +5,7 @@ export function installHudToggle() {
   button.type = 'button';
   button.className = 'hud-toggle hidden';
   button.setAttribute('aria-controls', panel.id);
+  button.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2L13 8L4 14Z"/></svg>';
   document.body.append(button);
   let expanded = true;
   function update() {
@@ -15,7 +16,7 @@ export function installHudToggle() {
   function render() {
     panel.classList.toggle('is-collapsed', !expanded);
     button.classList.toggle('is-collapsed', !expanded);
-    button.textContent = expanded ? '隐藏' : '查看';
+    button.title = expanded ? '收起状态面板' : '显示状态面板';
     button.setAttribute('aria-expanded', String(expanded));
     button.setAttribute('aria-label', expanded ? '隐藏战场状态面板' : '查看战场状态面板');
     update();

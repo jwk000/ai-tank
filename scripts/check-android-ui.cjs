@@ -4,32 +4,43 @@ const assert = require('node:assert/strict');
 const base = process.argv[2] || 'http://127.0.0.1:4182';
 async function checkHud(page) {
   const panel=page.locator('#battle-hud'), button=page.locator('#hud-toggle');
+  const openPanel=await panel.boundingBox(), openButton=await button.boundingBox();
+  assert.equal(openButton.y,openPanel.y+2);assert.equal(openButton.x+openButton.width,openPanel.x+openPanel.width-2);
+  assert.equal(await button.textContent(),'');
+  const icon=await button.locator('svg').boundingBox();assert.equal(icon.width,12);assert.equal(icon.height,12);
+  const numbers=page.locator('.battle-countdowns strong');
+  for(let i=0;i<await numbers.count();i++) {
+    const n=await numbers.nth(i).boundingBox();
+    assert.ok(n.x+n.width<=openButton.x||n.y>=openButton.y+openButton.height,'三角形不遮倒计时数字');
+  }
+  assert.equal(await button.locator('svg').evaluate(e=>getComputedStyle(e).transform),'none');
   await button.click();
   await page.waitForTimeout(260);
-  assert.equal(await button.textContent(),'查看');
+  assert.equal(await button.locator('svg').evaluate(e=>getComputedStyle(e).transform),'matrix(-1, 0, 0, -1, 0, 0)');
+  assert.equal(await button.getAttribute('aria-label'),'查看战场状态面板');
   assert.equal(await button.getAttribute('aria-expanded'),'false');
   assert.equal(await panel.getAttribute('aria-hidden'),'true');
   const width=await page.evaluate(()=>innerWidth), collapsed=await panel.boundingBox(), b=await button.boundingBox();
   assert.ok(collapsed.x>=width,'收起后面板移出右边界');
-  assert.ok(b.x>=0&&b.x+b.width<=width&&b.width>=44&&b.height>=44,'查看按钮可点击');
+  assert.ok(b.x>=0&&b.x+b.width<=width&&b.width===24&&b.height===24,'查看按钮可点击');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
   await page.locator('#intel-toggle').click();
   assert.equal(await button.isVisible(),false);
   await page.keyboard.press('KeyQ');
-  assert.equal(await button.textContent(),'查看');
+  assert.equal(await button.getAttribute('aria-label'),'查看战场状态面板');
   await button.click();
   await page.waitForTimeout(260);
-  assert.equal(await button.textContent(),'隐藏');
+  assert.equal(await button.getAttribute('aria-label'),'隐藏战场状态面板');
   assert.equal(await panel.getAttribute('aria-hidden'),'false');
   assert.ok((await panel.boundingBox()).x<width);
   await button.click();await button.click();await button.click();
   await page.waitForTimeout(260);
-  assert.equal(await button.textContent(),'查看');
+  assert.equal(await button.getAttribute('aria-label'),'查看战场状态面板');
   await button.focus();
   await page.evaluate(()=>{window.hudSpaceEvents=0;window.addEventListener('keydown',e=>{if(e.code==='Space')window.hudSpaceEvents++;});});
   await page.keyboard.press('Space');
   await page.waitForTimeout(260);
-  assert.equal(await button.textContent(),'隐藏');
+  assert.equal(await button.getAttribute('aria-label'),'隐藏战场状态面板');
   assert.equal(await page.evaluate(()=>window.hudSpaceEvents),0,'按钮空格激活不透传为开火');
 }
 (async () => {

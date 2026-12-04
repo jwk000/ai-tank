@@ -1195,20 +1195,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
 }
 
 .battle-hud { transition: transform 220ms ease; }
+.battle-countdowns { padding-right: 26px; }
 .battle-hud.is-collapsed { transform: translateX(calc(100% + 24px)); }
 .hud-toggle {
-  position: fixed; top: 76px; right: 246px; z-index: 9; width: 44px; min-height: 44px;
-  padding: 6px; border: 1px solid #d6e6cf40; border-radius: 8px;
-  background: #1a2b21c9; color: #eff6d6; font-size: 12px; touch-action: manipulation;
+  position: fixed; top: 78px; right: 20px; z-index: 9; width: 24px; height: 24px;
+  min-height: 24px; padding: 6px; border: 0; border-radius: 0;
+  background: transparent; color: #ffffffe6; touch-action: manipulation;
   transition: right 220ms ease;
 }
+.hud-toggle svg { display: block; width: 12px; height: 12px; fill: currentColor; filter: drop-shadow(0 1px 2px #0008); }
 .hud-toggle.is-collapsed { right: 4px; }
+.hud-toggle.is-collapsed svg { transform: rotate(180deg); }
 @media (max-width: 600px) {
-  .hud-toggle { top: 68px; right: 196px; }
+  .hud-toggle { top: 70px; right: 14px; }
   .hud-toggle.is-collapsed { right: 4px; }
 }
 @media (max-height: 450px) {
-  .android-game .hud-toggle { top: 70px; }
+  .android-game .hud-toggle { top: 72px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .battle-hud, .hud-toggle { transition: none; }
