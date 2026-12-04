@@ -2,26 +2,39 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const loadTs = require('./helpers/load-ts.cjs');
 
-function harness() {
+function harness(location = { protocol: 'http:', host: 'localhost:5173' }) {
   const nodes = new Map(), timers = new Set(), intervals = new Set(), sockets = [], messages = [];
   let panels = 0;
   const element = () => ({ attributes: {}, children: [], textContent: '', classList: { toggle() {}, add() {} }, setAttribute(k, v) { this.attributes[k] = v; }, append(...items) { this.children.push(...items); }, replaceChildren(...items) { this.children = items; } });
   const doc = { getElementById(id) { if (!nodes.has(id)) nodes.set(id, element()); return nodes.get(id); }, createElement: element };
   class Socket {
     static OPEN = 1;
-    constructor() { this.readyState = 1; this.sent = []; sockets.push(this); }
+    constructor(url) { this.url = url; this.readyState = 1; this.sent = []; sockets.push(this); }
     close() { this.readyState = 3; this.onclose?.(); }
     send(raw) { this.sent.push(JSON.parse(raw)); }
     receive(raw) { this.onmessage({ data: raw }); }
   }
   const { Multiplayer } = loadTs(require.resolve('../src/multiplayer.ts'), {
-    WebSocket: Socket, location: { protocol: 'http:', host: 'localhost:5173' }, performance: { now: () => 0 },
+    WebSocket: Socket, location, performance: { now: () => 0 },
     setTimeout(fn) { timers.add(fn); return fn; }, clearTimeout(fn) { timers.delete(fn); },
     setInterval(fn) { intervals.add(fn); return fn; }, clearInterval(fn) { intervals.delete(fn); },
   });
   const client = new Multiplayer(doc, { panel() { panels++; }, home(m) { messages.push(m); }, reset() {}, start() {}, snapshot() {} });
   return { client, sockets, messages, timers, intervals, nodes, panelCount: () => panels };
 }
+
+test('Pages 连接 ECS 加密服务，ECS 和本地入口仍使用同源连接', async () => {
+  for (const [protocol, host, expected] of [
+    ['http:', 'localhost:5173', 'ws://localhost:5173/multiplayer'],
+    ['https:', '60.205.165.204', 'wss://60.205.165.204/multiplayer'],
+    ['https:', 'jwk000.github.io', 'wss://60.205.165.204/multiplayer'],
+  ]) {
+    const h = harness({ protocol, host });
+    await h.client.connect();
+    assert.equal(h.sockets[0].url, expected);
+    h.client.disconnect();
+  }
+});
 
 test('非法握手、连接错误与超时只显示离线提示，重试可成功', async () => {
   for (const raw of ['null', '[]', 'false', '{}', '{', '{"type":"welcome","id":12}']) {

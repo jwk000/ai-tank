@@ -110,7 +110,10 @@ export class Multiplayer {
     this.connecting = true;
     this.el('multiplayer-status').textContent = '正在连接服务器…';
     (this.el('multiplayer') as HTMLButtonElement).disabled = true;
-    const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/multiplayer`);
+    const url = location.host === 'jwk000.github.io'
+      ? 'wss://60.205.165.204/multiplayer'
+      : `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/multiplayer`;
+    const socket = new WebSocket(url);
     this.socket = socket;
     let welcomed = false;
     const failed = () => {

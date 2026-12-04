@@ -8,7 +8,7 @@ User=ai-tank
 Group=ai-tank
 WorkingDirectory=/opt/ai-tank/current
 Environment=NODE_ENV=production
-Environment=ALLOWED_ORIGINS=https://60.205.165.204
+Environment=ALLOWED_ORIGINS=https://60.205.165.204,https://jwk000.github.io
 Environment=PATH=/usr/local/bin:/usr/bin:/bin
 ExecStart=/usr/local/bin/npm run server
 Restart=on-failure
