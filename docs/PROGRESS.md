@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮右上角信息面板设计待验收，实现及后续本地合并删分支待办。以下发布记录属于此前任务：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮右上角信息面板设计已提交 `6d3d069`；实现通过代码审查、114/114 测试、构建与四种窗口浏览器检查，已独立提交 `7efc96c`，本地合并删分支待办。以下发布记录属于此前任务：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
 
 ## 当前里程碑
 
-右上角战场信息面板：本轮新增玩法提示词 P47、来源 S14，原文及聊天和消息 ID 已由主 Agent 通过 `read_thread` 核对。设计规定右上角常驻前六名排行榜与毒圈、阵营变化、补给三项倒计时，使用紧凑的低透明度底板、点击穿透和四种窗口尺寸适配；Q 面板保留。设计待 `doc-reviewer` 审查及 Markdown 校验，代码尚未修改，实现未开始。用户追加要求实现完成后将 `codex/multiplayer-local` 合并至 `master` 并不再保留该分支；主 Agent 已明确本轮执行本地合并及删除，待验收提交后进行。该追加为工程管理要求，不计入玩法提示词。见 [面板设计](battle-hud.md) 与 [本轮设计归档](progress-history/2026-12-04-battle-hud-design.md)。
+右上角战场信息面板：设计已审查并独立提交 `6d3d069`，实现已通过代码审查、114/114 自动测试及类型检查和构建。真实 Chrome 在 1440 × 960、900 × 650、390 × 844、844 × 390 下验证面板边界及按钮间距、0.28 不透明度且无背景模糊、点击穿透、中心留白、全窗口画布、榜单分数不溢出和 Q 隐藏恢复，页面无异常；真实开战后补给递减、Q 暂停冻结及恢复递减检查通过，主 Agent 已目视核对桌面及窄屏截图。实现已通过最终审查并独立提交 `7efc96c`，任务已完成；本次验收文档待提交，尚未合并或删分支。本轮玩法提示词仍只有 P47、来源 S14，无新增玩法提示词；用户追加的分支合并删除属于工程管理要求，本轮计划在提交后执行本地合并至 `master` 及删除本地 `codex/multiplayer-local`。见 [面板设计](battle-hud.md)、[设计阶段归档](progress-history/2026-12-04-battle-hud-design.md) 与 [实现验收归档](progress-history/2026-12-04-battle-hud-validation.md)。
 
 战斗调整与冲刺发布：`545823f` 已推送 `codex/multiplayer-local`，master 已快进推送。ECS 新目录 `/opt/ai-tank/releases/20261204-combat-dash-545823f` 通过云端 114/114 测试、类型检查与构建；切换前复查旧链接未变、在线连接为 0，Nginx 配置通过，原子切链重启后双服务 active、健康 online，旧版保留。[Pages Actions 47277252054](https://github.com/jwk000/ai-tank/actions/runs/47277252054) 成功，双站普通首页引用 `index-C4KTBasg.js`，公网脚本 SHA256 与本地/ECS 构建一致。双 Origin 公网 WSS 同房开局、默认参数、非房主冲刺同步及房主开火装填通过，非法 Origin 返回 401。真实 Chrome 的 Pages 建房与 ECS 加入、双方 Shift 冲刺青环/速度线/车痕及 Pages 开火装填观察通过，双页 error/warn 为空。测试房已清理，两页返回首页并保留，最终无 2567 连接且服务 active。发布任务已通过最终文档审查、两份文档校验与差异检查，随本记录独立提交完成；末次文档推送将触发同代码 Pages 工作流，主 Agent 继续跟进且不预报成功；本次无新增玩法提示词，见 [发布归档](progress-history/2026-12-04-deploy-combat-dash.md)。
 
@@ -92,8 +92,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确右上角战场信息面板规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 设计覆盖透明布局、排行榜及三项时钟、模式与窗口边界；P47 来源完整；Markdown、差异检查及设计审查通过后独立提交 | [面板设计](battle-hud.md)、[设计归档](progress-history/2026-12-04-battle-hud-design.md) | 待提交 |
-| 调整右上角战场信息面板 | 主 Agent、doc-reviewer、board-keeper | 待办 | 倒计时和排行榜集成检查、四种窗口浏览器检查、全量测试、构建及代码审查通过；实现独立提交 | [面板设计](battle-hud.md) | 待提交 |
+| 明确右上角战场信息面板规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 设计覆盖透明布局、排行榜及三项时钟、模式与窗口边界；P47 来源完整；Markdown、差异检查及设计审查通过，已独立提交 | [面板设计](battle-hud.md)、[设计归档](progress-history/2026-12-04-battle-hud-design.md) | `6d3d069` |
+| 调整右上角战场信息面板 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 代码审查、114/114 测试、类型检查和构建通过；四种窗口的透明底板、点击穿透、中心留白、榜单及 Q 显隐和运行时冻结恢复检查通过；代码已独立提交 | [面板设计](battle-hud.md)、[验收归档](progress-history/2026-12-04-battle-hud-validation.md) | 设计：`6d3d069`；实现：`7efc96c` |
 | 合并联机开发分支并删除本地分支 | 主 Agent、doc-reviewer、board-keeper | 待办 | 面板实现已验收提交；本地 master 包含开发分支全部提交；本地 codex/multiplayer-local 已删除；保留用户工作和历史，更新归档 | [分支管理](branch-management.md)、[设计归档](progress-history/2026-12-04-battle-hud-design.md) | 待提交 |
 | 发布战斗调整与冲刺版本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 545823f 已推送并双站发布；云端 114/114、类型检查/构建、切换前无连接、资源 SHA、公网双 Origin WSS 与真实 Chrome 双入口冲刺装填验收通过；旧版保留，最终服务 active 且无连接；最终文档审查、两份文档校验和差异检查通过，随本记录独立提交完成 | [发布归档](progress-history/2026-12-04-deploy-combat-dash.md)、[冲刺设计](tank-dash.md) | 发布版本：`545823f`；发布记录：本记录提交 |
 | 完成战斗调整与冲刺验收记录 | 主 Agent、doc-reviewer、board-keeper | 已完成 | README、音频来源与 SHA、P41～P46、看板及历史记录完整；区分本地验收和部署、客观音频检查和主观听感；全部代码 commit 已登记，最终文档审查、4 份 Markdown 和差异检查通过，随本记录独立提交完成 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 本记录提交 |
