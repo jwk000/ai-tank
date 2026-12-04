@@ -1,10 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。`1.0.0` 与 `1.0.1` 已正式发布并完成公开下载校验；用户新增 P52 紧凑对称右下按钮，最终交付改为 `1.0.2` / versionCode `3`，总发布任务恢复“进行中”。紧凑布局设计已审查通过、随本记录提交，实现进行中，源码尚未修改；本轮 P48～P52 共五条玩法提示词已核对。旧版保留，不预报新版发布、最终推送或 Pages 成功；未做 Android 真机 / 模拟器运行验收。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。`1.0.0` 与 `1.0.1` 已正式发布并完成公开下载校验；用户新增 P52 紧凑对称右下按钮，最终交付改为 `1.0.2` / versionCode `3`，总发布任务恢复“进行中”。紧凑布局设计已提交 `42619d3`，实现已验收提交 `fe6038b`，用户再追加 P53 方向三角按钮，设计已审查通过随本记录提交、实现进行中，仍使用尚未发布的 1.0.2 / code 3；本轮 P48～P53 共六条玩法提示词已核对。旧版保留，不预报新版发布、最终推送或 Pages 成功；未做 Android 真机 / 模拟器运行验收。
 
 ## 当前里程碑
 
-紧凑对称右下按钮：用户 P52 要求“扇形布局紧凑一些，靠近右下角对称摆放”，来源 S15 已核对。设计将按钮区缩为 144×100 CSS 像素，三个圆统一 56 CSS 像素，准星上方居中、冲刺和开火下方左右对称，距右侧 / 底部各 12 CSS 像素或安全区较大值；版本递增为 `1.0.2` / versionCode `3`，保留已发布两版。设计审查与文档校验通过，随本记录独立提交后实现；实现进行中，源码尚未修改；总发布任务继续进行中，README 与二维码需最终切换新版。见 [Android 方案](android-apk.md) 与 [设计归档](progress-history/2026-12-04-android-symmetric-controls-design.md)。
+状态面板方向三角形：用户 P53 要求面板右上角用朝屏幕边缘的小三角形，收起后改朝屏幕内，不再显示文字按钮。原文与消息 ID 已核对；设计为展开朝右、收起朝左，视觉约 12×12、点击区 24×24 CSS 像素，倒计时右侧预留空间，保留原滑动和状态逻辑。设计审查和文档校验通过，随本记录提交后实现；实现进行中，`1.0.2` 尚未发布，版本仍为 code 3。见 [面板设计](battle-hud.md#屏幕边缘收起与查看) 与 [三角按钮设计归档](progress-history/2026-12-04-android-triangle-design.md)。
+
+紧凑对称右下按钮：用户 P52 要求“扇形布局紧凑一些，靠近右下角对称摆放”，来源 S15 已核对。设计将按钮区缩为 144×100 CSS 像素，三个圆统一 56 CSS 像素，准星上方居中、冲刺和开火下方左右对称，距右侧 / 底部各 12 CSS 像素或安全区较大值；版本递增为 `1.0.2` / versionCode `3`，保留已发布两版。设计已提交 `42619d3`；实现通过 120 项测试、构建、三尺寸等径 / 对称 / 边距等精确布局断言及截图目视与代码审查，独立提交 `fe6038b`，实现已完成；总发布任务继续进行中，README 与二维码需最终切换新版。见 [Android 方案](android-apk.md) 与 [设计归档](progress-history/2026-12-04-android-symmetric-controls-design.md)。
 
 Android `1.0.1` 阶段发布：[1.0.1 Release](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.1) 已正式发布，非草稿、非预发布，tag `de983ed` 包含源码 `3d2ea8f`。APK 为 1,538,417 字节，SHA256 `00d2174434da204ab6b71839948877094fe86496869b833a8690d969ac61fbb6`；公开下载 APK 与 SHA 清单均与本地产物 `cmp` 一致，GitHub digest 相符。最终原生构建、lint、签名、manifest / assets，以及 Chrome 模拟本地来源的离线加载与公网 WSS 复验通过；120 项测试、三尺寸触控及收起交互检查通过。README 已更新 `1.0.1` 链接和本地 PNG，二维码独立解码一致，并修正旧分支与测试脚本数描述。因用户随后追加 P52，最终提交推送与 README / 二维码交付继续等待 `1.0.2`；总发布任务保持进行中，保留开发分支、不删除其他分支，不预报推送或 Pages 成功。详见 [阶段发布归档](progress-history/2026-12-04-android-release.md)。
 
@@ -108,8 +110,10 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确紧凑对称触控按钮布局 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P52 原文与来源完整；明确 144×100 按钮区、56 像素等径、左右对称与 12 像素 / 安全区边距、版本 1.0.2；设计审查、文档校验通过，随本记录独立提交 | [Android 方案](android-apk.md)、[设计归档](progress-history/2026-12-04-android-symmetric-controls-design.md) | 本记录提交 |
-| 收紧右下角对称扇形按钮布局 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 三尺寸等径、两侧同高和中轴对称、右下边距、HUD 间距与既有浮动 / 收起交互通过；测试、构建、代码审查及独立提交；1.0.2 APK 后续重新验收 | [Android 方案](android-apk.md#验收标准) | 待实现 |
+| 明确状态面板三角按钮规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P53 原文来源完整；明确右上角朝右 / 边缘朝左、12 像素图形与 24 像素点击区、数字预留与既有交互；设计审查、文档校验通过，随本记录独立提交 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-triangle-design.md) | 本记录提交 |
+| 将状态面板切换改为方向三角形 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 全量测试、构建；三尺寸及网页的方向、无文字、位置 / 点击区和数字无重叠、收起恢复及 reduced-motion 回归；代码审查后独立提交 | [面板设计](battle-hud.md#屏幕边缘收起与查看) | 待实现 |
+| 明确紧凑对称触控按钮布局 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P52 原文与来源完整；明确 144×100 按钮区、56 像素等径、左右对称与 12 像素 / 安全区边距、版本 1.0.2；设计审查、文档校验和独立提交通过 | [Android 方案](android-apk.md)、[设计归档](progress-history/2026-12-04-android-symmetric-controls-design.md) | `42619d3` |
+| 收紧右下角对称扇形按钮布局 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 120 项测试、构建、三尺寸 56 像素等径 / 中轴对称 / 同高 / 44 像素高差 / 不重叠 / 144×100 区域 / 右下 12 像素断言通过；代码审查及 640 截图目视通过，已独立提交；1.0.2 原生打包进行中 | [Android 方案](android-apk.md#验收标准)、[验收归档](progress-history/2026-12-04-android-symmetric-controls-validation.md) | 实现 `fe6038b`；设计 `42619d3` |
 | 明确浮动摇杆与扇形按钮规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P51 原文来源完整；明确任意非 UI 浮动双圆摇杆、范围限制、多指及释放、圆形图标扇弧布局和 1.0.1 版本；设计审查、文档校验和独立提交通过 | [触控设计](android-apk.md#横屏触控)、[设计归档](progress-history/2026-12-04-android-floating-controls-design.md) | `39be4c1` |
 | 实现浮动摇杆与扇形按钮 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 末次 120/120 测试、构建及三尺寸浮动摇杆、圆形扇形按钮和状态栏检查通过；收起动画可见 HUD 过滤修复及新增断言通过；截图与最终代码审查通过，已独立提交；1.0.1 APK 打包验证与正式发布已通过 | [Android 方案](android-apk.md#验收标准)、[验收归档](progress-history/2026-12-04-android-floating-controls-validation.md) | 实现 `3d2ea8f`；设计 `39be4c1` |
 | 明确战场状态面板收起规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P50 原文与来源完整；隐藏 / 查看、边缘动画、无障碍、会话保留与面板联动、输入和横屏边界明确；设计审查、文档校验及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-hud-collapse-design.md) | `e3a4e72` |
