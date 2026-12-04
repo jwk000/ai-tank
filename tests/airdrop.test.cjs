@@ -226,3 +226,26 @@ test('糖果香蕉皮与强化共同占用上限，空中道具也占用名额',
   assert.equal(g.spawnPowerups(9), 1);
   assert.equal(g.pickups.filter(p => p.active).length, 3);
 });
+
+
+test('每类补给按安全区面积缩减数量，半边长为四分之一且关闭后为零', () => {
+  for (const [inset, expected] of [[0,8],[75,2],[140,0],[150,0]]) {
+    const g = arena(); g.pickups = []; g.gasInset = inset;
+    g.c.pickups.mysteryCount = g.c.pickups.bombCount = g.c.powerups.spawnBatch = 8;
+    g.c.powerups.maxActive = 12;
+    g.spawnSupplies();
+    assert.equal(g.pickups.filter(p => p.type === 'mystery').length, expected);
+    assert.equal(g.pickups.filter(p => p.type === 'bomb').length, expected);
+    assert.equal(g.pickups.filter(p => p.type !== 'mystery' && p.type !== 'bomb').length, expected);
+  }
+});
+test('随机道具上限随面积缩减，已有存量超限时不补投也不强制删除', () => {
+  const g = arena(); g.gasInset = 75; g.pickups = [item('banana'), item('candy'), item('shield')];
+  assert.equal(g.spawnPowerups(100), 0);
+  assert.equal(g.pickups.filter(p => p.active).length, 3);
+  g.gasInset = 100;
+  assert.equal(g.spawnPowerups(100), 0);
+  assert.equal(g.pickups.filter(p => p.active).length, 3);
+  g.pickups = [];
+  assert.equal(g.spawnPowerups(100), 1);
+});

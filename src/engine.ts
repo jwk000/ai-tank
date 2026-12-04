@@ -569,7 +569,10 @@ class Game {
   }
   spawnPickups(count: number, types: PickupKind[], maxActive = Infinity) {
     const c = this.c, p = c.powerups;
-    const room = maxActive - this.pickups.filter((q) => q.active && types.includes(q.type)).length;
+    const areaRatio = (Math.max(0, c.world.size - 2 * this.gasInset) / c.world.size) ** 2;
+    count = Math.floor(count * areaRatio);
+    const limit = Number.isFinite(maxActive) ? Math.floor(maxActive * areaRatio) : maxActive;
+    const room = limit - this.pickups.filter((q) => q.active && types.includes(q.type)).length;
     const lo = this.gasInset + Math.max(p.spawnMargin, c.tank.size / 2 + c.pickups.radius),
       hi = c.world.size - lo;
     if (hi <= lo) return 0;
