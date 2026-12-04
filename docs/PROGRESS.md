@@ -4,6 +4,8 @@
 
 ## 当前里程碑
 
+联机子弹轨迹调查：已定位快照重建子弹对象导致尾迹缓存失效、每次按累计飞行距离重新铺满直线粒子的缺陷；最小断言复现通过，云端当前发布目录的 7 个相关源码文件与本地 SHA256 一致。三份 Markdown、差异检查与 `doc-reviewer` 最终审查通过，调查任务已完成（随本记录提交落盘）；缺陷未修复。本轮不修改源码、不部署修复，也未进行浏览器视觉复现或延迟测量。新增玩法反馈 P38、来源 S12，原文与来源已由主 Agent 核对，见 [调查归档](progress-history/2026-12-04-multiplayer-bullet-trail-investigation.md)。
+
 ECS HTTPS：最终入口为 `https://60.205.165.204/`，发布目录为 `/opt/ai-tank/releases/20261204-ecs-https`，设计已提交 `f4f5592`。Let's Encrypt 正式 IP 证书、可信 HTTPS、HTTP 301 保留查询参数、静态脚本一致性、WSS 双客户端同步与三类非法来源拒绝通过；Nginx 与 systemd 配置校验、续期 timer 启用、Certbot dry-run 及 deploy hook 均通过。真实 Chrome 双窗口已验证 10 席位、双方名字、加入开局与战斗，截图正常，双方 error / warn 日志为空；测试房间已清理并保留首页。此前 HTTP 浏览器阻塞已在 HTTPS 入口解决，无需用户补验。本地与 ECS 当前版本共 57 个文件 SHA256 一致，最终代码、模板与文档复审通过，实现已独立提交 `adf5053`，任务已完成，最终文档另行独立提交；本轮无新增玩法提示词，见 [HTTPS 部署设计](ecs-https.md) 与 [HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md)。
 
 ECS 联机部署：设计提交 `6c5e327`，本机与 ECS 全量 108 项测试、构建、服务守护、回环地址监听、重启健康恢复及公网协议验收均已通过。初始 HTTP 入口曾因浏览器 `ERR_BLOCKED_BY_CLIENT` 而待验收，该阶段记录保留于历史归档；最终 HTTPS 入口已完成真实 Chrome 双窗口房间与战斗验收，原部署任务的浏览器待办已消除。当前统一使用 HTTPS 发布版本，最终审查通过，实现已独立提交 `603121b`，任务已完成；见 [公网部署设计](ecs-deployment.md) 与 [部署归档](progress-history/2026-12-04-ecs-deployment.md)。
@@ -68,6 +70,7 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 排查联机子弹轨迹与同步策略 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 最小复现断言、云端源码比对、提示词核对、三份 Markdown 与差异检查、最终一致性审查通过；仅调查完成，缺陷未修复 | [调查归档](progress-history/2026-12-04-multiplayer-bullet-trail-investigation.md) | 本记录提交（以任务名检索） |
 | 明确 ECS HTTPS 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | IP 证书、HTTP 跳转、HTTPS 来源、续期与回滚方案明确；Markdown、差异检查及设计审查通过后独立提交 | [HTTPS 部署设计](ecs-https.md) | `f4f5592` |
 | 启用 ECS HTTPS 与证书自动续期 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 可信 IP 证书、公网 HTTPS 与 HTTP 跳转、静态资源和健康接口、WSS 双客户端、来源拒绝、续期 dry-run 与 hook、真实浏览器验收通过；最终审查并独立提交 | [HTTPS 部署设计](ecs-https.md)、[HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md) | 设计：`f4f5592`；实现：`adf5053`；最终文档：本记录提交（任务名：启用 ECS HTTPS 与证书自动续期） |
 | 梳理 ECS 联机部署条件 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 核对启动命令、监听地址、来源限制和客户端连接路径；Markdown、差异检查及文档审查通过；记录未确认条件并独立提交 | [部署条件归档](progress-history/2026-12-04-ecs-deployment-assessment.md) | `79f300e` |
