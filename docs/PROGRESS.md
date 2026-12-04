@@ -1,16 +1,18 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮默认视野比例已调整为 0.5，验收与代码提交完成；取消吸附及随机道具设计已提交；新增安全区道具密度与自身装填动画需求待设计审查。当前结果和历史发布状态分别见下方条目。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮视野、取消吸附、随机道具池、安全区数量缩减及自身装填动画均已验收并提交；Shift 冲刺设计待验收，AI 音效生成进行中。当前结果和历史发布状态分别见下方条目。
 
 ## 当前里程碑
 
-安全区道具密度与自身装填动画：用户追加 P44，来源 S13，本轮累计 4 条玩法提示词。计划按剩余安全区面积占地图面积的比例，对每批道具数量及九类随机道具共享 `maxActive` 向下取整缩减，零面积不生成，不强制清除已有道具；自身坦克脚下圆环显示装填进度，从空环到填满绿色，仅本地存活玩家可见，AI、队友、敌人及观战对象均不显示。统一设计待审查，实现分别验收和提交；见 [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) 与 [装填动画归档](progress-history/2026-12-04-player-reload-animation.md)。
+坦克冲刺：用户新增 P45、来源 S13，本轮累计 5 条玩法提示词。需求包括 Shift 触发、0.5 秒冲刺 20 米、10 秒冷却、破空音效和画面效果、车痕以及本人冷却显示；由 `dash_implementation` 制定 [冲刺设计](tank-dash.md)，设计文档已完成、待验收，尚未登记设计审查或实现通过；P46 进一步要求使用 ai-voice 提示词生成 wush 音效，不采用程序合成，本轮累计 6 条提示词，音频生成正在运行，见 [冲刺归档](progress-history/2026-12-04-tank-dash.md)。
+
+安全区道具密度与自身装填动画：用户追加 P44，来源 S13，本轮累计 4 条玩法提示词。计划按剩余安全区面积占地图面积的比例，对每批道具数量及九类随机道具共享 `maxActive` 向下取整缩减，零面积不生成，不强制清除已有道具；自身坦克脚下圆环显示装填进度，从空环到填满绿色，仅本地存活玩家可见，AI、队友、敌人及观战对象均不显示。统一设计已提交 `2454f99`；安全区数量缩减通过 106/106 测试、构建与审查，代码已提交 `a488706`；自身装填动画通过 106/106 测试、构建及审查，已独立提交 `d951a38`，实现分别验收和提交；见 [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) 与 [装填动画归档](progress-history/2026-12-04-player-reload-animation.md)。
 
 本轮设计提交安排：视野、瞄准与随机道具三项设计共享 README、提示词与看板，统一归入文档任务“明确视野瞄准与随机道具规则”。12 份 Markdown、差异检查与最终设计审查均通过，统筹设计及三个细分设计任务已随 `1cffd03` 提交完成。三个实现任务仍各自独立验收、提交，避免把多项代码任务合并提交。
 
-糖果与香蕉皮随机生成：用户追加要求移除糖果数量、香蕉皮数量配置，改为与其他道具一样随机出现。拟将两者加入现有七种强化的随机池，九种等概率，共享 `initialCount`、`spawnBatch`、`maxActive`；保留盲盒与炸弹独立数量、糖果香蕉效果及毒区规则，删除两个数量配置及 UI 字段。新增玩法提示词 P43、来源 S13，本轮累计 3 条；设计和实现独立跟踪，见 [随机生成归档](progress-history/2026-12-04-random-candy-banana.md)。
+糖果与香蕉皮随机生成：用户追加要求移除糖果数量、香蕉皮数量配置，改为与其他道具一样随机出现。已将两者加入现有七种强化的随机池，九种等概率，共享 `initialCount`、`spawnBatch`、`maxActive`；保留盲盒与炸弹独立数量、糖果香蕉效果及毒区规则，删除两个数量配置及 UI 字段。新增玩法提示词 P43、来源 S13，该阶段累计 3 条；104/104 测试、构建及审查通过，实现已独立提交 `8cd6a4e`；设计和实现独立跟踪，见 [随机生成归档](progress-history/2026-12-04-random-candy-banana.md)。
 
-取消瞄准吸附：用户在本轮追加“取消瞄准吸附目标的功能”，设计与实现另列任务，准备移除玩家手动瞄准对附近、扫过或移动敌人的自动吸附和停留，保留手动方向转速与停止、AI 感知及瞄准线；需要验证单机、联机与 UI 输入回归。新增玩法提示词 P42、来源 S13，由主 Agent 核对并追加，该阶段玩法提示词共 2 条，后续 P43 追加后累计 3 条；见 [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md)。
+取消瞄准吸附：用户在本轮追加“取消瞄准吸附目标的功能”，设计与实现另列任务，已移除玩家手动瞄准对附近、扫过或移动敌人的自动吸附和停留，保留手动方向转速与停止、AI 感知及瞄准线；102/102 测试、构建及审查通过，实现已独立提交 `32b1ab5`。新增玩法提示词 P42、来源 S13，由主 Agent 核对并追加，该阶段玩法提示词共 2 条，后续 P43 追加后累计 3 条；见 [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md)。
 
 默认视野比例调整：本轮用户要求“视野比例调整为默认0.5”，将 `presentation.viewWidthRatio` 默认值从 0.85 改为 0.5，对应默认 300 米地图的 150 米可见宽度，保留 0.1～1 的调节范围。设计已随 `1cffd03` 提交；默认 0.5 及 150 米断言、112/112 测试、类型检查和构建通过，代码审查通过，代码独立提交 `c4a81cc`，任务完成。本轮新增玩法提示词 P41、来源 S13，由主 Agent 核对并追加；见 [本轮归档](progress-history/2026-12-04-default-view-ratio.md)。
 
@@ -86,14 +88,16 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确安全区道具密度与装填动画规则 | 主 Agent、doc-reviewer、board-keeper | 进行中 | P44 原文及来源核对；安全区面积比例、向下取整、零面积和既有道具边界明确；装填进度和仅自身可见规则明确；文档校验审查及设计提交通过 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md)、[装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | 待提交 |
-| 按安全区面积缩减道具数量 | 主 Agent、doc-reviewer、board-keeper | 待办 | 初始及后续每批数量和九类共享上限按面积比例向下取整，零面积零生成，不主动清除已有道具；全量测试、构建、审查及独立提交通过 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) | 待提交 |
-| 显示自己的坦克装填动画 | 主 Agent、doc-reviewer、board-keeper | 待办 | 自身存活坦克脚下圆环显示空环、装填进度及完成绿色填满；其他坦克和观战对象不显示；单机联机、全量测试、构建、审查及独立提交通过 | [装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | 待提交 |
+| 明确坦克冲刺规则 | dash_implementation、doc-reviewer、board-keeper | 待验收 | tank-dash.md 已完成，包含 Shift 冲刺、0.5 秒 20 米、10 秒冷却、音画车痕与本人冷却显示；P45/P46 已记录，待设计审查及提交 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 待提交 |
+| 增加 Shift 冲刺功能 | dash_implementation、doc-reviewer、board-keeper | 待办 | 冲刺时间距离、冷却和输入触发正确；碰撞及单机联机回归，音画车痕与本人冷却显示符合设计；全量测试、构建、审查及独立提交通过 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 待提交 |
+| 明确安全区道具密度与装填动画规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 |P44 原文及来源核对；安全区面积比例、向下取整、零面积和既有道具边界明确；装填进度和仅自身可见规则明确；文档校验审查及设计提交通过；设计审查通过，已独立提交 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md)、[装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | `2454f99` |
+| 按安全区面积缩减道具数量 | 主 Agent、doc-reviewer、board-keeper | 已完成 |初始及后续每批数量和九类共享上限按面积比例向下取整，零面积零生成，不主动清除已有道具；全量测试、构建、审查及独立提交通过；106/106 测试、类型检查和构建、代码审查通过，已独立提交 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) | 设计：`2454f99`；代码：`a488706` |
+| 显示自己的坦克装填动画 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 自身存活坦克显示装填圆环，其他坦克及观战对象不显示；106/106 测试、类型检查、构建及审查通过，已独立提交 | [装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | 设计：`2454f99`；代码：`d951a38` |
 | 明确视野瞄准与随机道具规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 三项设计与 P41～P43 原文来源完整；12 份 Markdown 和差异检查通过；设计审查通过并统一提交，三个代码任务分别独立提交 | [镜头设计](battle-opening.md)、[视野归档](progress-history/2026-12-04-default-view-ratio.md)、[取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md)、[随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | `1cffd03` |
 | 明确糖果香蕉皮随机生成规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确九种等概率随机池和共享数量配置，移除两个独立数量及 UI 字段；保留盲盒炸弹数量、效果及毒区规则；P43 核对、文档校验审查及统一设计提交通过 | [随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | `1cffd03` |
-| 统一糖果香蕉皮随机生成 | 主 Agent、doc-reviewer、board-keeper | 待办 | 固定随机覆盖九类；初始和后续数量上限、落地与寿命正确；旧数量字段无依赖；全量测试、构建、审查及独立提交通过 | [随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | 待提交 |
+| 统一糖果香蕉皮随机生成 | 主 Agent、doc-reviewer、board-keeper | 已完成 |固定随机覆盖九类；初始和后续数量上限、落地与寿命正确；旧数量字段无依赖；全量测试、构建、审查及独立提交通过；104/104 测试、类型检查和构建、代码审查通过，已独立提交 | [随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | 设计：`1cffd03`；代码：`8cd6a4e` |
 | 明确取消瞄准吸附规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确取消玩家吸附与停留，保留手动转速与停止、AI 感知及瞄准线；P42 原文和来源核对；文档校验、审查及统一设计提交通过 | [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md) | `1cffd03` |
-| 取消瞄准吸附目标功能 | 主 Agent、doc-reviewer、board-keeper | 待办 | 附近、扫过和移动敌人不吸附或停留；手动方向转速与停止、单机联机及 UI 输入回归通过；AI 感知及瞄准线保持；全量测试、构建、审查和独立提交通过 | [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md) | 待提交 |
+| 取消瞄准吸附目标功能 | 主 Agent、doc-reviewer、board-keeper | 已完成 |附近、扫过和移动敌人不吸附或停留；手动方向转速与停止、单机联机及 UI 输入回归通过；AI 感知及瞄准线保持；全量测试、构建、审查和独立提交通过；102/102 测试、类型检查和构建、代码审查通过，已独立提交 | [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md) | 设计：`1cffd03`；代码：`32b1ab5` |
 | 明确默认视野比例为 0.5 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确默认 0.5、150 米可见宽度与保留调节范围；P41 原文和来源核对；Markdown、差异检查、设计审查及统一设计提交通过 | [镜头设计](battle-opening.md)、[本轮归档](progress-history/2026-12-04-default-view-ratio.md) | `1cffd03` |
 | 调整默认视野比例为 0.5 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 默认 0.5 与 150 米断言、既有镜头回归、112/112 测试、类型检查和构建通过；代码审查通过，已独立提交并追加归档 | [镜头设计](battle-opening.md)、[本轮归档](progress-history/2026-12-04-default-view-ratio.md) | 设计：`1cffd03`；代码：`c4a81cc` |
 | 合并子弹尾迹修复到 master | 主 Agent、doc-reviewer、board-keeper | 已完成 | 源码与原修复一致、保留 Pages 接入；112/112 测试、类型检查、构建及最终审查通过；普通 merge 已提交并推送 | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)、[多人设计](multiplayer.md)、[Pages 设计](pages-multiplayer.md) | `50a69e5` |
