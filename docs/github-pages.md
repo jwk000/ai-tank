@@ -1,5 +1,7 @@
 # GitHub Pages 部署方案
 
+> 2026-12-04 追加：[Pages 共用 ECS 联机服务](pages-multiplayer.md) 将发布范围扩展至现有单机和多人版本，Pages 使用 ECS WSS。以下“仅单机、暂不推送”等内容属于首次部署阶段；本轮以追加设计和当前看板为准。
+
 ## 范围与入口
 
 设计任务：明确 GitHub Pages 部署方案。
