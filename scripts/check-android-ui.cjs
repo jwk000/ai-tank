@@ -67,6 +67,18 @@ async function checkHud(page) {
       assert.equal(await rows.count(),6);
       const lastRow=await rows.last().boundingBox();
       assert.ok(lastRow.y+lastRow.height<=hud.y+hud.height,'六名排行榜完整显示');
+      const circles=[];
+      for(const selector of ['#touch-dash','#touch-aim','#touch-fire']) {
+        const box=await page.locator(selector).boundingBox();
+        assert.equal(box.width,56);assert.equal(box.height,56);
+        circles.push({x:box.x+28,y:box.y+28});
+      }
+      assert.equal(circles[1].x,(circles[0].x+circles[2].x)/2,'准星在对称中轴');
+      assert.equal(circles[0].y,circles[2].y,'下方两按钮同高');
+      assert.equal(circles[0].y-circles[1].y,44);
+      for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)assert.ok(Math.hypot(circles[a].x-circles[b].x,circles[a].y-circles[b].y)>=56,'圆形按钮不重叠');
+      assert.equal(width-actions.x-actions.width,12);assert.equal(height-actions.y-actions.height,12);
+      assert.equal(actions.width,144);assert.equal(actions.height,100);
       const origin={id:1,x:width*0.25,y:height*0.6};
       const move={...origin,x:origin.x+45}, aim=await point('#touch-aim',2), fire=await point('#touch-fire',3);
       assert.equal(await page.locator('#touch-pad').isVisible(),false);
