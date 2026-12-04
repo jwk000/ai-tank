@@ -1182,3 +1182,23 @@ button:disabled{opacity:.45;cursor:not-allowed}
   .android-game .battle-hud .leader-row { min-height: 13px; padding: 0; font-size: 10px; line-height: 13px; }
   .android-game .battle-hud .point { font-size: inherit; line-height: inherit; }
 }
+
+.battle-hud { transition: transform 220ms ease; }
+.battle-hud.is-collapsed { transform: translateX(calc(100% + 24px)); }
+.hud-toggle {
+  position: fixed; top: 76px; right: 246px; z-index: 9; width: 44px; min-height: 44px;
+  padding: 6px; border: 1px solid #d6e6cf40; border-radius: 8px;
+  background: #1a2b21c9; color: #eff6d6; font-size: 12px; touch-action: manipulation;
+  transition: right 220ms ease;
+}
+.hud-toggle.is-collapsed { right: 4px; }
+@media (max-width: 600px) {
+  .hud-toggle { top: 68px; right: 196px; }
+  .hud-toggle.is-collapsed { right: 4px; }
+}
+@media (max-height: 450px) {
+  .android-game .hud-toggle { top: 70px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-hud, .hud-toggle { transition: none; }
+}

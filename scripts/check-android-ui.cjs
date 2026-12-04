@@ -2,6 +2,36 @@
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const assert = require('node:assert/strict');
 const base = process.argv[2] || 'http://127.0.0.1:4182';
+async function checkHud(page) {
+  const panel=page.locator('#battle-hud'), button=page.locator('#hud-toggle');
+  await button.click();
+  await page.waitForTimeout(260);
+  assert.equal(await button.textContent(),'查看');
+  assert.equal(await button.getAttribute('aria-expanded'),'false');
+  assert.equal(await panel.getAttribute('aria-hidden'),'true');
+  const width=await page.evaluate(()=>innerWidth), collapsed=await panel.boundingBox(), b=await button.boundingBox();
+  assert.ok(collapsed.x>=width,'收起后面板移出右边界');
+  assert.ok(b.x>=0&&b.x+b.width<=width&&b.width>=44&&b.height>=44,'查看按钮可点击');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width);
+  await page.locator('#intel-toggle').click();
+  assert.equal(await button.isVisible(),false);
+  await page.keyboard.press('KeyQ');
+  assert.equal(await button.textContent(),'查看');
+  await button.click();
+  await page.waitForTimeout(260);
+  assert.equal(await button.textContent(),'隐藏');
+  assert.equal(await panel.getAttribute('aria-hidden'),'false');
+  assert.ok((await panel.boundingBox()).x<width);
+  await button.click();await button.click();await button.click();
+  await page.waitForTimeout(260);
+  assert.equal(await button.textContent(),'查看');
+  await button.focus();
+  await page.evaluate(()=>{window.hudSpaceEvents=0;window.addEventListener('keydown',e=>{if(e.code==='Space')window.hudSpaceEvents++;});});
+  await page.keyboard.press('Space');
+  await page.waitForTimeout(260);
+  assert.equal(await button.textContent(),'隐藏');
+  assert.equal(await page.evaluate(()=>window.hudSpaceEvents),0,'按钮空格激活不透传为开火');
+}
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: 'chrome' });
   try {
@@ -58,11 +88,17 @@ const base = process.argv[2] || 'http://127.0.0.1:4182';
       await page.locator('#intel-panel').waitFor({state:'visible'});
       assert.equal(await page.locator('#touch-controls').isVisible(),false);
       await page.keyboard.press('KeyQ');
+      await checkHud(page);
       await page.screenshot({path:`/tmp/ai-tank-android-${width}x${height}.png`});
       console.log(`横屏 ${width}×${height}：开局、多指、开火、冲刺、暂停恢复、面板、布局通过`);
     }
     await page.goto(base+'/');
     assert.equal(await page.locator('#touch-controls').count(),0);
+    await page.locator('#start').click();
+    await checkHud(page);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.locator('#hud-toggle').click();
+    assert.equal(await page.locator('#battle-hud').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
     assert.deepEqual(errors,[]);
     console.log('普通网页无触控层；页面脚本错误为 0');
   } finally { await browser.close(); }
