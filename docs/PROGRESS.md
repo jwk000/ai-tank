@@ -1,8 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，Release 下载入口进行中；紧凑 HUD 设计已提交 `f9b41f0`，主线合并与适配复验已通过并提交 `05ef578`；状态面板收起设计已提交 `e3a4e72`，动画实现已完成并提交 `8f41951`；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，`1.0.0` Release 已正式发布并公开下载校验通过，README 尚未提交、总发布任务进行中；浮动摇杆与扇形图标按钮设计已通过审查，随本记录提交，实现进行中；紧凑 HUD 设计已提交 `f9b41f0`，主线合并与适配复验已通过并提交 `05ef578`；状态面板收起设计已提交 `e3a4e72`，动画实现已完成并提交 `8f41951`；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
 
 ## 当前里程碑
+
+浮动摇杆与扇形按钮：用户新增 P51（来源 S15），要求非 UI 战场任意位置按下显示双圆摇杆，白色半透明内圆在黑色半透明外圆内滑动，右侧改圆形图标扇形按钮。主 Agent 已核对原文及来源并更新设计，代码尚未修改；设计审查与文档校验通过，随本记录独立提交后开始实现，实现任务转为进行中。本轮提示词现为 P48～P51 共四条。新版计划 `1.0.1` / versionCode `2`，沿用签名密钥，保留已发布 `1.0.0`。见 [触控设计](android-apk.md#横屏触控) 与 [设计归档](progress-history/2026-12-04-android-floating-controls-design.md)。
+
+Android `1.0.0` 发布：[GitHub Release](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.0) 已正式发布且非草稿，tag 对应 `1d3267c`。APK 为 1,537,954 字节，SHA256 为 `3baf5587609dc6cb578d8da4b99a9243d5297d8ec2094e3c8e6ba53dc80cc81a`；主 Agent 公开下载 APK 与 SHA 清单，均与本地产物 `cmp` 一致。README 尚未提交，且新增触控需求将随 `1.0.1` 交付，因此“发布 Android APK 并更新下载入口”仍为进行中，不标记整体完成。
 
 战场状态面板收起：用户追加 P50（来源 S15），要求隐藏按钮将面板收回屏幕边缘，保留“查看”按钮并可从边缘滑出。主 Agent 已通过 `read_thread` 核对消息原文及 ID 并追加记录。设计新增约 220 毫秒滑动、44×44 按钮、当前会话状态保留、Q / 暂停等面板联动、键盘激活不误开火与 reduced-motion 支持，网页及 Android 均生效；设计已审查并独立提交 `e3a4e72`，实现已通过 119/119 测试、TypeScript / Vite 构建、三种 Android 尺寸与普通网页的隐藏 / 查看、ARIA、边界及按钮尺寸、Q 恢复、会话状态、连续切换、Space 不透传和 reduced-motion 检查；主 Agent 目视收起截图确认无重叠或溢出，代码审查通过并独立提交 `8f41951`；实现已完成，Release 发布仍进行中。见 [面板设计](battle-hud.md#屏幕边缘收起与查看) 和 [设计归档](progress-history/2026-12-04-android-hud-collapse-design.md)。
 
@@ -100,13 +104,15 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 明确浮动摇杆与扇形按钮规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P51 原文来源完整；明确任意非 UI 浮动双圆摇杆、范围限制、多指及释放、圆形图标扇弧布局和 1.0.1 版本；设计审查、文档校验通过，随本记录独立提交 | [触控设计](android-apk.md#横屏触控)、[设计归档](progress-history/2026-12-04-android-floating-controls-design.md) | 本记录提交 |
+| 实现浮动摇杆与扇形按钮 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 全量测试与构建；左右落点、死区、范围、多指、UI 过滤和异常释放；三尺寸布局、图标扇形与 HUD 间距；签名 1.0.1 APK 和资源检查；代码审查及独立提交 | [Android 方案](android-apk.md#验收标准) | 待实现 |
 | 明确战场状态面板收起规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P50 原文与来源完整；隐藏 / 查看、边缘动画、无障碍、会话保留与面板联动、输入和横屏边界明确；设计审查、文档校验及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-hud-collapse-design.md) | `e3a4e72` |
 | 实现战场状态面板收起动画 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 119/119 测试、TypeScript / Vite 构建、三种 APK 横屏及普通网页的隐藏 / 查看、ARIA、边界与 44 像素按钮、连续切换、Q 恢复、状态保留、Space 不透传及 reduced-motion 检查通过；截图目视无重叠溢出，代码审查及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[验收归档](progress-history/2026-12-04-android-hud-collapse-validation.md) | 实现 `8f41951`；设计 `e3a4e72` |
 | 明确 Android 紧凑战场面板适配 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 低高度 Android HUD 紧凑布局、至少 4 CSS 像素间距、保留六名排行榜和三项时钟及数据不变均明确；设计审查、文档校验和独立提交通过 | [Android 方案](android-apk.md)、[设计归档](progress-history/2026-12-04-android-compact-design.md) | `f9b41f0` |
 | 合并 Android 打包与最新主线 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 保留 f9b41f0 与 90bb0b0 双方历史和文档；119 项测试、构建、三尺寸横屏 4 CSS 像素间距及六名排行断言、截图目视和最终代码文档审查通过；已提交 `05ef578`，未推送 | [合并归档](progress-history/2026-12-04-android-merge.md) | `05ef578`；双方 `f9b41f0` / `90bb0b0` |
 | 明确 Android 横屏触控与 APK 发布方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 包装、横屏触控、签名及 Release / README / 二维码范围明确；P48/P49 来源核对；设计审查、4 份 Markdown 与差异检查通过，随本记录独立提交 | [Android 方案](android-apk.md) | `702f8ff`；基线 `023bacd` |
 | 实现 Android 横屏触控与 APK 打包 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 119/119 测试、TypeScript / Vite、签名 release、manifest 与 7 个 assets 一致性、Chrome 三尺寸触控通过；lint 0 errors / 5 warnings；原生兼容修复后最终 lint / 构建 / 签名复验与代码审查通过，已独立提交；无 Android 运行设备 | [Android 方案](android-apk.md#验收标准)、[验收归档](progress-history/2026-12-04-android-validation.md) | 实现 `f947bd0`；设计 `702f8ff` |
-| 发布 Android APK 并更新下载入口 | 主 Agent、doc-reviewer、board-keeper | 进行中 | GitHub Release 上传 APK 与 SHA256；公开下载哈希一致；README 链接与二维码解码一致；代码和文档推送；文档审查、看板及归档完成 | [Android 方案](android-apk.md#发布与下载) | 待发布 |
+| 发布 Android APK 并更新下载入口 | 主 Agent、doc-reviewer、board-keeper | 进行中 | GitHub Release 上传 APK 与 SHA256；公开下载哈希一致；README 链接与二维码解码一致；代码和文档推送；文档审查、看板及归档完成 | [Android 方案](android-apk.md#发布与下载) | 1.0.0 tag `1d3267c` 已发布；README / 1.0.1 待完成 |
 | 梳理微信小游戏发布流程 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 已核对现有技术依赖和官方发布流程，说明适配项与待后台确认事项；文档审查、两份 Markdown 与差异检查通过，归档完成，随本记录独立提交生效 | [发布咨询归档](progress-history/2026-12-04-wechat-release-guidance.md) | 本记录提交 |
 | 明确右上角战场信息面板规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 设计覆盖透明布局、排行榜及三项时钟、模式与窗口边界；P47 来源完整；Markdown、差异检查及设计审查通过，已独立提交 | [面板设计](battle-hud.md)、[设计归档](progress-history/2026-12-04-battle-hud-design.md) | `6d3d069` |
 | 调整右上角战场信息面板 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 代码审查、114/114 测试、类型检查和构建通过；四种窗口的透明底板、点击穿透、中心留白、榜单及 Q 显隐和运行时冻结恢复检查通过；代码已独立提交 | [面板设计](battle-hud.md)、[验收归档](progress-history/2026-12-04-battle-hud-validation.md) | 设计：`6d3d069`；实现：`7efc96c` |
