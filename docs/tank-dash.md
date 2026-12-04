@@ -39,3 +39,13 @@
 3. 真实键盘入口验证两侧 Shift、重复按键、松开重按、失焦、暂停恢复；联机请求只消费一次，多个真人独立冲刺与冷却，快照保持状态。
 4. 破空事件、音效接线、车痕补齐及隐藏目标保护通过自动测试；本人冷却环覆盖空、半满、完成、联机非 0 玩家 ID 与死亡观战。
 5. 全量测试、严格构建、Markdown 与差异检查通过；设计与实现经 `doc-reviewer` 审查后独立提交，更新看板及历史归档。
+
+
+## AI 音效资源记录
+
+- 服务：`ai-voice`，`text-audio`，`mode=GEN`，`model_type=COMMON`，时长 0.5 秒，2026-12-04 生成。
+- 提示词：A single short punchy wush whoosh for a cartoon tank dash in a top-down action game. A fast rush of air, sharp immediate attack, airy sweeping body, rapidly fading tail. Exactly one movement burst, about half a second, dry close sound, no voice, no speech, no music, no engine rumble, no explosion, no repeating, no silence before the sound.
+- 生成四个候选，采用首个 `audioUrl_1_text-gen-audio-0-1796362958785.wav`；原文件与 API 响应保存在本地 `outputs/dash-wush/`，该临时目录不纳入 Git。
+- WAV 的 SHA256：`61b45692f9f44f30cb43347496d573aabd299838c209d2788affac7db0fbe61e`。
+- 仅用 FFmpeg 转为 96 kbps MP3，不合成、不叠加程序音；MP3 的 SHA256：`24f765217d47b2760d4ba4c829dd17ea3d73a60002f1046af1f4a478569005c2`。
+- MP3 以 `dashWush` 内嵌于 `src/sound-assets.ts`，游戏通过已有采样播放管线直接播放；解码失败不降级为程序合成声音。

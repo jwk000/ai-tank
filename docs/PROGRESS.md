@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮视野、取消吸附、随机道具池、安全区数量缩减及自身装填动画均已验收并提交；Shift 冲刺设计待验收，AI 音效生成进行中。当前结果和历史发布状态分别见下方条目。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮六项战斗调整与冲刺代码均已验收、审查并独立提交；全量 114/114 测试及本地 Chrome 验证通过。最终文档审查、4 份 Markdown 和差异检查通过，全部任务完成，最终记录随本记录独立提交。本轮未推送或部署。
 
 ## 当前里程碑
 
-坦克冲刺：用户新增 P45、来源 S13，本轮累计 5 条玩法提示词。需求包括 Shift 触发、0.5 秒冲刺 20 米、10 秒冷却、破空音效和画面效果、车痕以及本人冷却显示；由 `dash_implementation` 制定 [冲刺设计](tank-dash.md)，设计文档已完成、待验收，尚未登记设计审查或实现通过；P46 进一步要求使用 ai-voice 提示词生成 wush 音效，不采用程序合成，本轮累计 6 条提示词，音频生成正在运行，见 [冲刺归档](progress-history/2026-12-04-tank-dash.md)。
+坦克冲刺：设计已审查并提交 `d213456`。完整实现通过 114/114 测试、类型检查、构建和差异检查，音频及 UI 自动测试通过。真实 Chrome 在本地验证双环初始满、Shift 后青环重置、青白速度线、地面车痕、碰墙提前结束、空格后装填环重置，参数默认 0.5 且无糖果香蕉数量字段，error/warn 日志为空；已刷新恢复默认 16 坦克首页并保留试玩页。ai-voice 已生成 4 个 0.5 秒 WAV，首个转 96k MP3 嵌入 `dashWush`，来源与 SHA 记录于 [冲刺设计](tank-dash.md)；未做主观听感验收。代码最终正式审查通过，已独立提交 `cf6f956`，实现任务完成；最终 README、音频来源及验收记录已通过文档审查、4 份 Markdown 和差异检查，归档任务完成，随本记录独立提交；本轮 P41～P46 共 6 条提示词，未推送或部署，见 [冲刺归档](progress-history/2026-12-04-tank-dash.md)。
 
 安全区道具密度与自身装填动画：用户追加 P44，来源 S13，本轮累计 4 条玩法提示词。计划按剩余安全区面积占地图面积的比例，对每批道具数量及九类随机道具共享 `maxActive` 向下取整缩减，零面积不生成，不强制清除已有道具；自身坦克脚下圆环显示装填进度，从空环到填满绿色，仅本地存活玩家可见，AI、队友、敌人及观战对象均不显示。统一设计已提交 `2454f99`；安全区数量缩减通过 106/106 测试、构建与审查，代码已提交 `a488706`；自身装填动画通过 106/106 测试、构建及审查，已独立提交 `d951a38`，实现分别验收和提交；见 [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) 与 [装填动画归档](progress-history/2026-12-04-player-reload-animation.md)。
 
@@ -88,8 +88,9 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确坦克冲刺规则 | dash_implementation、doc-reviewer、board-keeper | 待验收 | tank-dash.md 已完成，包含 Shift 冲刺、0.5 秒 20 米、10 秒冷却、音画车痕与本人冷却显示；P45/P46 已记录，待设计审查及提交 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 待提交 |
-| 增加 Shift 冲刺功能 | dash_implementation、doc-reviewer、board-keeper | 待办 | 冲刺时间距离、冷却和输入触发正确；碰撞及单机联机回归，音画车痕与本人冷却显示符合设计；全量测试、构建、审查及独立提交通过 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 待提交 |
+| 完成战斗调整与冲刺验收记录 | 主 Agent、doc-reviewer、board-keeper | 已完成 | README、音频来源与 SHA、P41～P46、看板及历史记录完整；区分本地验收和部署、客观音频检查和主观听感；全部代码 commit 已登记，最终文档审查、4 份 Markdown 和差异检查通过，随本记录独立提交完成 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 本记录提交 |
+| 明确坦克冲刺规则 | dash_implementation、doc-reviewer、board-keeper | 已完成 | Shift 冲刺、0.5 秒 20 米、10 秒冷却、音画车痕与本人冷却显示规则明确；P45/P46 已记录，设计已审查并独立提交 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | `d213456` |
+| 增加 Shift 冲刺功能 | dash_implementation、doc-reviewer、board-keeper | 已完成 | 114/114 测试、类型检查、构建、差异检查及音频/UI 自动测试通过；真实 Chrome 按键、双环、速度线、车痕、碰墙与装填重置通过；最终正式审查通过，代码已独立提交；未做音效主观听感验收 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 设计：`d213456`；代码：`cf6f956` |
 | 明确安全区道具密度与装填动画规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 |P44 原文及来源核对；安全区面积比例、向下取整、零面积和既有道具边界明确；装填进度和仅自身可见规则明确；文档校验审查及设计提交通过；设计审查通过，已独立提交 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md)、[装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | `2454f99` |
 | 按安全区面积缩减道具数量 | 主 Agent、doc-reviewer、board-keeper | 已完成 |初始及后续每批数量和九类共享上限按面积比例向下取整，零面积零生成，不主动清除已有道具；全量测试、构建、审查及独立提交通过；106/106 测试、类型检查和构建、代码审查通过，已独立提交 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) | 设计：`2454f99`；代码：`a488706` |
 | 显示自己的坦克装填动画 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 自身存活坦克显示装填圆环，其他坦克及观战对象不显示；106/106 测试、类型检查、构建及审查通过，已独立提交 | [装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | 设计：`2454f99`；代码：`d951a38` |
