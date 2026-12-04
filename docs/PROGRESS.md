@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，Release 下载入口进行中；紧凑 HUD 设计已提交 `f9b41f0`，主线合并与适配复验已通过并提交 `05ef578`；新增状态面板收起设计待验收、动画实现待办；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，Release 下载入口进行中；紧凑 HUD 设计已提交 `f9b41f0`，主线合并与适配复验已通过并提交 `05ef578`；状态面板收起设计已提交 `e3a4e72`，动画实现已完成并提交 `8f41951`；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
 
 ## 当前里程碑
 
-战场状态面板收起：用户追加 P50（来源 S15），要求隐藏按钮将面板收回屏幕边缘，保留“查看”按钮并可从边缘滑出。主 Agent 已通过 `read_thread` 核对消息原文及 ID 并追加记录。设计新增约 220 毫秒滑动、44×44 按钮、当前会话状态保留、Q / 暂停等面板联动、键盘激活不误开火与 reduced-motion 支持，网页及 Android 均生效；当前设计待验收，实现待办，Release 发布仍进行中。见 [面板设计](battle-hud.md#屏幕边缘收起与查看) 和 [设计归档](progress-history/2026-12-04-android-hud-collapse-design.md)。
+战场状态面板收起：用户追加 P50（来源 S15），要求隐藏按钮将面板收回屏幕边缘，保留“查看”按钮并可从边缘滑出。主 Agent 已通过 `read_thread` 核对消息原文及 ID 并追加记录。设计新增约 220 毫秒滑动、44×44 按钮、当前会话状态保留、Q / 暂停等面板联动、键盘激活不误开火与 reduced-motion 支持，网页及 Android 均生效；设计已审查并独立提交 `e3a4e72`，实现已通过 119/119 测试、TypeScript / Vite 构建、三种 Android 尺寸与普通网页的隐藏 / 查看、ARIA、边界及按钮尺寸、Q 恢复、会话状态、连续切换、Space 不透传和 reduced-motion 检查；主 Agent 目视收起截图确认无重叠或溢出，代码审查通过并独立提交 `8f41951`；实现已完成，Release 发布仍进行中。见 [面板设计](battle-hud.md#屏幕边缘收起与查看) 和 [设计归档](progress-history/2026-12-04-android-hud-collapse-design.md)。
 
 Android 与主线合并：在独立工作区将 Android 紧凑面板设计提交 `f9b41f0` 与本地 `master` 的 `90bb0b0` 合并，共同基线 `023bacd`。保留主线战场信息面板、分支整理和微信发布咨询记录，保留 Android 设计、实现及触控需求。首次合并在 640×360 验证发现 HUD 与触控重叠，已中止合并并先独立提交紧凑方案 `f9b41f0`，现恢复合并并按设计调整低高度 CSS；119 项测试、构建及三个横屏尺寸的至少 4 CSS 像素间距和六名排行完整显示断言均通过，`doc-reviewer` 目视新截图及最终代码文档审查通过；合并任务已完成并提交 `05ef578`，当前尚未推送。见 [本轮合并归档](progress-history/2026-12-04-android-merge.md)。
 
@@ -100,8 +100,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确战场状态面板收起规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | P50 原文与来源完整；明确隐藏 / 查看、边缘动画、无障碍、会话保留与面板联动、输入和横屏边界；设计审查、Markdown 和差异检查后独立提交 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-hud-collapse-design.md) | 待提交 |
-| 实现战场状态面板收起动画 | 主 Agent、doc-reviewer、board-keeper | 待办 | 全量测试和构建；三种 APK 横屏及普通网页的隐藏 / 查看、动画边界、连续切换、Q 恢复、状态保留、无横向滚动和 reduced-motion 检查；代码审查和独立提交 | [面板设计](battle-hud.md#屏幕边缘收起与查看) | 待实现 |
+| 明确战场状态面板收起规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P50 原文与来源完整；隐藏 / 查看、边缘动画、无障碍、会话保留与面板联动、输入和横屏边界明确；设计审查、文档校验及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-hud-collapse-design.md) | `e3a4e72` |
+| 实现战场状态面板收起动画 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 119/119 测试、TypeScript / Vite 构建、三种 APK 横屏及普通网页的隐藏 / 查看、ARIA、边界与 44 像素按钮、连续切换、Q 恢复、状态保留、Space 不透传及 reduced-motion 检查通过；截图目视无重叠溢出，代码审查及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[验收归档](progress-history/2026-12-04-android-hud-collapse-validation.md) | 实现 `8f41951`；设计 `e3a4e72` |
 | 明确 Android 紧凑战场面板适配 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 低高度 Android HUD 紧凑布局、至少 4 CSS 像素间距、保留六名排行榜和三项时钟及数据不变均明确；设计审查、文档校验和独立提交通过 | [Android 方案](android-apk.md)、[设计归档](progress-history/2026-12-04-android-compact-design.md) | `f9b41f0` |
 | 合并 Android 打包与最新主线 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 保留 f9b41f0 与 90bb0b0 双方历史和文档；119 项测试、构建、三尺寸横屏 4 CSS 像素间距及六名排行断言、截图目视和最终代码文档审查通过；已提交 `05ef578`，未推送 | [合并归档](progress-history/2026-12-04-android-merge.md) | `05ef578`；双方 `f9b41f0` / `90bb0b0` |
 | 明确 Android 横屏触控与 APK 发布方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 包装、横屏触控、签名及 Release / README / 二维码范围明确；P48/P49 来源核对；设计审查、4 份 Markdown 与差异检查通过，随本记录独立提交 | [Android 方案](android-apk.md) | `702f8ff`；基线 `023bacd` |
