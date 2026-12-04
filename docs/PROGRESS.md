@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已通过审查和文档校验，随本记录提交；打包实现进行中，Release 下载入口待办；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，Release 下载入口待办；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
 
 ## 当前里程碑
 
-Android APK：用户要求打包并上传 GitHub Release，在 README 提供下载链接和二维码；追加确认触控操作及手机横屏。当前在独立工作区 `/Users/happyelements/ai-games/ai-tank-android`、分支 `codex/android-apk`、已发布基线 `023bacd` 上推进，避免纳入原目录并行任务的未提交修改。设计覆盖离线资源、现有公网联机、横屏多指触控、签名 release APK 和公开下载 / 二维码校验；方案已通过 `doc-reviewer` 审查，4 份 Markdown 校验和差异检查通过，随本记录独立提交；实现进行中，发布待办。新增玩法提示词 P48、P49，来源 S15，主 Agent 已通过 `read_thread` 核对原文、问题上下文、聊天和消息 ID；P47 / S14 由并行战场面板任务维护，本分支保留编号空位。见 [Android 方案](android-apk.md) 与 [设计归档](progress-history/2026-12-04-android-design.md)。
+Android APK：用户要求打包并上传 GitHub Release，在 README 提供下载链接和二维码；追加确认触控操作及手机横屏。当前在独立工作区 `/Users/happyelements/ai-games/ai-tank-android`、分支 `codex/android-apk`、已发布基线 `023bacd` 上推进，避免纳入原目录并行任务的未提交修改。设计覆盖离线资源、现有公网联机、横屏多指触控、签名 release APK 和公开下载 / 二维码校验；方案已通过 `doc-reviewer` 审查及文档校验，独立提交 `702f8ff`。实现已通过 119/119 测试、TypeScript / Vite 构建、签名 release 构建、签名和 manifest / assets 校验，以及三个横屏尺寸的真实 Chrome 触控验收；Android lint 为 0 errors / 5 warnings。新版返回手势与 API 23 导航兼容已修复，最终原生 lint、构建与签名复验通过，代码独立提交 `f947bd0`；实现已完成，发布待办。当前无连接设备或配置好的 AVD，未做 Android 真机 / 模拟器运行验收，详见 [实现验收归档](progress-history/2026-12-04-android-validation.md)。新增玩法提示词 P48、P49，来源 S15，主 Agent 已通过 `read_thread` 核对原文、问题上下文、聊天和消息 ID；P47 / S14 由并行战场面板任务维护，本分支保留编号空位。见 [Android 方案](android-apk.md) 与 [设计归档](progress-history/2026-12-04-android-design.md)。
 
 战斗调整与冲刺发布：`545823f` 已推送 `codex/multiplayer-local`，master 已快进推送。ECS 新目录 `/opt/ai-tank/releases/20261204-combat-dash-545823f` 通过云端 114/114 测试、类型检查与构建；切换前复查旧链接未变、在线连接为 0，Nginx 配置通过，原子切链重启后双服务 active、健康 online，旧版保留。[Pages Actions 47277252054](https://github.com/jwk000/ai-tank/actions/runs/47277252054) 成功，双站普通首页引用 `index-C4KTBasg.js`，公网脚本 SHA256 与本地/ECS 构建一致。双 Origin 公网 WSS 同房开局、默认参数、非房主冲刺同步及房主开火装填通过，非法 Origin 返回 401。真实 Chrome 的 Pages 建房与 ECS 加入、双方 Shift 冲刺青环/速度线/车痕及 Pages 开火装填观察通过，双页 error/warn 为空。测试房已清理，两页返回首页并保留，最终无 2567 连接且服务 active。发布任务已通过最终文档审查、两份文档校验与差异检查，随本记录独立提交完成；末次文档推送将触发同代码 Pages 工作流，主 Agent 继续跟进且不预报成功；本次无新增玩法提示词，见 [发布归档](progress-history/2026-12-04-deploy-combat-dash.md)。
 
@@ -92,8 +92,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确 Android 横屏触控与 APK 发布方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 包装、横屏触控、签名及 Release / README / 二维码范围明确；P48/P49 来源核对；设计审查、4 份 Markdown 与差异检查通过，随本记录独立提交 | [Android 方案](android-apk.md) | 本记录提交；基线 `023bacd` |
-| 实现 Android 横屏触控与 APK 打包 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 全量测试、类型检查、构建、触控及横屏浏览器验收；release 构建、签名、manifest、assets 哈希检查；设备验证可用性如实记录；一致性审查和独立提交 | [Android 方案](android-apk.md#验收标准) | 待实现 |
+| 明确 Android 横屏触控与 APK 发布方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 包装、横屏触控、签名及 Release / README / 二维码范围明确；P48/P49 来源核对；设计审查、4 份 Markdown 与差异检查通过，随本记录独立提交 | [Android 方案](android-apk.md) | `702f8ff`；基线 `023bacd` |
+| 实现 Android 横屏触控与 APK 打包 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 119/119 测试、TypeScript / Vite、签名 release、manifest 与 7 个 assets 一致性、Chrome 三尺寸触控通过；lint 0 errors / 5 warnings；原生兼容修复后最终 lint / 构建 / 签名复验与代码审查通过，已独立提交；无 Android 运行设备 | [Android 方案](android-apk.md#验收标准)、[验收归档](progress-history/2026-12-04-android-validation.md) | 实现 `f947bd0`；设计 `702f8ff` |
 | 发布 Android APK 并更新下载入口 | 主 Agent、doc-reviewer、board-keeper | 待办 | GitHub Release 上传 APK 与 SHA256；公开下载哈希一致；README 链接与二维码解码一致；代码和文档推送；文档审查、看板及归档完成 | [Android 方案](android-apk.md#发布与下载) | 待发布 |
 | 发布战斗调整与冲刺版本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 545823f 已推送并双站发布；云端 114/114、类型检查/构建、切换前无连接、资源 SHA、公网双 Origin WSS 与真实 Chrome 双入口冲刺装填验收通过；旧版保留，最终服务 active 且无连接；最终文档审查、两份文档校验和差异检查通过，随本记录独立提交完成 | [发布归档](progress-history/2026-12-04-deploy-combat-dash.md)、[冲刺设计](tank-dash.md) | 发布版本：`545823f`；发布记录：本记录提交 |
 | 完成战斗调整与冲刺验收记录 | 主 Agent、doc-reviewer、board-keeper | 已完成 | README、音频来源与 SHA、P41～P46、看板及历史记录完整；区分本地验收和部署、客观音频检查和主观听感；全部代码 commit 已登记，最终文档审查、4 份 Markdown 和差异检查通过，随本记录独立提交完成 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 本记录提交 |

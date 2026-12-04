@@ -43,3 +43,40 @@
 ## 参考
 
 本地 HTTPS 资源加载采用 [Android 官方本地内容指南](https://developer.android.com/develop/ui/views/layout/webapps/load-local-content) 的 WebViewAssetLoader 方式。
+
+## 本地重新打包
+
+先安装 Node.js 22.12+、JDK 17～23、Android SDK 36 与 Build Tools，并执行 `npm ci`。不要使用 JDK 25 运行本项目固定的 Gradle 8.13。
+
+首次发布时使用 JDK 的 `keytool -genkeypair` 生成自己的 RSA 签名密钥，将密钥及属性文件放在仓库外。后续版本必须备份并复用原密钥，不能重新生成，否则无法覆盖安装。
+
+默认读取 `~/.config/ai-tank/android-signing.properties`，也可用 `AI_TANK_SIGNING_PROPERTIES` 指定绝对路径。属性字段如下，所有占位值都需替换成实际值，文件及密钥权限设为 `600`：
+
+```properties
+storeFile=/绝对路径/android-release.jks
+storePassword=密钥库密码
+keyAlias=ai-tank
+keyPassword=密钥密码
+```
+
+本机可使用 Android Studio 自带 JDK 21，构建命令为：
+
+```bash
+npm ci
+JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' \
+ANDROID_HOME="$HOME/Library/Android/sdk" npm run android:build
+```
+
+其他机器将 `JAVA_HOME` 与 `ANDROID_HOME` 替换为实际目录，也可在忽略的 `android/local.properties` 中填写 `sdk.dir=/Android/SDK/绝对路径`。产物为 `android/app/build/outputs/apk/release/app-release.apk`。Gradle 将本次网页产物同步到构建目录中的 assets；不要手动维护一份网页副本。
+
+可重复检查：
+
+```bash
+npm test
+JAVA_HOME='/Applications/Android Studio.app/Contents/jbr/Contents/Home' \
+ANDROID_HOME="$HOME/Library/Android/sdk" android/gradlew -p android :app:lintRelease
+# 先启动 npm run preview -- --port 4182；Playwright 为独立验收工具，不是游戏运行依赖。
+PLAYWRIGHT_MODULE=/已安装的/playwright/绝对路径 node scripts/check-android-ui.cjs
+```
+
+二维码编码的固定下载链接为 `https://github.com/jwk000/ai-tank/releases/download/android-v1.0.0/ai-tank-1.0.0.apk`；PNG 由本地二维码编码库生成，并使用独立解码库回读核对，不向外部二维码服务提交数据。
