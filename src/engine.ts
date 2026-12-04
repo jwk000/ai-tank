@@ -239,7 +239,6 @@ function validateConfig(c: GameConfig) {
     throw Error('表情显示间隔、时长或顶部间距无效');
   return true;
 }
-type AimState = { direction: number; seen: Set<number>; target: Tank | null; until: number };
 class Game {
   c: GameConfig;
   seed: number;
@@ -261,16 +260,8 @@ class Game {
   grid: boolean[] = [];
   playerId = 0;
   humanIds = new Set([0]);
-  playerAims = new Map<number, AimState>();
-  // 保留单机调用接口，联机吸附状态按坦克分别保存。
-  get playerAim() { return this.playerAims.get(0) ?? null; }
-  set playerAim(value: AimState | null) {
-    if (value) this.playerAims.set(0, value);
-    else this.playerAims.delete(0);
-  }
   setHumanPlayers(ids: number[]) {
     this.humanIds = new Set(ids);
-    this.playerAims.clear();
     for (const t of this.tanks) if (this.humanIds.has(t.id)) {
       t.aiProfile = null;
       t.aiSkill = null;
@@ -285,7 +276,6 @@ class Game {
     t.cause = '离开房间';
     t.spray = null;
     t.vx = t.vy = 0;
-    this.playerAims.delete(id);
     this.emit('death', { id, cause: t.cause });
   }
 
@@ -884,7 +874,6 @@ class Game {
         target.spray = null;
         target.shotAt = null;
         target.vx = target.vy = 0;
-        this.playerAims.delete(target.id);
       }
     }
   }
@@ -1207,76 +1196,15 @@ class Game {
     if (t.vx || t.vy) t.body = Math.atan2(t.vy, t.vx);
     return Math.hypot(t.x - ox, t.y - oy) > Number.EPSILON;
   }
-  aimTargetAngle(t: Tank, target: Tank) {
-    if (!target.alive || target.hp <= 0 || target.team === t.team || this.isConcealed(target, t)) return null;
-    const angle = Math.atan2(target.y - t.y, target.x - t.x),
-      offset = this.c.tank.size / 2 + this.c.weapon.width / 2,
-      dx = Math.cos(angle),
-      dy = Math.sin(angle);
-    const kind = this.weaponKind(t);
-    if (kind && kind !== 'explosive')
-      return dist(t, target) <= this.attackRange(t) && this.areaClear(t, target) ? angle : null;
-    const hit = this.ray(
-      t.x + dx * offset, t.y + dy * offset,
-      dx * this.c.weapon.range, dy * this.c.weapon.range, t.id,
-    );
-    return hit?.object === target ? angle : null;
-  }
   aimPlayer(t: Tank, input: Input, dt: number) {
     if (this.preparationRemaining > 0 || this.time < t.frozenUntil) return;
     const x = Number(!!input.right) - Number(!!input.left),
       y = Number(!!input.down) - Number(!!input.up);
-    if (!input.aim || (!x && !y)) {
-      this.playerAims.delete(t.id);
-      return;
-    }
-    const direction = Math.atan2(y, x), cone = deg(10), epsilon = 1e-9;
-    if (this.playerAims.get(t.id)?.direction !== direction)
-      this.playerAims.set(t.id, { direction, seen: new Set(), target: null, until: 0 });
-    const state = this.playerAims.get(t.id)!;
-    if (state.target) {
-      const angle = this.aimTargetAngle(t, state.target);
-      if (angle !== null && Math.abs(angleDiff(angle, t.angle)) <= cone + epsilon) {
-        if (this.time < state.until - epsilon) {
-          t.angle = angle;
-          return;
-        }
-        dt = Math.min(dt, Math.max(0, this.time - state.until));
-      }
-      state.target = null;
-    }
+    if (!input.aim || (!x && !y)) return;
+    const direction = Math.atan2(y, x);
     let difference = angleDiff(direction, t.angle);
-    if (Math.abs(Math.abs(difference) - Math.PI) < epsilon) difference = Math.PI;
-    const rotation = clamp(difference, -deg(this.c.tank.barrelTurnDeg) * dt, deg(this.c.tank.barrelTurnDeg) * dt);
-    const sign = Math.sign(rotation) || 1;
-    const candidates: { target: Tank; angle: number; entry: number; gap: number; distance: number }[] = [];
-    for (const target of this.tanks) {
-      if (target === t || state.seen.has(target.id)) continue;
-      const angle = this.aimTargetAngle(t, target);
-      if (angle === null) continue;
-      const difference = angleDiff(angle, t.angle);
-      let entry = Infinity;
-      // 检查整段转动路径，避免较大步长跳过吸附窗口，并覆盖角度环绕。
-      for (const wrap of [-TAU, 0, TAU]) {
-        const offset = (difference + wrap) * sign;
-        if (offset + cone >= -epsilon)
-          entry = Math.min(entry, Math.max(0, offset - cone));
-      }
-      if (entry <= Math.abs(rotation) + epsilon)
-        candidates.push({ target, angle, entry, gap: Math.abs(difference), distance: dist(t, target) });
-    }
-    candidates.sort((a, b) => {
-      for (const difference of [a.entry - b.entry, a.gap - b.gap, a.distance - b.distance])
-        if (Math.abs(difference) > epsilon) return difference;
-      return a.target.id - b.target.id;
-    });
-    const candidate = candidates[0];
-    if (candidate) {
-      t.angle = candidate.angle;
-      state.seen.add(candidate.target.id);
-      state.target = candidate.target;
-      state.until = this.time + 0.5;
-    } else t.angle += rotation;
+    if (Math.abs(Math.abs(difference) - Math.PI) < 1e-9) difference = Math.PI;
+    t.angle += clamp(difference, -deg(this.c.tank.barrelTurnDeg) * dt, deg(this.c.tank.barrelTurnDeg) * dt);
   }
   step(dt: number, input: Input = {}, inputs?: ReadonlyMap<number, Input>) {
     if (this.over) return;
@@ -1335,7 +1263,6 @@ class Game {
       }
       if (t.hp <= 0) continue;
       if (this.time < t.frozenUntil) {
-        this.playerAims.delete(t.id);
         t.shotAt = null;
         t.spray = null;
         t.vx = t.vy = 0;
@@ -1343,7 +1270,6 @@ class Game {
       }
       if (this.time < t.stunUntil) {
         t.spray = null;
-        this.playerAims.delete(t.id);
         t.shotAt = null;
         t.vx = t.vy = 0;
         t.body += deg(c.pickups.spinDeg) * dt;
@@ -1464,7 +1390,6 @@ class Game {
         p.active = false;
         this.emit('pickup', { id: t.id, kind, mystery });
         if (kind === 'banana') {
-          this.playerAims.delete(t.id);
           t.spray = null;
           t.stunUntil = this.time + c.pickups.stunSeconds;
           t.body = this.between(0, TAU);
@@ -1545,7 +1470,6 @@ class Game {
     if (rebuild) this.buildGrid();
     for (const t of living)
       if (t.hp <= 0 && t.alive) {
-        this.playerAims.delete(t.id);
         t.alive = false;
         t.deathTime = this.time;
         t.shotAt = null;

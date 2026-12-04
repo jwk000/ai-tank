@@ -111,20 +111,20 @@ test('高压电环形范围覆盖背后与边界，不伤友军、墙后、范�
   const h = arena(); place(h, 1, 110); wall(h); equip(h, 'electric'); h.fire(h.tanks[0]); assert.equal(h.tanks[1].hp, 5);
 });
 
-test('草丛目标不能辅助吸附或被 AI 感知，但实际范围攻击可以命中', () => {
+test('草丛目标不能被 AI 感知，但实际范围攻击可以命中', () => {
   for (const kind of WEAPON_POWERUPS) {
     const g = arena(), t = g.tanks[0], target = place(g, 1, 110);
     g.obstacles = [{ type: 'grass', x: 110, y: 100, w: 6, h: 6, hp: 1, solid: false, destructible: false }];
-    equip(g, kind); assert.equal(g.aimTargetAngle(t, target), null); g.chooseAI(t); assert.notEqual(t.target, target.id);
+    equip(g, kind); g.chooseAI(t); assert.notEqual(t.target, target.id);
     g.fire(t); g.step(.01); assert.equal(target.hp, 4);
   }
 });
 
-test('近距辅助吸附不锁远处目标，AI 会接近有效射程并开火', () => {
+test('近距武器 AI 会接近有效射程并开火', () => {
   for (const kind of ['flame', 'freeze', 'electric']) {
     const g = arena(), ai = place(g, 1, 135), target = g.tanks[0];
     equip(g, kind, ai); Object.assign(ai, { lockedUntil: 0, nextThink: 0, nextPath: 0, angle: Math.PI, aim: Math.PI, aiProfile: 'assault' });
-    assert.equal(g.aimTargetAngle(ai, target), null); g.chooseAI(ai); assert.ok(ai.goal.x < ai.x);
+    g.chooseAI(ai); assert.ok(ai.goal.x < ai.x);
     run(g, 5); assert.ok(ai.shots > 0, kind); assert.ok(target.hp < 5, kind);
   }
 });

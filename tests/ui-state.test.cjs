@@ -131,7 +131,7 @@ assert.deepEqual(JSON.parse(JSON.stringify(exported.default)),config);
 assert.ok(downloadedSource.includes('export type GameConfig'));
 console.log('PASS 配置下载为可编译的 TypeScript 模块，全部数值保持一致');
 
-// 通过页面键盘监听器验证输入接线、暂停冻结与吸附期间的空格开火。
+// 通过页面键盘监听器验证手动瞄准、暂停冻结与空格开火。
 startBattle();
 game.obstacles=[];game.pickups=[];game.bullets=[];
 game.tanks.forEach((t,i)=>Object.assign(t,{x:i?280:100,y:i?280:100,team:i%3,
@@ -140,27 +140,30 @@ const aimPlayer=game.tanks[0],aimEnemy=game.tanks[1];
 const aimAngle=5*Math.PI/180;
 aimEnemy.x=100+Math.cos(aimAngle)*15;aimEnemy.y=100+Math.sin(aimAngle)*15;
 press('AltLeft');press('ArrowDown');tick(20);
-assert.ok(Math.abs(aimPlayer.angle-aimAngle)<1e-8,'Alt 和方向键进入辅助瞄准');
+assert.ok(aimPlayer.angle>0 && aimPlayer.angle<aimAngle,'Alt 和方向键手动旋转，不吸附近旁敌人');
 assert.equal(aimPlayer.x,100);assert.equal(aimPlayer.y,100);
-const snapTime=game.time,snapUntil=game.playerAim.until;
+const aimTime=game.time,pausedAngle=aimPlayer.angle;
 press('KeyQ');tick(5000);
-assert.equal(game.time,snapTime);assert.equal(game.playerAim.until,snapUntil);
+assert.equal(game.time,aimTime);assert.equal(aimPlayer.angle,pausedAngle);
 press('KeyQ');press('AltRight');press('ArrowDown');tick(20);
-assert.ok(game.time<snapUntil,'Q 暂停不消耗反应时间');
-assert.ok(Math.abs(aimPlayer.angle-aimAngle)<1e-8);
-press('Escape');const escapeTime=game.time;tick(5000);
-assert.equal(game.time,escapeTime);assert.equal(game.playerAim.until,snapUntil);
-press('Escape');press('AltRight');press('ArrowDown');press('Space');
+assert.ok(aimPlayer.angle>pausedAngle,'恢复后继续手动旋转');
+press('Escape');const escapeTime=game.time,escapeAngle=aimPlayer.angle;tick(5000);
+assert.equal(game.time,escapeTime);assert.equal(aimPlayer.angle,escapeAngle);
+press('Escape');
+press('AltRight');press('ArrowRight');tick(100);
+listeners.keyup({code:'AltRight'});listeners.keyup({code:'ArrowRight'});
+assert.ok(Math.abs(aimPlayer.angle)<1e-8);
+aimEnemy.y=aimPlayer.y;press('Space');
 for(let i=0;i<9;i++)tick(50);
-assert.equal(aimPlayer.shots,1,'停留期间空格仍可开火');
-assert.equal(aimEnemy.hp,4,'吸附方向的炮弹实际命中敌人');
-listeners.keyup({code:'AltRight'});listeners.keyup({code:'ArrowDown'});listeners.keyup({code:'Space'});tick(20);
-assert.equal(game.playerAim,null,'松键清除吸附状态');
-press('AltLeft');press('ArrowUp');tick(20);assert.ok(game.playerAim);
-listeners.blur();const blurTime=game.time;tick(1000);assert.equal(game.time,blurTime);
-press('Escape');tick(20);assert.equal(game.playerAim,null,'失焦清键后恢复不残留按键或吸附');
-startBattle();assert.equal(game.playerAim,null,'重开对局清理吸附');
-console.log('PASS 瞄准键盘接线、Q/Esc暂停冻结、空格命中、松键、失焦与重开');
+assert.equal(aimPlayer.shots,1,'手动对准后空格仍可开火');
+assert.equal(aimEnemy.hp,4,'手动方向的炮弹实际命中敌人');
+listeners.keyup({code:'Space'});tick(20);
+const releasedAngle=aimPlayer.angle;tick(20);assert.equal(aimPlayer.angle,releasedAngle);
+press('AltLeft');press('ArrowUp');tick(20);
+listeners.blur();const blurTime=game.time,blurAngle=aimPlayer.angle;tick(1000);assert.equal(game.time,blurTime);
+press('Escape');tick(20);assert.equal(aimPlayer.angle,blurAngle,'失焦清键后不继续旋转');
+startBattle();const restartedAngle=game.tanks[0].angle;tick(20);assert.equal(game.tanks[0].angle,restartedAngle);
+console.log('PASS 手动瞄准键盘接线、Q/Esc暂停、空格命中、松键、失焦与重开');
 
 // 通过实际 Canvas 与事件循环验证空投、闪烁、统一拾取表现和暂停。
 startBattle();

@@ -15,7 +15,7 @@
   <main>
     <section class="arena-column" aria-label="战场">
 
-      <div class="arena-fit"><div id="arena-wrap"><canvas id="arena" tabindex="0" aria-label="坦克战场。方向键移动，Alt 加方向键转向，10 度内自动吸附可攻击敌人并停留 0.5 秒，空格射击，Q 打开数据并暂停，Esc 暂停。"></canvas><div id="combat-log" aria-label="实时战报"></div><div id="rampage" role="status"><span id="rampage-count"></span><strong id="rampage-name"></strong></div><div id="toast" role="status" aria-live="polite"></div></div></div>
+      <div class="arena-fit"><div id="arena-wrap"><canvas id="arena" tabindex="0" aria-label="坦克战场。方向键移动，Alt 加方向键转向，炮管手动旋转到位停止，不自动吸附目标，空格射击，Q 打开数据并暂停，Esc 暂停。"></canvas><div id="combat-log" aria-label="实时战报"></div><div id="rampage" role="status"><span id="rampage-count"></span><strong id="rampage-name"></strong></div><div id="toast" role="status" aria-live="polite"></div></div></div>
 
     </section>
 
@@ -34,7 +34,7 @@
       <section class="player-card"><div class="section-label"><b id="player-name">你的坦克</b> <span id="team-label"></span></div><div class="player-title"><strong id="player-state">准备就绪</strong><span id="hp-label">5 / 5</span></div><div id="health" class="health"></div><div id="player-buffs" class="player-buffs" aria-label="当前道具效果"></div><div class="reload-label"><span>主炮装填</span><b id="reload-label">已就绪</b></div><div class="reload-track"><i id="reload-bar"></i></div><div class="stats"><div><strong id="score">0</strong><span>个人得分</span></div><div><strong id="kills">0</strong><span>击杀</span></div><div><strong id="alive">16</strong><span>存活坦克</span></div></div></section>
       <section class="zone-card"><div class="timer-row"><div><span class="section-label">毒气推进</span><strong id="gas-timer">10<span>s</span></strong></div><svg viewBox="0 0 50 50" aria-hidden="true"><rect x="4" y="4" width="42" height="42" rx="3"/><rect x="13" y="13" width="24" height="24" rx="2"/><path d="M25 0v9M25 41v9M0 25h9M41 25h9"/></svg></div><div class="zone-detail"><span id="safe-size">安全区 300 × 300 m</span><span id="gas-step">每次推进 5 m</span></div><div class="alliance-row"><span>阵营重组</span><strong id="shuffle-timer">60s</strong></div><div id="team-swatches" class="team-swatches"></div></section>
       <section class="leader-card"><div class="section-label">战场积分榜 <span>个人</span></div><div id="leaderboard"></div></section>
-      <section class="controls-card"><div class="section-label">驾驶手册</div><div><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>移动</span></div><div><span><kbd>Alt</kbd> + <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>炮管朝按键方向旋转</span></div><div><kbd class="space-key">SPACE</kbd><span>停车开火</span></div><div><kbd>Q</kbd><span id="controls-q">数据面板 / 暂停</span></div><p>炮口在 10° 内自动吸附可攻击敌人，停留 0.5 秒后持续按键可继续旋转。装弹时可移动，同色队友会挡弹。房屋、墙与树不可摧毁。» 极速燃料 · ↻ 急速装填 · ◇ 护盾电池；道具随机刷新，护盾不抵挡毒气。</p></section>
+      <section class="controls-card"><div class="section-label">驾驶手册</div><div><span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>移动</span></div><div><span><kbd>Alt</kbd> + <kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>炮管朝按键方向旋转</span></div><div><kbd class="space-key">SPACE</kbd><span>停车开火</span></div><div><kbd>Q</kbd><span id="controls-q">数据面板 / 暂停</span></div><p>炮管按方向键旋转，到位停止，不会自动吸附目标。装弹时可移动，同色队友会挡弹。房屋、墙与树不可摧毁。» 极速燃料 · ↻ 急速装填 · ◇ 护盾电池；道具随机刷新，护盾不抵挡毒气。</p></section>
       <div class="feed" id="feed" aria-live="polite"></div>
     </aside>
       <footer class="arena-footer"><span><i class="legend-line"></i>虚线为下一轮安全区</span><span id="map-hint">看清颜色，再开火。</span></footer>

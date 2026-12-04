@@ -52,13 +52,14 @@ async function join(c, code, name = '成员', avatar = 'cat') {
   return c.wait('room');
 }
 
-test('两个真人独立移动、吸附瞄准、开火命中，单机入口保持兼容', () => {
+test('两个真人独立移动、手动瞄准、开火命中，单机入口保持兼容', () => {
   const g = new Game(emptyConfig(), 42); g.setHumanPlayers([0, 1]);
   g.tanks.forEach((t, i) => Object.assign(t, { x: 50 + i * 50, y: 100, angle: 0, body: 0, team: i }));
   g.step(.1, {}, new Map([[0, { up: true }], [1, { down: true }]]));
   assert.ok(g.tanks[0].y < 100); assert.ok(g.tanks[1].y > 100);
   g.step(.1, {}, new Map([[0, { aim: true, right: true }], [1, { aim: true, left: true }]]));
-  assert.equal(g.playerAims.size, 2); assert.notEqual(g.playerAims.get(0), g.playerAims.get(1));
+  assert.equal(g.tanks[0].angle, 0);
+  assert.ok(Math.abs(g.tanks[1].angle - 12 * Math.PI / 180) < 1e-8);
   g.tanks[0].y = g.tanks[1].y = 100; g.tanks[0].angle = 0;
   g.step(1 / 60, {}, new Map([[0, { fire: true }]]));
   for (let i = 0; i < 100; i++) g.step(1 / 60, {}, new Map());

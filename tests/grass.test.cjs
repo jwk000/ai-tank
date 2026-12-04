@@ -117,17 +117,6 @@ test('隐藏坦克不影响主动避让和目标点分散，但实际移动不�
   assert.ok(a.tanks[1].x <= a.tanks[0].x - config.tank.size);
 });
 
-test('瞄准吸附入草立即失效，离开草丛恢复候选', () => {
-  const g = scene(), p = g.tanks[0], enemy = g.tanks[1];
-  p.angle = 0; enemy.y = 151;
-  g.aimPlayer(p, { aim: true, down: true }, 0.01);
-  assert.equal(g.playerAim.target, enemy);
-  grass(g, enemy.x, enemy.y);
-  g.aimPlayer(p, { aim: true, down: true }, 0.01);
-  assert.equal(g.playerAim.target, null); assert.equal(g.aimTargetAngle(p, enemy), null);
-  enemy.x += 20; assert.notEqual(g.aimTargetAngle(p, enemy), null);
-});
-
 test('草丛内不产生履带，离开不补画草丛内路径，配置非法值明确拒绝', () => {
   const g = scene(), t = g.tanks[0], fx = new Effects(g.c.effects, () => 0.5);
   grass(g); fx.update(g);
@@ -178,14 +167,12 @@ test('六策略三能力可选同草丛敌人，威胁评分和主动避让等�
   assert.equal(g.free(100, 150, 2.5, g.tanks[1], true, true), false, '同草丛占位参与主动规划');
 });
 
-test('同草丛感知射线与玩家吸附识别敌人，观察者离开后立即失效', () => {
+test('同草丛感知射线识别敌人，观察者离开后立即失效', () => {
   const g = scene(), p = g.tanks[0], enemy = g.tanks[1]; p.angle = 0;
   grass(g, 115, 150, 50);
   for (const perception of ['player','ai'])
     assert.equal(g.ray(p.x,p.y,100,0,p.id,true,perception).object,enemy);
-  g.aimPlayer(p,{aim:true,down:true},0.01); assert.equal(g.playerAim.target,enemy);
-  p.x = 89; g.aimPlayer(p,{aim:true,down:true},0.01);
-  assert.equal(g.playerAim.target,null); assert.equal(g.aimTargetAngle(p,enemy),null);
+  p.x = 89;
   assert.equal(g.ray(p.x,p.y,100,0,p.id,true,'player').object,g.tanks[2]);
 });
 
