@@ -1,0 +1,23 @@
+[Unit]
+Description=AI-Tank 联机服务器
+After=network.target
+
+[Service]
+Type=simple
+User=ai-tank
+Group=ai-tank
+WorkingDirectory=/opt/ai-tank/current
+Environment=NODE_ENV=production
+Environment=ALLOWED_ORIGINS=https://60.205.165.204
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/local/bin/npm run server
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
