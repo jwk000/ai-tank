@@ -2,6 +2,22 @@
 
 2D 俯视角坦克生存游戏，提供单机和多人联机模式。HTML、Canvas 和 TypeScript 实现，使用 Vite 开发与构建；单机模式不依赖多人服务端。引擎、导弹飞行与爆炸音效使用随包素材，其余提示音由浏览器合成，背景鼓乐随游戏包提供，单机游玩不需要联网。
 
+## Android 下载
+
+当前版本 1.0.2，支持手机横屏与多指触控，单机模式可离线游玩，多人模式需要联网。
+
+**[下载 Android APK](https://github.com/jwk000/ai-tank/releases/download/android-v1.0.2/ai-tank-1.0.2.apk)** · [GitHub Release 与校验文件](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.2)
+
+手机扫描二维码即可下载同一个 APK：
+
+![Android APK 下载二维码](docs/assets/android-download-qr.png)
+
+- 系统要求：Android 6.0 及以上，使用较新的 Android System WebView。下载后打开 APK，按系统提示允许当前下载应用安装软件。
+- 操作：按住任意非 UI 战场区域出现浮动摇杆，拖动白色小圆移动，松手隐藏；右下角等大的圆形图标紧凑对称排列：左侧冲刺、上方瞄准、右侧开火。按住准星按钮并拖动摇杆可原地转炮。“暂停 / 房间”沿用单机暂停及联机房间管理规则。
+- 右上状态面板用小三角形开关：朝右收回屏幕边缘，朝左从边缘滑出；只改变显示，不暂停对局。
+- 安装包为已签名的 release 构建，包名 `io.github.jwk000.aitank`。Release 附有 `SHA256SUMS.txt`；二维码与下载链接指向同一版本。
+- 已通过自动测试、构建签名检查与横屏浏览器交互验证；本轮未做 Android 真机或模拟器安装运行验收。打包方法与验证边界见 [Android 说明](docs/android-apk.md)。
+
 ## 开发与构建
 
 需要 Node.js 22.12 或更高版本。首次使用运行 `npm ci` 安装开发依赖。
@@ -12,6 +28,7 @@ npm test           # 运行全部测试脚本
 npm run typecheck  # 严格 TypeScript 类型检查
 npm run build      # 类型检查并生成 dist/
 npm run preview    # 通过 HTTP 预览构建产物
+npm run android:build # 构建签名 APK，需按 Android 说明配置 JDK、SDK 和密钥
 ```
 
 打开命令输出的本地网址，点击“单机战场”。源码入口使用 ES 模块，请通过开发服务或发布后的 HTTP 服务访问。部署时上传 `dist/` 中的内容；单机无需部署 Node.js 服务端；多人入口需要另外运行下述本地服务。
@@ -57,6 +74,7 @@ npm run dev -- --host 127.0.0.1         # 本地网页，默认 127.0.0.1:5173
 ## 工程目录
 
 - `src/`：TypeScript 游戏源码与样式，`main.ts` 为入口，`types.ts` 定义战斗实体和事件。
+- `android/`：横屏 WebView 容器与 Gradle Wrapper，网页资源从当次构建自动同步。
 - `server/`：本地房间与权威战斗服务，`index.ts` 为启动入口。
 - `public/assets/`：随游戏发布的音频素材。
 - `tests/`：直接验证源码的行为测试；`helpers/` 提供 TypeScript VM 隔离加载。
@@ -64,7 +82,7 @@ npm run dev -- --host 127.0.0.1         # 本地网页，默认 127.0.0.1:5173
 - `docs/`：单机与联机设计、进度及历史记录。
 - `dist/`：构建产物，已忽略且不提交；`node_modules/` 同样不提交。
 
-`master` 保留稳定单机版本，`codex/multiplayer-local` 开发本地联机模式。当前扩展见 [多人联机设计](docs/multiplayer.md) 与 [分支说明](docs/branch-management.md)；此前重构过程见 [单机目录历史说明](docs/single-game-layout.md)。
+`master` 已整合单机与多人模式，原本地 `codex/multiplayer-local` 分支已删除。当前扩展见 [多人联机设计](docs/multiplayer.md) 与 [分支说明](docs/branch-management.md)；此前重构过程见 [单机目录历史说明](docs/single-game-layout.md)。
 
 ## 单机操作
 
@@ -127,9 +145,9 @@ npm run dev -- --host 127.0.0.1         # 本地网页，默认 127.0.0.1:5173
 
 ## 验证
 
-在项目目录执行 `npm test`，运行全部 10 个测试脚本。界面状态测试验证 Q 面板暂停、恢复、长按保护、保留原暂停状态及参数面板返回。测试覆盖移动、瞄准、停射、得分、友军、途中换色、连续碰撞检测、障碍、道具、毒气、残局与完整对局。
+在项目目录执行 `npm test`，运行全部自动测试。界面状态测试验证 Q 面板暂停、恢复、长按保护、保留原暂停状态及参数面板返回。测试覆盖移动、瞄准、停射、得分、友军、途中换色、连续碰撞检测、障碍、道具、毒气、残局与完整对局。
 
-Canvas 美术为程序绘制。原型针对桌面键盘设计，没有触屏操纵杆；AI 的寻路为网格寻路加局部避让，复杂堵路情形仍可继续通过试玩调优。
+Canvas 美术为程序绘制。普通网页默认使用桌面键盘，Android 安装包提供横屏触控；AI 的寻路为网格寻路加局部避让，复杂堵路情形仍可继续通过试玩调优。
 
 
 ## 残局修复验证（2026-11-29）
