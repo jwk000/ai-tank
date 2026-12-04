@@ -1,8 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮六项战斗调整与冲刺代码均已验收、审查并独立提交；全量 114/114 测试及本地 Chrome 验证通过。最终文档审查、4 份 Markdown 和差异检查通过，全部任务完成，最终记录随本记录独立提交。本轮未推送或部署。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
 
 ## 当前里程碑
+
+战斗调整与冲刺发布：`545823f` 已推送 `codex/multiplayer-local`，master 已快进推送。ECS 新目录 `/opt/ai-tank/releases/20261204-combat-dash-545823f` 通过云端 114/114 测试、类型检查与构建；切换前复查旧链接未变、在线连接为 0，Nginx 配置通过，原子切链重启后双服务 active、健康 online，旧版保留。[Pages Actions 47277252054](https://github.com/jwk000/ai-tank/actions/runs/47277252054) 成功，双站普通首页引用 `index-C4KTBasg.js`，公网脚本 SHA256 与本地/ECS 构建一致。双 Origin 公网 WSS 同房开局、默认参数、非房主冲刺同步及房主开火装填通过，非法 Origin 返回 401。真实 Chrome 的 Pages 建房与 ECS 加入、双方 Shift 冲刺青环/速度线/车痕及 Pages 开火装填观察通过，双页 error/warn 为空。测试房已清理，两页返回首页并保留，最终无 2567 连接且服务 active。发布任务已通过最终文档审查、两份文档校验与差异检查，随本记录独立提交完成；末次文档推送将触发同代码 Pages 工作流，主 Agent 继续跟进且不预报成功；本次无新增玩法提示词，见 [发布归档](progress-history/2026-12-04-deploy-combat-dash.md)。
 
 坦克冲刺：设计已审查并提交 `d213456`。完整实现通过 114/114 测试、类型检查、构建和差异检查，音频及 UI 自动测试通过。真实 Chrome 在本地验证双环初始满、Shift 后青环重置、青白速度线、地面车痕、碰墙提前结束、空格后装填环重置，参数默认 0.5 且无糖果香蕉数量字段，error/warn 日志为空；已刷新恢复默认 16 坦克首页并保留试玩页。ai-voice 已生成 4 个 0.5 秒 WAV，首个转 96k MP3 嵌入 `dashWush`，来源与 SHA 记录于 [冲刺设计](tank-dash.md)；未做主观听感验收。代码最终正式审查通过，已独立提交 `cf6f956`，实现任务完成；最终 README、音频来源及验收记录已通过文档审查、4 份 Markdown 和差异检查，归档任务完成，随本记录独立提交；本轮 P41～P46 共 6 条提示词，未推送或部署，见 [冲刺归档](progress-history/2026-12-04-tank-dash.md)。
 
@@ -88,6 +90,7 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 发布战斗调整与冲刺版本 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 545823f 已推送并双站发布；云端 114/114、类型检查/构建、切换前无连接、资源 SHA、公网双 Origin WSS 与真实 Chrome 双入口冲刺装填验收通过；旧版保留，最终服务 active 且无连接；最终文档审查、两份文档校验和差异检查通过，随本记录独立提交完成 | [发布归档](progress-history/2026-12-04-deploy-combat-dash.md)、[冲刺设计](tank-dash.md) | 发布版本：`545823f`；发布记录：本记录提交 |
 | 完成战斗调整与冲刺验收记录 | 主 Agent、doc-reviewer、board-keeper | 已完成 | README、音频来源与 SHA、P41～P46、看板及历史记录完整；区分本地验收和部署、客观音频检查和主观听感；全部代码 commit 已登记，最终文档审查、4 份 Markdown 和差异检查通过，随本记录独立提交完成 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 本记录提交 |
 | 明确坦克冲刺规则 | dash_implementation、doc-reviewer、board-keeper | 已完成 | Shift 冲刺、0.5 秒 20 米、10 秒冷却、音画车痕与本人冷却显示规则明确；P45/P46 已记录，设计已审查并独立提交 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | `d213456` |
 | 增加 Shift 冲刺功能 | dash_implementation、doc-reviewer、board-keeper | 已完成 | 114/114 测试、类型检查、构建、差异检查及音频/UI 自动测试通过；真实 Chrome 按键、双环、速度线、车痕、碰墙与装填重置通过；最终正式审查通过，代码已独立提交；未做音效主观听感验收 | [冲刺设计](tank-dash.md)、[冲刺归档](progress-history/2026-12-04-tank-dash.md) | 设计：`d213456`；代码：`cf6f956` |
