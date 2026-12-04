@@ -1,16 +1,18 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。子弹尾迹修复已通过普通 merge `50a69e5` 合入并推送 master，GitHub Pages Actions 与线上双入口开火验收通过。合并任务已完成；发布任务待最终文档审查及独立提交。此前修复只在 ECS 生效，本轮已补发 Pages，未重启 ECS。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮默认视野比例已调整为 0.5，验收与代码提交完成；取消吸附及随机道具设计已提交；新增安全区道具密度与自身装填动画需求待设计审查。当前结果和历史发布状态分别见下方条目。
 
 ## 当前里程碑
 
-本轮设计提交安排：视野、瞄准与随机道具三项设计共享 README、提示词与看板，统一归入文档任务“明确视野瞄准与随机道具规则”。12 份 Markdown 与差异检查已通过，设计审查进行中；统筹设计及三个细分设计任务为待验收，待审查通过后统一提交。三个实现任务仍各自独立验收、提交，避免把多项代码任务合并提交。
+安全区道具密度与自身装填动画：用户追加 P44，来源 S13，本轮累计 4 条玩法提示词。计划按剩余安全区面积占地图面积的比例，对每批道具数量及九类随机道具共享 `maxActive` 向下取整缩减，零面积不生成，不强制清除已有道具；自身坦克脚下圆环显示装填进度，从空环到填满绿色，仅本地存活玩家可见，AI、队友、敌人及观战对象均不显示。统一设计待审查，实现分别验收和提交；见 [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) 与 [装填动画归档](progress-history/2026-12-04-player-reload-animation.md)。
+
+本轮设计提交安排：视野、瞄准与随机道具三项设计共享 README、提示词与看板，统一归入文档任务“明确视野瞄准与随机道具规则”。12 份 Markdown、差异检查与最终设计审查均通过，统筹设计及三个细分设计任务已随 `1cffd03` 提交完成。三个实现任务仍各自独立验收、提交，避免把多项代码任务合并提交。
 
 糖果与香蕉皮随机生成：用户追加要求移除糖果数量、香蕉皮数量配置，改为与其他道具一样随机出现。拟将两者加入现有七种强化的随机池，九种等概率，共享 `initialCount`、`spawnBatch`、`maxActive`；保留盲盒与炸弹独立数量、糖果香蕉效果及毒区规则，删除两个数量配置及 UI 字段。新增玩法提示词 P43、来源 S13，本轮累计 3 条；设计和实现独立跟踪，见 [随机生成归档](progress-history/2026-12-04-random-candy-banana.md)。
 
 取消瞄准吸附：用户在本轮追加“取消瞄准吸附目标的功能”，设计与实现另列任务，准备移除玩家手动瞄准对附近、扫过或移动敌人的自动吸附和停留，保留手动方向转速与停止、AI 感知及瞄准线；需要验证单机、联机与 UI 输入回归。新增玩法提示词 P42、来源 S13，由主 Agent 核对并追加，该阶段玩法提示词共 2 条，后续 P43 追加后累计 3 条；见 [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md)。
 
-默认视野比例调整：本轮用户要求“视野比例调整为默认0.5”，将 `presentation.viewWidthRatio` 默认值从 0.85 改为 0.5，对应默认 300 米地图的 150 米可见宽度，保留 0.1～1 的调节范围。设计与实现分开审查、验收和提交；当前处于设计阶段，尚未登记实现通过。本轮新增玩法提示词 P41、来源 S13，由主 Agent 核对并追加；见 [本轮归档](progress-history/2026-12-04-default-view-ratio.md)。
+默认视野比例调整：本轮用户要求“视野比例调整为默认0.5”，将 `presentation.viewWidthRatio` 默认值从 0.85 改为 0.5，对应默认 300 米地图的 150 米可见宽度，保留 0.1～1 的调节范围。设计已随 `1cffd03` 提交；默认 0.5 及 150 米断言、112/112 测试、类型检查和构建通过，代码审查通过，代码独立提交 `c4a81cc`，任务完成。本轮新增玩法提示词 P41、来源 S13，由主 Agent 核对并追加；见 [本轮归档](progress-history/2026-12-04-default-view-ratio.md)。
 
 GitHub Pages 子弹尾迹补发：用户反馈“GitHub网页没有生效”，原因是此前尾迹修复仅发布到 ECS，master `64692fe` 缺少修复分支的 3 个提交。现已在独立 worktree `/Users/happyelements/ai-games/ai-tank-pages` 完成普通 merge `50a69e5` 并非强制推送 master，保留分叉双方历史与 Pages 接入。合并版本 112/112 测试、类型检查、构建和审查通过，合并任务已完成。[Actions 47259123665](https://github.com/jwk000/ai-tank/actions/runs/47259123665) 对应 `50a69e5`，结果成功；Pages 普通首页已引用 `index-tgVkOho4.js`，公开下载 SHA256 与本地及 ECS 产物一致。真实 Chrome 的 Pages 创建房间、ECS 加入并共同开局开火通过，254 个快照、稳定子弹 ID、pageErrors 为 0，截图已由主 Agent 目视确认短尾迹正常。发布任务待最终文档审查及独立提交；最终文档推送会再次触发同代码发布，由主 Agent 继续跟进，尚不登记第二次成功。本轮未重启 ECS，P40 已由主 Agent 记录，详见 [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)。
 
@@ -84,13 +86,16 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确视野瞄准与随机道具规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 三项设计与 P41～P43 原文来源完整；12 份 Markdown 和差异检查通过；等待设计审查及统一文档提交，三个代码任务分别独立提交 | [镜头设计](battle-opening.md)、[视野归档](progress-history/2026-12-04-default-view-ratio.md)、[取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md)、[随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | 待提交（本统筹设计任务） |
-| 明确糖果香蕉皮随机生成规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确九种等概率随机池和共享数量配置，移除两个独立数量及 UI 字段；保留盲盒炸弹数量、效果及毒区规则；P43 核对、文档校验审查及统一设计提交通过 | [随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | 随「明确视野瞄准与随机道具规则」统一设计提交（待提交） |
+| 明确安全区道具密度与装填动画规则 | 主 Agent、doc-reviewer、board-keeper | 进行中 | P44 原文及来源核对；安全区面积比例、向下取整、零面积和既有道具边界明确；装填进度和仅自身可见规则明确；文档校验审查及设计提交通过 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md)、[装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | 待提交 |
+| 按安全区面积缩减道具数量 | 主 Agent、doc-reviewer、board-keeper | 待办 | 初始及后续每批数量和九类共享上限按面积比例向下取整，零面积零生成，不主动清除已有道具；全量测试、构建、审查及独立提交通过 | [安全区数量归档](progress-history/2026-12-04-safe-area-pickups.md) | 待提交 |
+| 显示自己的坦克装填动画 | 主 Agent、doc-reviewer、board-keeper | 待办 | 自身存活坦克脚下圆环显示空环、装填进度及完成绿色填满；其他坦克和观战对象不显示；单机联机、全量测试、构建、审查及独立提交通过 | [装填动画归档](progress-history/2026-12-04-player-reload-animation.md) | 待提交 |
+| 明确视野瞄准与随机道具规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 三项设计与 P41～P43 原文来源完整；12 份 Markdown 和差异检查通过；设计审查通过并统一提交，三个代码任务分别独立提交 | [镜头设计](battle-opening.md)、[视野归档](progress-history/2026-12-04-default-view-ratio.md)、[取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md)、[随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | `1cffd03` |
+| 明确糖果香蕉皮随机生成规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确九种等概率随机池和共享数量配置，移除两个独立数量及 UI 字段；保留盲盒炸弹数量、效果及毒区规则；P43 核对、文档校验审查及统一设计提交通过 | [随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | `1cffd03` |
 | 统一糖果香蕉皮随机生成 | 主 Agent、doc-reviewer、board-keeper | 待办 | 固定随机覆盖九类；初始和后续数量上限、落地与寿命正确；旧数量字段无依赖；全量测试、构建、审查及独立提交通过 | [随机生成归档](progress-history/2026-12-04-random-candy-banana.md) | 待提交 |
-| 明确取消瞄准吸附规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确取消玩家吸附与停留，保留手动转速与停止、AI 感知及瞄准线；P42 原文和来源核对；文档校验、审查及统一设计提交通过 | [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md) | 随「明确视野瞄准与随机道具规则」统一设计提交（待提交） |
+| 明确取消瞄准吸附规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确取消玩家吸附与停留，保留手动转速与停止、AI 感知及瞄准线；P42 原文和来源核对；文档校验、审查及统一设计提交通过 | [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md) | `1cffd03` |
 | 取消瞄准吸附目标功能 | 主 Agent、doc-reviewer、board-keeper | 待办 | 附近、扫过和移动敌人不吸附或停留；手动方向转速与停止、单机联机及 UI 输入回归通过；AI 感知及瞄准线保持；全量测试、构建、审查和独立提交通过 | [取消吸附归档](progress-history/2026-12-04-remove-aim-snap.md) | 待提交 |
-| 明确默认视野比例为 0.5 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 明确默认 0.5、150 米可见宽度与保留调节范围；P41 原文和来源核对；Markdown、差异检查、设计审查及统一设计提交通过 | [镜头设计](battle-opening.md)、[本轮归档](progress-history/2026-12-04-default-view-ratio.md) | 随「明确视野瞄准与随机道具规则」统一设计提交（待提交） |
-| 调整默认视野比例为 0.5 | 主 Agent、doc-reviewer、board-keeper | 待办 | 默认值与镜头宽度正确；既有镜头边界回归、全量测试、类型检查和构建通过；代码与文档审查、独立提交、看板归档完成 | [镜头设计](battle-opening.md)、[本轮归档](progress-history/2026-12-04-default-view-ratio.md) | 待提交 |
+| 明确默认视野比例为 0.5 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确默认 0.5、150 米可见宽度与保留调节范围；P41 原文和来源核对；Markdown、差异检查、设计审查及统一设计提交通过 | [镜头设计](battle-opening.md)、[本轮归档](progress-history/2026-12-04-default-view-ratio.md) | `1cffd03` |
+| 调整默认视野比例为 0.5 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 默认 0.5 与 150 米断言、既有镜头回归、112/112 测试、类型检查和构建通过；代码审查通过，已独立提交并追加归档 | [镜头设计](battle-opening.md)、[本轮归档](progress-history/2026-12-04-default-view-ratio.md) | 设计：`1cffd03`；代码：`c4a81cc` |
 | 合并子弹尾迹修复到 master | 主 Agent、doc-reviewer、board-keeper | 已完成 | 源码与原修复一致、保留 Pages 接入；112/112 测试、类型检查、构建及最终审查通过；普通 merge 已提交并推送 | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md)、[多人设计](multiplayer.md)、[Pages 设计](pages-multiplayer.md) | `50a69e5` |
 | 发布 GitHub Pages 子弹尾迹修复 | 主 Agent、doc-reviewer、board-keeper | 已完成 | Actions 47259123665 成功、线上脚本校验及真实 Pages / ECS 双入口短尾迹验收通过；最终文档审查通过，随本记录独立提交完成，随后跟进文档推送触发的同代码发布 | [补发归档](progress-history/2026-12-04-pages-bullet-trail-fix.md) | 发布版本：`50a69e5`；最终文档：待提交 |
 | 明确联机子弹尾迹修复方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 稳定子弹 ID、尾迹跨度上限、清理规则、测试与发布边界明确；Markdown、差异检查及设计审查通过，已独立提交 | [多人联机设计](multiplayer.md)、[修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md) | `b449c7a` |
