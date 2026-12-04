@@ -61,6 +61,7 @@ import TankChatter, { drawBubbles } from './chatter';
     multiplayer?.inputState({});
   }
   function showPanel(id: string | null) {
+    $('battle-hud').classList.toggle('hidden', !!id);
     $('intel-toggle').setAttribute('aria-expanded', String(id === 'intel-panel'));
     $('overlay').classList.toggle('hidden', !id);
     panels.forEach((p) => $(p).classList.toggle('hidden', p !== id));
@@ -483,6 +484,9 @@ import TankChatter, { drawBubbles } from './chatter';
     const shuffle = Math.max(0, (game.allianceAt ?? game.nextShuffle) - game.time);
     $('shuffle-timer').textContent =
       Math.ceil(shuffle) + 's' + (game.allianceAt !== null ? ' · 联盟解散' : '');
+    $('hud-gas-timer').textContent = Math.ceil(remaining) + 's';
+    $('hud-shuffle-timer').textContent = $('shuffle-timer').textContent;
+    $('hud-supply-timer').textContent = Math.max(0, Math.ceil(game.nextShuffle - game.time)) + 's';
     $('phase').textContent =
       shuffle <= c.match.shuffleWarning
         ? '即将重组 · 留意身旁坦克'
@@ -502,6 +506,7 @@ import TankChatter, { drawBubbles } from './chatter';
       .sort((a, b) => b.score - a.score || Number(b.alive) - Number(a.alive) || a.id - b.id)
       .slice(0, c.presentation.leaderCount);
     $('leaderboard').replaceChildren(...leaders.map((t, i) => leaderRow(t, i + 1)));
+    $('hud-leaderboard').replaceChildren(...leaders.map((t, i) => leaderRow(t, i + 1)));
   }
   function report() {
     mode = 'result';

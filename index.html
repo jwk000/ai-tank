@@ -11,6 +11,15 @@
 <div class="app">
   <button id="room-manage" class="room-manage secondary hidden">房间管理</button>
   <button id="intel-toggle" class="intel-toggle" aria-controls="intel-panel" aria-expanded="false">战场数据 <kbd>Q</kbd></button>
+  <aside id="battle-hud" class="battle-hud hidden" aria-label="战场实时信息">
+    <div class="battle-countdowns">
+      <div><span>毒圈推进</span><strong id="hud-gas-timer"></strong></div>
+      <div><span>阵营变化</span><strong id="hud-shuffle-timer"></strong></div>
+      <div><span>下次补给</span><strong id="hud-supply-timer"></strong></div>
+    </div>
+    <div class="section-label">战场排行榜 <span>积分</span></div>
+    <div id="hud-leaderboard"></div>
+  </aside>
 
   <main>
     <section class="arena-column" aria-label="战场">

@@ -30,6 +30,13 @@ const base = process.argv[2] || 'http://127.0.0.1:4182';
         assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,selector+' 超出画面');
         assert.ok(box.width>=44&&box.height>=44);
       }
+      const hud=await page.locator('#battle-hud').boundingBox();
+      const actions=await page.locator('.touch-actions').boundingBox();
+      assert.ok(hud.y+hud.height+4<=actions.y,'战场面板与触控区至少间隔 4px');
+      const rows=page.locator('#hud-leaderboard .leader-row');
+      assert.equal(await rows.count(),6);
+      const lastRow=await rows.last().boundingBox();
+      assert.ok(lastRow.y+lastRow.height<=hud.y+hud.height,'六名排行榜完整显示');
       const move=await point('#touch-pad',1,45), aim=await point('#touch-aim',2), fire=await point('#touch-fire',3);
       await touch('touchStart',[move]);await page.waitForTimeout(150);
       await touch('touchStart',[move,aim]);await touch('touchStart',[move,aim,fire]);

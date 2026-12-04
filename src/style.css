@@ -819,7 +819,7 @@ canvas {
   }
 }
 
-/* Full-window battlefield; telemetry lives in the paused Q dialog. */
+/* 全窗口战场；右上角显示实时摘要，Q 面板保留详细数据。 */
 body {
   overflow: hidden;
 }
@@ -875,6 +875,70 @@ canvas {
 }
 .intel-toggle:hover {
   background: #34452c;
+}
+.battle-hud {
+  position: fixed;
+  top: 76px;
+  right: 18px;
+  z-index: 2;
+  width: 220px;
+  max-height: calc(100dvh - 88px);
+  overflow: hidden;
+  padding: 10px;
+  border: 1px solid #d6e6cf26;
+  border-radius: 8px;
+  background: rgb(16 26 22 / 28%);
+  pointer-events: none;
+  text-shadow: 0 1px 3px #000;
+}
+.battle-countdowns {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 10px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid #d6e6cf26;
+  font-size: 12px;
+}
+.battle-countdowns > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+}
+.battle-countdowns strong {
+  color: var(--acid);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.battle-hud .section-label {
+  color: #d4dfce;
+  margin-bottom: 5px;
+}
+.battle-hud .leader-row {
+  grid-template-columns: 17px 10px minmax(0, 1fr) auto;
+  gap: 4px;
+  min-height: 23px;
+  padding: 3px 0;
+  font-size: 11px;
+}
+.battle-hud .leader-row > span:nth-child(3) {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.battle-hud .leader-row.you {
+  background: #b7e7a31a;
+}
+@media (max-width: 600px) {
+  .battle-hud {
+    top: 68px;
+    right: 12px;
+    width: 176px;
+    max-height: calc(100dvh - 80px);
+    padding: 8px;
+  }
+  .battle-countdowns {
+    font-size: 11px;
+  }
 }
 .intel-modal {
   max-width: 920px;
@@ -1108,4 +1172,13 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media (max-height: 400px) {
   .android-game #touch-pad { width: 120px; height: 120px; font-size: 16px; }
   .android-game .touch-actions { gap: 6px; }
+}
+@media (max-height: 450px) {
+  .android-game .battle-hud { top: 70px; padding: 5px 8px; }
+  .android-game .battle-countdowns {
+    gap: 2px; padding-bottom: 3px; margin-bottom: 3px; font-size: 10px; line-height: 12px;
+  }
+  .android-game .battle-hud .section-label { font-size: 10px; line-height: 12px; margin-bottom: 2px; }
+  .android-game .battle-hud .leader-row { min-height: 13px; padding: 0; font-size: 10px; line-height: 13px; }
+  .android-game .battle-hud .point { font-size: inherit; line-height: inherit; }
 }
