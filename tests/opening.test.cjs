@@ -56,7 +56,7 @@ test('初始道具准备期不消耗寿命，战斗60秒才首次空投', () => 
 });
 test('镜头平滑滑入、双轴居中、四边四角钳制及横竖屏适配', () => {
   for (const [width,height] of [[1440,960],[900,700],[390,844]]) {
-    const size=config.world.size, vw=size*.85, vh=height/(width/vw);
+    const size=config.world.size, vw=size*config.presentation.viewWidthRatio, vh=height/(width/vw);
     for (const focus of [{x:150,y:150},{x:0,y:0},{x:300,y:0},{x:0,y:300},{x:300,y:300},
       {x:0,y:150},{x:300,y:150},{x:150,y:0},{x:150,y:300}]) {
       const a=cameraView(config,width,height,focus,5), b=cameraView(config,width,height,focus,3.5), end=cameraView(config,width,height,focus,0);

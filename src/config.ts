@@ -321,7 +321,7 @@ const TANK_CONFIG = {
   simulation: { step: 1 / 60, maxFrame: 0.1, maxSteps: 8 },
   presentation: {
     grassAllyAlpha: 0.45,
-    viewWidthRatio: 0.85,
+    viewWidthRatio: 0.5,
     teams: [
       { name: '薄荷', color: '#60dfbf', symbol: '●' },
       { name: '珊瑚', color: '#ff8d7c', symbol: '▲' },
