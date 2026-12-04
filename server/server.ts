@@ -13,7 +13,14 @@ type Session = { id: string; socket: WebSocket; name: string; avatar: AvatarId; 
 type Room = { code: string; hostId: string; fillAI: boolean; phase: RoomView['phase'];
   members: Map<string, Session>; game?: Game; accumulator: number };
 
-export async function startServer(options: { port?: number; config?: GameConfig; heartbeatMs?: number } = {}) {
+export async function startServer(options: { port?: number; config?: GameConfig; heartbeatMs?: number; allowedOrigins?: string[] } = {}) {
+  const allowedOrigins = options.allowedOrigins;
+  if (allowedOrigins !== undefined && (!allowedOrigins.length || allowedOrigins.some(origin => {
+    try {
+      const url = new URL(origin);
+      return !['http:', 'https:'].includes(url.protocol) || url.origin !== origin;
+    } catch { return true; }
+  }))) throw Error('ALLOWED_ORIGINS 必须为完整的 HTTP/HTTPS 来源列表，不能包含路径或空项');
   const rooms = new Map<string, Room>();
   const sessions = new Map<string, Session>();
   const http = createServer((req, res) => {
@@ -22,6 +29,7 @@ export async function startServer(options: { port?: number; config?: GameConfig;
   });
   const wss = new WebSocketServer({ server: http, path: '/multiplayer', maxPayload: 4096,
     verifyClient: ({ origin }: { origin: string }) => {
+      if (allowedOrigins !== undefined) return !!origin && allowedOrigins.includes(origin);
       if (!origin) return true;
       try { return ['http:', 'https:'].includes(new URL(origin).protocol) &&
         ['localhost', '127.0.0.1', '[::1]'].includes(new URL(origin).hostname); }

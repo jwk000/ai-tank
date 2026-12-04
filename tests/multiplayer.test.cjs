@@ -163,6 +163,36 @@ test('心跳清理失活房主并通知成员，拒绝外部网页来源', async
   });
 });
 
+test('公网部署精确校验来源，拒绝缺失来源和相似主机', async t => {
+  const origin = 'http://60.205.165.204';
+  const server = await setup(t, { allowedOrigins: [origin, 'https://tank.example.com'] });
+  const a = await client(server.port, { origin });
+  assert.ok(await create(a));
+  const b = await client(server.port, { origin: 'https://tank.example.com' });
+  assert.ok(b.id);
+  for (const deniedOrigin of [undefined, 'http://localhost', 'https://60.205.165.204',
+    'http://60.205.165.204:8080', 'http://60.205.165.204.evil.example', 'null', 'not-a-url']) {
+    await new Promise((resolve, reject) => {
+      const socket = new WebSocket(`ws://127.0.0.1:${server.port}/multiplayer`, { origin: deniedOrigin });
+      socket.once('open', () => { socket.terminate(); reject(Error(`错误放行来源：${deniedOrigin}`)); });
+      socket.once('error', error => {
+        try { assert.match(error.message, /401/); resolve(); } catch (failure) { reject(failure); }
+      });
+    });
+  }
+});
+
+test('非法公网来源配置启动失败，默认本机网页仍能连接', async t => {
+  for (const allowedOrigins of [[], [''], [' '], ['http://example.com/'], ['http://example.com/path'],
+    ['http://user@example.com'], ['https://example.com?x=1'], ['https://example.com#x'],
+    ['ws://example.com'], ['not-a-url'], ['http://example.com', '']]) {
+    await assert.rejects(startServer({ port: 0, allowedOrigins }), /ALLOWED_ORIGINS/);
+  }
+  const server = await setup(t);
+  const c = await client(server.port, { origin: 'http://localhost:5173' });
+  assert.ok(c.id);
+});
+
 
 test('资料校验、名字头像广播与固定席位空缺复用', async t => {
   const server = await setup(t);
