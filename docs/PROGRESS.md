@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，`1.0.0` Release 已正式发布并公开下载校验通过，README 尚未提交、总发布任务进行中；浮动摇杆与扇形图标按钮设计已通过审查，随本记录提交，实现进行中；紧凑 HUD 设计已提交 `f9b41f0`，主线合并与适配复验已通过并提交 `05ef578`；状态面板收起设计已提交 `e3a4e72`，动画实现已完成并提交 `8f41951`；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。本轮 Android 横屏触控与 APK 发布方案已提交 `702f8ff`；打包实现已完成并提交 `f947bd0`，`1.0.0` Release 已正式发布并公开下载校验通过，README 尚未提交、总发布任务进行中；浮动摇杆与扇形图标按钮设计已提交 `39be4c1`，实现已完成并提交 `3d2ea8f`；紧凑 HUD 设计已提交 `f9b41f0`，主线合并与适配复验已通过并提交 `05ef578`；状态面板收起设计已提交 `e3a4e72`，动画实现已完成并提交 `8f41951`；独立工作区基线为 `023bacd`。以下为此前任务记录：战斗调整与冲刺版本 `545823f` 已上线 GitHub Pages 和 ECS；云端 114/114、构建、资源校验、公网协议与真实 Chrome 双入口验收通过。最终发布文档审查、两份文档校验与差异检查通过，发布任务已完成，随本记录独立提交。最终文档推送后的同代码 Pages 工作流由主 Agent 继续跟进，尚未登记该次工作流成功。
 
 ## 当前里程碑
 
-浮动摇杆与扇形按钮：用户新增 P51（来源 S15），要求非 UI 战场任意位置按下显示双圆摇杆，白色半透明内圆在黑色半透明外圆内滑动，右侧改圆形图标扇形按钮。主 Agent 已核对原文及来源并更新设计，代码尚未修改；设计审查与文档校验通过，随本记录独立提交后开始实现，实现任务转为进行中。本轮提示词现为 P48～P51 共四条。新版计划 `1.0.1` / versionCode `2`，沿用签名密钥，保留已发布 `1.0.0`。见 [触控设计](android-apk.md#横屏触控) 与 [设计归档](progress-history/2026-12-04-android-floating-controls-design.md)。
+浮动摇杆与扇形按钮：用户新增 P51（来源 S15），要求非 UI 战场任意位置按下显示双圆摇杆，白色半透明内圆在黑色半透明外圆内滑动，右侧改圆形图标扇形按钮。设计已审查并独立提交 `39be4c1`。初版实现通过 120/120 测试、构建及三尺寸浮动摇杆、图标和既有状态栏浏览器检查，主 Agent 与审查 Agent 已目视 640 / 844 截图；审查发现 220 毫秒收起动画中仍可见 HUD 需继续过滤摇杆触点，已修复并新增断言，末次 120/120 测试、构建及三尺寸浏览器复验全部通过，最终代码审查通过，已独立提交 `3d2ea8f`；实现已完成。`1.0.1` 原生构建与 lint 正在执行，新版尚未发布。本轮提示词现为 P48～P51 共四条。新版计划 `1.0.1` / versionCode `2`，沿用签名密钥，保留已发布 `1.0.0`。见 [触控设计](android-apk.md#横屏触控) 与 [设计归档](progress-history/2026-12-04-android-floating-controls-design.md)。
 
 Android `1.0.0` 发布：[GitHub Release](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.0) 已正式发布且非草稿，tag 对应 `1d3267c`。APK 为 1,537,954 字节，SHA256 为 `3baf5587609dc6cb578d8da4b99a9243d5297d8ec2094e3c8e6ba53dc80cc81a`；主 Agent 公开下载 APK 与 SHA 清单，均与本地产物 `cmp` 一致。README 尚未提交，且新增触控需求将随 `1.0.1` 交付，因此“发布 Android APK 并更新下载入口”仍为进行中，不标记整体完成。
 
@@ -104,8 +104,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确浮动摇杆与扇形按钮规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P51 原文来源完整；明确任意非 UI 浮动双圆摇杆、范围限制、多指及释放、圆形图标扇弧布局和 1.0.1 版本；设计审查、文档校验通过，随本记录独立提交 | [触控设计](android-apk.md#横屏触控)、[设计归档](progress-history/2026-12-04-android-floating-controls-design.md) | 本记录提交 |
-| 实现浮动摇杆与扇形按钮 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 全量测试与构建；左右落点、死区、范围、多指、UI 过滤和异常释放；三尺寸布局、图标扇形与 HUD 间距；签名 1.0.1 APK 和资源检查；代码审查及独立提交 | [Android 方案](android-apk.md#验收标准) | 待实现 |
+| 明确浮动摇杆与扇形按钮规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P51 原文来源完整；明确任意非 UI 浮动双圆摇杆、范围限制、多指及释放、圆形图标扇弧布局和 1.0.1 版本；设计审查、文档校验和独立提交通过 | [触控设计](android-apk.md#横屏触控)、[设计归档](progress-history/2026-12-04-android-floating-controls-design.md) | `39be4c1` |
+| 实现浮动摇杆与扇形按钮 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 末次 120/120 测试、构建及三尺寸浮动摇杆、圆形扇形按钮和状态栏检查通过；收起动画可见 HUD 过滤修复及新增断言通过；截图与最终代码审查通过，已独立提交；1.0.1 APK 打包验证由发布阶段继续执行 | [Android 方案](android-apk.md#验收标准)、[验收归档](progress-history/2026-12-04-android-floating-controls-validation.md) | 实现 `3d2ea8f`；设计 `39be4c1` |
 | 明确战场状态面板收起规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P50 原文与来源完整；隐藏 / 查看、边缘动画、无障碍、会话保留与面板联动、输入和横屏边界明确；设计审查、文档校验及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-hud-collapse-design.md) | `e3a4e72` |
 | 实现战场状态面板收起动画 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 119/119 测试、TypeScript / Vite 构建、三种 APK 横屏及普通网页的隐藏 / 查看、ARIA、边界与 44 像素按钮、连续切换、Q 恢复、状态保留、Space 不透传及 reduced-motion 检查通过；截图目视无重叠溢出，代码审查及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[验收归档](progress-history/2026-12-04-android-hud-collapse-validation.md) | 实现 `8f41951`；设计 `e3a4e72` |
 | 明确 Android 紧凑战场面板适配 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 低高度 Android HUD 紧凑布局、至少 4 CSS 像素间距、保留六名排行榜和三项时钟及数据不变均明确；设计审查、文档校验和独立提交通过 | [Android 方案](android-apk.md)、[设计归档](progress-history/2026-12-04-android-compact-design.md) | `f9b41f0` |
