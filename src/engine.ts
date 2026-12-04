@@ -249,6 +249,7 @@ class Game {
   events: GameEvent[];
   effects: EngineEffect[];
   bullets: Bullet[];
+  nextBulletId = 0;
   obstacles: Obstacle[];
   pickups: Pickup[];
   tanks: Tank[];
@@ -793,6 +794,7 @@ class Game {
       this.areaDamage(t, t, c.powerups.electric.range, c.powerups.electric.damage);
       this.effects.push({ type: 'electric', x: t.x, y: t.y, radius: c.powerups.electric.range, life: c.presentation.effectSeconds });
     } else this.bullets.push({
+      id: this.nextBulletId++,
       explosive: kind === 'explosive',
       x: t.x + Math.cos(t.angle) * offset,
       y: t.y + Math.sin(t.angle) * offset,

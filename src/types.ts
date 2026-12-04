@@ -37,6 +37,7 @@ export interface Obstacle extends Rect {
   destructible: boolean;
 }
 export interface Bullet extends Point {
+  id: number;
   explosive?: boolean;
   angle: number;
   owner: number;

@@ -1,6 +1,6 @@
 import type { GameConfig } from './config';
 import type { Game } from './engine';
-import type { Point, Bullet } from './types';
+import type { Point } from './types';
 
 type BurstKind = 'muzzle' | 'impact' | 'explosion';
 interface Particle extends Point {
@@ -28,7 +28,7 @@ class TankEffects {
   random: () => number;
   particles: Particle[] = [];
   bursts: Burst[] = [];
-  trails = new Map<Bullet, Point>();
+  trails = new Map<number, Point>();
   time = 0;
   trackMarks: TrackMark[] = [];
   trackPositions = new Map<number, Point>();
@@ -122,13 +122,17 @@ class TankEffects {
       if (this.trackMarks.length > def.maxMarks)
         this.trackMarks.splice(0, this.trackMarks.length - def.maxMarks);
     }
-    const active = new Set(game.bullets),
+    const active = new Set(game.bullets.map(b => b.id)),
       d = this.c.trail;
     for (const key of this.trails.keys()) if (!active.has(key)) this.trails.delete(key);
     for (const b of game.bullets) {
-      let prev = this.trails.get(b);
-      if (!prev)
-        prev = { x: b.x - Math.cos(b.angle) * b.travel, y: b.y - Math.sin(b.angle) * b.travel };
+      let prev = this.trails.get(b.id);
+      const maxLength = game.c.weapon.speed * d.seconds;
+      // 快照可能首次到达较晚或长时间断流，不重新点亮已过期的历史尾迹。
+      if (!prev || Math.hypot(b.x - prev.x, b.y - prev.y) > maxLength) {
+        const length = Math.min(b.travel, maxLength);
+        prev = { x: b.x - Math.cos(b.angle) * length, y: b.y - Math.sin(b.angle) * length };
+      }
       const dx = b.x - prev.x,
         dy = b.y - prev.y,
         distance = Math.hypot(dx, dy);
@@ -152,7 +156,7 @@ class TankEffects {
         const f = (count * d.spacing) / distance;
         prev = { x: prev.x + dx * f, y: prev.y + dy * f };
       }
-      this.trails.set(b, prev);
+      this.trails.set(b.id, prev);
     }
   }
   drawTracks(ctx: CanvasRenderingContext2D) {
