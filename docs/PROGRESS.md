@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。GitHub Pages 共用 ECS 联机服务设计待验收，实现和发布任务已分别登记；远端 master 仍为较早单机版本，后续经审查和验收后快进发布。既有 ECS HTTPS 服务已完成部署验收；并行子弹轨迹调查记录独立保留。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。GitHub Pages 共用 ECS 联机服务设计已通过审查并提交 `da28774`，实现验收与最终审查已通过，并独立提交 `b1cc654`；发布任务进行中、尚未推送；远端 master 仍为较早单机版本，后续经审查和验收后快进发布。既有 ECS HTTPS 服务已完成部署验收；并行子弹轨迹调查记录独立保留。
 
 ## 当前里程碑
 
-GitHub Pages 联机接入：用户要求 Pages 网站的联机服务改用现有 ECS。目标为 `https://jwk000.github.io/ai-tank/` 连接 `wss://60.205.165.204/multiplayer`，ECS 精确允许 Pages 与 ECS 两个 Origin。已新增 [接入设计](pages-multiplayer.md)，设计待验收，实现与发布分别登记；本地测试及 ECS 跨来源协议验收通过后提交实现，线上 Actions 与真实 Pages / ECS 浏览器跨入口验收通过后才关闭发布任务。当前远端 master `bec2b503` 为当前 HEAD 祖先，计划重新核对后快进整合并推送 master，保留开发分支、不强推。此项为纯部署调整，无新增玩法提示词；见 [本轮归档](progress-history/2026-12-04-pages-multiplayer.md)。
+GitHub Pages 联机接入：用户要求 Pages 网站的联机服务改用现有 ECS。目标为 `https://jwk000.github.io/ai-tank/` 连接 `wss://60.205.165.204/multiplayer`，ECS 精确允许 Pages 与 ECS 两个 Origin。已新增 [接入设计](pages-multiplayer.md)，设计已通过最终审查及五份 Markdown 与差异检查，并独立提交 `da28774`；实现于隔离工作区 `ai-tank-pages` 的 `codex/pages-ecs` 分支完成，109 项全量测试与构建通过；ECS 已切换 `/opt/ai-tank/releases/20261204-ecs-pages`，混合 Pages / ECS Origin 同房间协议验收与 57 个文件 SHA256 一致性检查通过。实现最终审查已通过，并独立提交 `b1cc654`；发布任务进行中且尚未推送；本地测试及 ECS 跨来源协议验收通过后提交实现，线上 Actions 与真实 Pages / ECS 浏览器跨入口验收通过后才关闭发布任务。当前远端 master `bec2b503` 为当前 HEAD 祖先，计划重新核对后快进整合并推送 master，保留开发分支、不强推。此项为纯部署调整，无新增玩法提示词；见 [本轮归档](progress-history/2026-12-04-pages-multiplayer.md)。
 
 联机子弹轨迹调查：已定位快照重建子弹对象导致尾迹缓存失效、每次按累计飞行距离重新铺满直线粒子的缺陷；最小断言复现通过，云端当前发布目录的 7 个相关源码文件与本地 SHA256 一致。三份 Markdown、差异检查与 `doc-reviewer` 最终审查通过，调查任务已完成（随本记录提交落盘）；缺陷未修复。本轮不修改源码、不部署修复，也未进行浏览器视觉复现或延迟测量。新增玩法反馈 P38、来源 S12，原文与来源已由主 Agent 核对，见 [调查归档](progress-history/2026-12-04-multiplayer-bullet-trail-investigation.md)。
 
@@ -72,9 +72,9 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确 GitHub Pages 联机接入方案 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 客户端地址选择、双 Origin、发布范围与三阶段验收明确；关联文档、Markdown、差异与设计审查通过后独立提交 | [接入设计](pages-multiplayer.md) | 待提交 |
-| 接入 GitHub Pages 与 ECS 联机服务 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 本地、ECS、Pages 地址选择测试及全量构建通过；ECS 双 Origin 同房间与非法来源拒绝、版本一致性通过；审查后独立提交 | [接入设计](pages-multiplayer.md)、[本轮归档](progress-history/2026-12-04-pages-multiplayer.md) | 待提交 |
-| 发布并验收 GitHub Pages 联机版本 | 主 Agent、doc-reviewer、board-keeper | 待办 | 检查 master 祖先关系并快进推送；对应 Actions 发布成功；真实 Pages 与 ECS 跨入口同房间开局无错误；记录实际提交与运行链接，审查后独立提交发布记录并推送 | [接入设计](pages-multiplayer.md)、[本轮归档](progress-history/2026-12-04-pages-multiplayer.md) | 待提交 |
+| 明确 GitHub Pages 联机接入方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 客户端地址选择、双 Origin、发布范围与三阶段验收明确；关联文档、Markdown、差异与设计审查通过后独立提交 | [接入设计](pages-multiplayer.md) | `da28774` |
+| 接入 GitHub Pages 与 ECS 联机服务 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 本地、ECS、Pages 地址选择测试及全量构建通过；ECS 双 Origin 同房间与非法来源拒绝、版本一致性通过；审查后独立提交 | [接入设计](pages-multiplayer.md)、[本轮归档](progress-history/2026-12-04-pages-multiplayer.md) | 实现：`b1cc654`；文档：本记录提交 |
+| 发布并验收 GitHub Pages 联机版本 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 检查 master 祖先关系并快进推送；对应 Actions 发布成功；真实 Pages 与 ECS 跨入口同房间开局无错误；记录实际提交与运行链接，审查后独立提交发布记录并推送 | [接入设计](pages-multiplayer.md)、[本轮归档](progress-history/2026-12-04-pages-multiplayer.md) | 待提交 |
 | 排查联机子弹轨迹与同步策略 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 最小复现断言、云端源码比对、提示词核对、三份 Markdown 与差异检查、最终一致性审查通过；仅调查完成，缺陷未修复 | [调查归档](progress-history/2026-12-04-multiplayer-bullet-trail-investigation.md) | 本记录提交（以任务名检索） |
 | 明确 ECS HTTPS 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | IP 证书、HTTP 跳转、HTTPS 来源、续期与回滚方案明确；Markdown、差异检查及设计审查通过后独立提交 | [HTTPS 部署设计](ecs-https.md) | `f4f5592` |
 | 启用 ECS HTTPS 与证书自动续期 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 可信 IP 证书、公网 HTTPS 与 HTTP 跳转、静态资源和健康接口、WSS 双客户端、来源拒绝、续期 dry-run 与 hook、真实浏览器验收通过；最终审查并独立提交 | [HTTPS 部署设计](ecs-https.md)、[HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md) | 设计：`f4f5592`；实现：`adf5053`；最终文档：`adee079` |

@@ -18,14 +18,14 @@ npm run preview    # 通过 HTTP 预览构建产物
 
 ## 本地多人联机
 
-本功能在 `codex/multiplayer-local` 分支开发，不影响 `master` 的单机发布。首次运行先 `npm ci`，在项目目录分别打开两个终端：
+本功能最初在 `codex/multiplayer-local` 分支开发，当前版本同时提供单机和多人入口；`master` 的发布状态见 [进度看板](docs/PROGRESS.md)。首次运行先 `npm ci`，在项目目录分别打开两个终端：
 
 ```bash
 npm run server                        # 本地战斗服务器，127.0.0.1:2567
 npm run dev -- --host 127.0.0.1         # 本地网页，默认 127.0.0.1:5173
 ```
 
-打开 Vite 输出的网址，在两个或更多浏览器窗口点击“多人联机”。入口连接失败会提示“服务器不在线，无法联机”；启动服务器后可重试。网页通过 Vite 的 `/multiplayer` 代理连接服务器，`npm run preview` 和 GitHub Pages 不提供该开发代理。
+打开 Vite 输出的网址，在两个或更多浏览器窗口点击“多人联机”。入口连接失败会提示“服务器不在线，无法联机”；启动服务器后可重试。本地网页通过 Vite 的 `/multiplayer` 代理连接服务器，`npm run preview` 不提供该开发代理；GitHub Pages 则直接连接 ECS 的 WSS 地址。
 
 - 创建或加入前可输入名字并从八个内置头像中选择，也可点击“随机生成名字和头像”。将六位房间码填入其他窗口即可加入；每房最多 10 名真人。
 - 房间固定显示 10 个编号位置，玩家入房后显示名字和头像；离开或被踢后空出原位置，其他成员不移位。
@@ -40,11 +40,13 @@ npm run dev -- --host 127.0.0.1         # 本地网页，默认 127.0.0.1:5173
 
 网页与联机服务同机部署，入口为 <https://60.205.165.204/>，旧 HTTP 地址自动跳转，玩家通过房间码加入同一对局。Nginx 提供静态网页和 `/multiplayer` WSS 代理，systemd 以独立用户运行 Node.js 服务并负责开机自启和失败重启。
 
-服务启动时通过 `ALLOWED_ORIGINS=https://60.205.165.204` 设置允许的网页来源。配置后仅接受完整匹配的来源；未配置时保留本机开发方式。安装时需保留 `tsx` 开发依赖。模板位于 `deploy/`，安装、日志、更新和回滚说明见 [ECS 部署文档](docs/ecs-deployment.md)；证书和自动续期维护见 [HTTPS 部署文档](docs/ecs-https.md)，实际验收状态见 [HTTPS 部署归档](docs/progress-history/2026-12-04-ecs-https.md)。
+服务启动时通过 `ALLOWED_ORIGINS=https://60.205.165.204,https://jwk000.github.io` 设置允许的网页来源。配置后仅接受完整匹配的来源；未配置时保留本机开发方式。安装时需保留 `tsx` 开发依赖。模板位于 `deploy/`，安装、日志、更新和回滚说明见 [ECS 部署文档](docs/ecs-deployment.md)；证书和自动续期维护见 [HTTPS 部署文档](docs/ecs-https.md)，实际验收状态见 [HTTPS 部署归档](docs/progress-history/2026-12-04-ecs-https.md)。
 
-当前使用 Let's Encrypt IP 证书，systemd 定时检查续期并在更新后重载 Nginx；80 端口需保留供证书验证与跳转使用。服务重启会中断内存中的房间和对局。GitHub Pages 的单机站点与该 ECS 联机入口分别部署。
+当前使用 Let's Encrypt IP 证书，systemd 定时检查续期并在更新后重载 Nginx；80 端口需保留供证书验证与跳转使用。服务重启会中断内存中的房间和对局。GitHub Pages 与 ECS 网页分别部署，但多人模式共用同一 ECS 服务和房间。
 
 ## GitHub Pages 部署
+
+入口为 <https://jwk000.github.io/ai-tank/>，多人模式直接连接 `wss://60.205.165.204/multiplayer`，可以与 ECS 网页玩家通过同一个房间码联机。其他主机仍使用同源连接；接入和验收说明见 [Pages 联机设计](docs/pages-multiplayer.md)。
 
 部署工作流位于 `.github/workflows/deploy.yml`。推送到 `master` 后，GitHub Actions 自动安装依赖、运行测试和类型检查、构建并发布 `dist/`。也可以在仓库 Actions 中选择“部署 GitHub Pages”，在 `master` 上手动运行。
 

@@ -1,5 +1,7 @@
 # ECS HTTPS 与证书续期
 
+> 2026-12-04 Pages 接入追加：[Pages 共用 ECS 联机服务](pages-multiplayer.md) 将来源白名单扩展至 ECS 与 GitHub Pages 两个 HTTPS 来源，覆盖下文首次 HTTPS 部署的单来源配置。证书与续期规则保持不变。
+
 ## 范围
 
 设计任务：明确 ECS HTTPS 部署方案。实现任务：启用 ECS HTTPS 与证书自动续期。
