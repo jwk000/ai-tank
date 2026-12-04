@@ -13,3 +13,13 @@ outputs/
 .DS_Store
 .env
 .env.*.local
+# Android 本地构建与签名
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+android-signing.properties

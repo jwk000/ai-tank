@@ -1,0 +1,52 @@
+plugins { id 'com.android.application' }
+
+def signingFile = new File(System.getenv('AI_TANK_SIGNING_PROPERTIES') ?: "${System.getProperty('user.home')}/.config/ai-tank/android-signing.properties")
+def signing = new Properties()
+if (signingFile.exists()) signingFile.withInputStream { signing.load(it) }
+
+android {
+    namespace 'io.github.jwk000.aitank'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.jwk000.aitank'
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (signingFile.exists()) {
+                storeFile file(signing.getProperty('storeFile'))
+                storePassword signing.getProperty('storePassword')
+                keyAlias signing.getProperty('keyAlias')
+                keyPassword signing.getProperty('keyPassword')
+            }
+        }
+    }
+    buildTypes {
+        release {
+            debuggable false
+            signingConfig signingConfigs.release
+        }
+    }
+    sourceSets.main.assets.srcDirs = [layout.buildDirectory.dir('webAssets')]
+}
+
+dependencies { implementation 'androidx.webkit:webkit:1.14.0' }
+
+tasks.register('syncWebAssets', Sync) {
+    from rootProject.file('../dist')
+    into layout.buildDirectory.dir('webAssets')
+    doFirst {
+        if (!rootProject.file('../dist/index.html').exists()) throw new GradleException('请先运行 npm run build')
+    }
+}
+tasks.named('preBuild').configure { dependsOn 'syncWebAssets' }
+tasks.configureEach {
+    if (name == 'validateSigningRelease') {
+        doFirst {
+            if (!signingFile.exists()) throw new GradleException('缺少仓库外签名配置，请参阅 docs/android-apk.md')
+        }
+    }
+}

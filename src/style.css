@@ -1077,3 +1077,35 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .net-seat-avatar{font-size:34px;line-height:1.2;margin:3px 0}
 .net-seat strong{font-size:13px;overflow-wrap:anywhere;max-width:100%}.net-seat small{color:#a5b49b;font-size:11px}
 @media(max-width:650px){#net-members{grid-template-columns:repeat(2,minmax(0,1fr));max-height:340px}#net-avatars{grid-template-columns:repeat(4,minmax(0,1fr))}.net-profile-heading{align-items:start}.net-profile-heading button{max-width:160px}#net-members .net-seat{min-height:135px}}
+
+/* APK 横屏触控层；普通网页沿用原键盘布局。 */
+.android-game #touch-controls { position: fixed; inset: 0; z-index: 9; pointer-events: none; user-select: none; }
+.android-game #touch-controls button,
+.android-game #touch-pad { pointer-events: auto; touch-action: none; -webkit-user-select: none; }
+.android-game #touch-controls button {
+  min-width: 64px; min-height: 52px; padding: 10px; border: 1px solid #d6ed9a80;
+  color: #eff6d6; background: #1a2b21b8; border-radius: 18px; font-size: 14px;
+}
+.android-game #touch-controls button:active { background: #5a753dcf; }
+.android-game #touch-pad {
+  position: absolute; left: max(20px, env(safe-area-inset-left)); bottom: max(18px, env(safe-area-inset-bottom));
+  width: 144px; height: 144px; border-radius: 50%; border: 2px solid #d6ed9a70;
+  background: #14261f99; display: grid; place-items: center; text-align: center;
+  color: #eff6d6bf; font-size: 19px; line-height: 1.65;
+}
+.android-game .touch-actions {
+  position: absolute; right: max(20px, env(safe-area-inset-right)); bottom: max(18px, env(safe-area-inset-bottom));
+  display: grid; grid-template-columns: 86px 86px; gap: 10px; align-items: end;
+}
+.android-game #touch-fire { grid-column: 2; grid-row: 1 / 3; height: 100px; border-radius: 50%; font-size: 20px; }
+.android-game #touch-menu { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }
+.android-game .overlay { padding: 12px; }
+.android-game .modal { max-height: calc(100dvh - 24px); padding: 18px 24px; }
+.android-game .modal .eyebrow { margin-bottom: 8px; }
+.android-game .modal h2 { font-size: 24px; margin-bottom: 8px; }
+.android-game .modal p { margin-bottom: 12px; }
+.android-game #fullscreen { display: none; }
+@media (max-height: 400px) {
+  .android-game #touch-pad { width: 120px; height: 120px; font-size: 16px; }
+  .android-game .touch-actions { gap: 6px; }
+}
