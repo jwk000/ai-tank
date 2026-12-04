@@ -72,7 +72,7 @@ systemctl enable --now ai-tank nginx
 systemctl status ai-tank nginx --no-pager
 journalctl -u ai-tank -n 100 --no-pager
 curl -fsS http://127.0.0.1:2567/health
-curl -fsS http://60.205.165.204/health
+curl -fsS https://60.205.165.204/health
 systemctl restart ai-tank
 ```
 

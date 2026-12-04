@@ -1,12 +1,12 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-04。用户要求网页改用 HTTPS，已新增 HTTPS 与证书自动续期设计，设计已审查通过并随本记录独立提交完成、实现进行中；前序 HTTP 部署已运行但浏览器验收未完成，后续统一验收 HTTPS 入口，不提前登记通过。
+> 由 `board-keeper` 维护。当前快照：2026-12-04。HTTPS 网页与 WSS 联机已上线，可信 IP 证书、自动续期、双客户端协议及真实 Chrome 双窗口验收全部通过；此前浏览器阻塞已在 HTTPS 入口解决。两阶段部署任务已通过最终审查，实现已分别提交 `603121b` 与 `adf5053`，最终文档另行独立提交，无需用户补验。
 
 ## 当前里程碑
 
-ECS HTTPS：用户要求“把网页地址改成https”，目标入口为 `https://60.205.165.204/`。已新增 [HTTPS 部署设计](ecs-https.md)，计划使用 Let's Encrypt IP 短期证书、Certbot webroot、HTTP 跳转、HTTPS 来源白名单与 systemd 自动续期；设计已通过 `doc-reviewer` 最终审查、四份 Markdown 与差异检查，随本记录独立提交完成；实现进行中，尚未登记证书签发或 HTTPS 上线。前序 HTTP 浏览器验收保持未完成，后续统一验证 HTTPS 页面、多人入口、房间和战斗。本轮为纯运维，无新增玩法提示词；见 [HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md)。
+ECS HTTPS：最终入口为 `https://60.205.165.204/`，发布目录为 `/opt/ai-tank/releases/20261204-ecs-https`，设计已提交 `f4f5592`。Let's Encrypt 正式 IP 证书、可信 HTTPS、HTTP 301 保留查询参数、静态脚本一致性、WSS 双客户端同步与三类非法来源拒绝通过；Nginx 与 systemd 配置校验、续期 timer 启用、Certbot dry-run 及 deploy hook 均通过。真实 Chrome 双窗口已验证 10 席位、双方名字、加入开局与战斗，截图正常，双方 error / warn 日志为空；测试房间已清理并保留首页。此前 HTTP 浏览器阻塞已在 HTTPS 入口解决，无需用户补验。本地与 ECS 当前版本共 57 个文件 SHA256 一致，最终代码、模板与文档复审通过，实现已独立提交 `adf5053`，任务已完成，最终文档另行独立提交；本轮无新增玩法提示词，见 [HTTPS 部署设计](ecs-https.md) 与 [HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md)。
 
-ECS 联机部署：网页与联机服务已部署至 `http://60.205.165.204/`，发布目录为 `/opt/ai-tank/releases/20261204-ecs-initial`，设计提交 `6c5e327`。本机及 ECS 全量 108 项测试、构建、Nginx 配置检查、systemd 独立用户与开机自启、仅回环地址监听、重启后健康恢复均通过；公网健康接口、静态脚本一致性、来源拒绝及双客户端建房、加入、开局、输入同步与房主离开解散验证通过。IAB 与 Chrome 真实浏览器均遇到 `ERR_BLOCKED_BY_CLIENT`，主 Agent 已请求用户接管并手动确认多人入口、创建房间及 10 个席位；因此前序部署任务保持待验收，实现 commit 待提交，不提前登记完成；用户追加 HTTPS 要求后，真实浏览器验收统一迁移至最终 HTTPS 入口。README 和部署文档已补安装维护说明；本轮无新增玩法提示词，新增 SSH 命令咨询属于运维。见 [公网部署设计](ecs-deployment.md) 与 [部署归档](progress-history/2026-12-04-ecs-deployment.md)。
+ECS 联机部署：设计提交 `6c5e327`，本机与 ECS 全量 108 项测试、构建、服务守护、回环地址监听、重启健康恢复及公网协议验收均已通过。初始 HTTP 入口曾因浏览器 `ERR_BLOCKED_BY_CLIENT` 而待验收，该阶段记录保留于历史归档；最终 HTTPS 入口已完成真实 Chrome 双窗口房间与战斗验收，原部署任务的浏览器待办已消除。当前统一使用 HTTPS 发布版本，最终审查通过，实现已独立提交 `603121b`，任务已完成；见 [公网部署设计](ecs-deployment.md) 与 [部署归档](progress-history/2026-12-04-ecs-deployment.md)。
 
 联机无暂停与房间玩家资料：当前分支 `codex/multiplayer-local`，本轮起点 `92e3ce3`，设计已审查并独立提交 `d4f17dd`。已实现联机不暂停、固定 10 个席位、入房前输入名字与选择头像及随机资料。全量 106/106 测试、类型检查、构建、5 份 Markdown 和差异检查通过；11 项联机专项覆盖资料校验、头像昵称传输和空位复用，审查 Agent 独立检查 12 个测试入口（含 UI 回归）通过。真实 Chrome 三窗口、1440 × 960 / 900 × 650 / 390 × 844 三尺寸通过手填、头像选择、随机、1 人加 9 空位、同步资料、离开不移位和重入空位、AI 提示、Esc / Q / blur / visibility 不暂停、返回直接开火及单机 Esc 暂停回归，页面异常为 0，截图已目视核对。代码和最终验收文档审查通过，实现已独立提交 `47888f9`，任务已完成；390 像素窗口第 10 席滚动后在视口内可见，列表滚动实测通过。最终文档另以同任务名独立提交，当前分支未推送、未合并；本轮提示词仅 P37、沿用 S11，无新增提示词。最新服务器已重启，本地网页 `http://localhost:5173` 与服务器 `127.0.0.1:2567` 运行中；见 [多人设计](multiplayer.md) 与 [验收归档](progress-history/2026-12-03-multiplayer-seats.md)。
 
@@ -68,11 +68,11 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确 ECS HTTPS 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | IP 证书、HTTP 跳转、HTTPS 来源、续期与回滚方案明确；Markdown、差异检查及设计审查通过后独立提交 | [HTTPS 部署设计](ecs-https.md) | 本记录提交（任务名：明确 ECS HTTPS 部署方案） |
-| 启用 ECS HTTPS 与证书自动续期 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 可信 IP 证书、公网 HTTPS 与 HTTP 跳转、静态资源和健康接口、WSS 双客户端、来源拒绝、续期 dry-run 与 hook、真实浏览器验收通过；最终审查并独立提交 | [HTTPS 部署设计](ecs-https.md)、[HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md) | 待提交 |
+| 明确 ECS HTTPS 部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | IP 证书、HTTP 跳转、HTTPS 来源、续期与回滚方案明确；Markdown、差异检查及设计审查通过后独立提交 | [HTTPS 部署设计](ecs-https.md) | `f4f5592` |
+| 启用 ECS HTTPS 与证书自动续期 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 可信 IP 证书、公网 HTTPS 与 HTTP 跳转、静态资源和健康接口、WSS 双客户端、来源拒绝、续期 dry-run 与 hook、真实浏览器验收通过；最终审查并独立提交 | [HTTPS 部署设计](ecs-https.md)、[HTTPS 部署归档](progress-history/2026-12-04-ecs-https.md) | 设计：`f4f5592`；实现：`adf5053`；最终文档：本记录提交（任务名：启用 ECS HTTPS 与证书自动续期） |
 | 梳理 ECS 联机部署条件 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 核对启动命令、监听地址、来源限制和客户端连接路径；Markdown、差异检查及文档审查通过；记录未确认条件并独立提交 | [部署条件归档](progress-history/2026-12-04-ecs-deployment-assessment.md) | `79f300e` |
 | 明确 ECS 公网部署方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 来源白名单、同源代理、独立服务用户、版本切换和公网验收范围明确；Markdown、差异检查与文档审查通过后独立提交 | [公网部署设计](ecs-deployment.md) | `6c5e327` |
-| 部署 ECS 联机服务器 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 默认本机与公网来源测试、全量测试及构建通过；Nginx、systemd、重启健康恢复、公网资源、双客户端联机和浏览器验收通过；审查、记录部署版本并提交 | [公网部署设计](ecs-deployment.md)、[部署归档](progress-history/2026-12-04-ecs-deployment.md) | 设计：`6c5e327`；实现：待提交（浏览器验收待确认） |
+| 部署 ECS 联机服务器 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 默认本机与公网来源测试、全量测试及构建通过；Nginx、systemd、重启健康恢复、公网资源、双客户端联机和浏览器验收通过；审查、记录部署版本并提交 | [公网部署设计](ecs-deployment.md)、[部署归档](progress-history/2026-12-04-ecs-deployment.md) | 设计：`6c5e327`；实现：`603121b` |
 | 明确联机无暂停与房间席位规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 联机无暂停、固定 10 席位、入房前名字与头像自选或随机及兼容边界明确；P37 原话与来源完整；文档审查、Markdown 和差异检查通过并独立提交 | [多人联机设计](multiplayer.md) | `d4f17dd` |
 | 完善联机无暂停与房间玩家资料 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 联机不中断、十席位空满显示、玩家名字头像、自选随机资料通过自动与浏览器验收；原房间功能、单机暂停回归及构建通过；审查、独立提交和归档完成 | [多人联机设计](multiplayer.md) | 设计：`d4f17dd`；实现：`47888f9`；文档：本记录提交 |
 | 明确本地多人联机与房间规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 明确本地运行、入口连通检查、10 人容量、可选 AI、房主开始与踢人、房主离开解散及同步边界；P36 原话与来源完整；设计审查、Markdown 与差异检查通过并独立提交 | [多人联机设计](multiplayer.md) | `90573b2` |

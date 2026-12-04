@@ -32,3 +32,29 @@
 4. Nginx 配置校验通过；续期 timer 已启用且下次运行可查询，Certbot 续期 dry-run 和 deploy hook 验证通过。
 5. 浏览器验证 HTTPS 页面、多人入口、房间和战斗；若浏览器工具仍被拦截，明确保留用户验收待办，不虚报通过。
 6. 实现、文档与最终证据经 doc-reviewer 通过，board-keeper 更新看板、追加历史并记录无新增玩法提示词；验收通过后以任务名独立提交实现和文档。
+
+## 实际安装与维护
+
+本次安装 Python 3.11 和 Certbot 5.10.0，发布目录为 `/opt/ai-tank/releases/20261204-ecs-https`，`/opt/ai-tank/current` 指向该目录。原 HTTP 发布目录保留，切换前配置备份位于 `/root/ai-tank-backup-20261204-https/`。
+
+首次签发命令如下，先确保 HTTP challenge 目录已配置且公网可访问。证书账户未配置联系邮箱，定时续期状态和日志是本次运维检查入口。
+
+```bash
+/opt/certbot/bin/certbot certonly \
+  --non-interactive --agree-tos --register-unsafely-without-email \
+  --preferred-profile shortlived --cert-name ai-tank-ip \
+  --webroot --webroot-path /var/lib/letsencrypt \
+  --ip-address 60.205.165.204
+```
+
+续期模板安装于 `/etc/systemd/system/ai-tank-cert-renew.service` 和同目录的 `ai-tank-cert-renew.timer`；重载脚本以可执行权限安装于 `/etc/letsencrypt/renewal-hooks/deploy/ai-tank-reload-nginx`。启用方式为 `systemctl enable --now ai-tank-cert-renew.timer`，手动检查与演练方式如下：
+
+```bash
+systemctl list-timers ai-tank-cert-renew.timer --no-pager
+journalctl -u ai-tank-cert-renew.service -n 50 --no-pager
+/opt/certbot/bin/certbot certificates
+/opt/certbot/bin/certbot renew --cert-name ai-tank-ip \
+  --dry-run --run-deploy-hooks --no-random-sleep-on-renew
+```
+
+正式证书文件由 Certbot 自动维护，不手工替换软链接。演练成功不会把生产证书替换为测试证书；deploy hook 使用实际生产证书检查并重载 Nginx。首次正式证书有效期为北京时间 2026-12-04 09:32:34 至 2026-12-11 01:32:33，后续以 `certbot certificates` 为准。
