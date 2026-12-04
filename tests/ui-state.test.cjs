@@ -6,6 +6,7 @@ const config = require('../src/config.ts').default;
 const engine = require('../src/engine.ts');
 const elements = new Map(), listeners = {};
 let downloadedSource='',downloadedName='';
+let multiplayerHooks, multiplayerInstance;
 let game, frame, clock = 0;const paintedText=[], curves=[], translations=[], bursts=[], playedSounds=[];
 const canvasStack=[], paintedShapes=[], transforms=[], arcs=[];
 let audioListener;
@@ -46,7 +47,10 @@ const chatterImports={...chatterModule,default:class extends chatterModule.defau
 },drawBubbles(...args){chatterRects=chatterModule.drawBubbles(...args);return chatterRects;}};
 loadTs(require.resolve('../src/game.ts'),sandbox,{
   './config':{default:config}, './engine':sandbox.TankEngine, './audio':{default:FakeAudio},
-  './effects':{default:window.TankEffects}, './expressions':expressions, './chatter':chatterImports
+  './effects':{default:window.TankEffects}, './expressions':expressions, './chatter':chatterImports,
+  './multiplayer': { Multiplayer: class extends require('../src/multiplayer.ts').Multiplayer {
+    constructor(doc,hooks){super(doc,hooks);multiplayerHooks=hooks;multiplayerInstance=this;}
+  } }
 });
 const press=(code,repeat=false)=>listeners.keydown({code,repeat,target:{},preventDefault(){}});
 const tick=ms=>{clock+=ms;frame(clock);};
@@ -413,3 +417,39 @@ spectatorFrame(game.tanks[0]);
 game.tanks[0].alive=false;get('spectate').onclick();spectatorFrame(game.tanks[1]);
 arena.width=1280;arena.height=720;
 console.log('PASS 观战点击切换、持续跟随、缩放坐标、状态边界、隐身标记、阵亡回退和重开清理');
+
+
+// 通过真实渲染入口验证装填圆环，联机用非零本地玩家 ID 防止泄露他人状态。
+startBattle();game.obstacles=[];game.pickups=[];game.step=()=>{};
+const reloadRings=()=>arcs.filter(a=>a.args[2]===3.7 && ['#ffd166','#a4f4b8'].includes(a.color));
+const paintReload=()=>{arcs.length=0;tick(20);return reloadRings();};
+for(const [reload,portion,color] of [[5,0,'#ffd166'],[2.5,.5,'#ffd166'],[0,1,'#a4f4b8']]) {
+  game.tanks[0].reload=reload;
+  const rings=paintReload();assert.equal(rings.length,1);
+  assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-Math.PI*2*portion)<1e-8);
+  assert.equal(rings[0].color,color);
+}
+startBattle();game.obstacles=[];game.pickups=[];
+game.tanks.forEach((t,i)=>Object.assign(t,{x:80+i*8,y:100,team:i%3,nextThink:Infinity,checkAt:Infinity,lockedUntil:i?Infinity:0}));
+const reloader=game.tanks[0];
+assert.equal(paintReload()[0].color,'#a4f4b8');
+game.fire(reloader);assert.equal(reloader.reload,5);
+paintReload();const initialReload=reloader.reload;
+for(let i=0;i<10;i++)tick(50);assert.ok(reloader.reload<initialReload);
+reloader.rapidUntil=game.time+1;const rapidBefore=reloader.reload,rapidAt=game.time;
+for(let i=0;i<4;i++)tick(50);
+assert.ok(Math.abs(rapidBefore-reloader.reload-2*(game.time-rapidAt))<1e-8);
+press('Escape');const pausedReload=reloader.reload;tick(1000);assert.equal(reloader.reload,pausedReload);
+press('Escape');startBattle();assert.equal(paintReload()[0].color,'#a4f4b8');
+const {battleSnapshot}=require('../src/multiplayer-protocol.ts');
+const authority=new engine.Game(config,42);authority.preparationRemaining=0;authority.obstacles=[];
+authority.tanks.forEach((t,i)=>Object.assign(t,{x:140+i*3,y:150,aiProfile:null,reload:i===1?2.5:0}));
+multiplayerInstance.battle=true;
+multiplayerHooks.start(structuredClone(config),1,battleSnapshot(authority));
+let rings=paintReload();assert.equal(rings.length,1);assert.equal(rings[0].color,'#ffd166');
+assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-Math.PI)<1e-8,'只显示 ID 1 本人的半满状态');
+authority.tanks[1].alive=false;authority.tanks[1].hp=0;
+multiplayerHooks.snapshot(battleSnapshot(authority));get('spectate').onclick();
+assert.equal(paintReload().length,0,'死亡观战不显示其他坦克装填进度');
+multiplayerInstance.battle=false;multiplayerHooks.reset();
+console.log('PASS 本人装填圆环进度、开火重置、急速装填、暂停重开和联机身份隔离');

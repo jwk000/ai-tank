@@ -946,10 +946,15 @@ import TankChatter, { drawBubbles } from './chatter';
           config.powerups[kind].color,
         );
     if (t.id === localPlayerId) {
-      ctx.strokeStyle = '#f8ffe5';
-      ctx.lineWidth = 0.35 * k;
+      const loaded = Math.max(0, Math.min(1, 1 - t.reload / config.weapon.reload));
+      ctx.strokeStyle = '#20382e';
+      ctx.lineWidth = 0.45 * k;
       ctx.beginPath();
       ctx.arc(0, 0, 3.7 * k, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.strokeStyle = t.reload > 0 ? '#ffd166' : '#a4f4b8';
+      ctx.beginPath();
+      ctx.arc(0, 0, 3.7 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * loaded);
       ctx.stroke();
       ctx.fillStyle = '#f3f9dd';
       ctx.beginPath();
