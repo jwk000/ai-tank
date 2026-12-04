@@ -49,13 +49,13 @@ async function checkHud(page) {
       await page.setViewportSize({width,height});
       await page.goto(base+'/?android=1');
       await page.locator('#start').tap();
-      await page.locator('#touch-pad').waitFor({state:'visible'});
+      await page.locator('#touch-fire').waitFor({state:'visible'});
       await page.waitForFunction(() => document.querySelector('#match-time').textContent !== '00:00');
       await page.evaluate(() => {
         window.touchEvents=[];
         for(const type of ['keydown','keyup'])window.addEventListener(type,e=>window.touchEvents.push([type,e.code]));
       });
-      for (const selector of ['#touch-pad','#touch-fire','#touch-aim','#touch-dash','#touch-menu']) {
+      for (const selector of ['#touch-fire','#touch-aim','#touch-dash','#touch-menu']) {
         const box=await page.locator(selector).boundingBox();
         assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,selector+' 超出画面');
         assert.ok(box.width>=44&&box.height>=44);
@@ -67,10 +67,15 @@ async function checkHud(page) {
       assert.equal(await rows.count(),6);
       const lastRow=await rows.last().boundingBox();
       assert.ok(lastRow.y+lastRow.height<=hud.y+hud.height,'六名排行榜完整显示');
-      const move=await point('#touch-pad',1,45), aim=await point('#touch-aim',2), fire=await point('#touch-fire',3);
-      await touch('touchStart',[move]);await page.waitForTimeout(150);
+      const origin={id:1,x:width*0.25,y:height*0.6};
+      const move={...origin,x:origin.x+45}, aim=await point('#touch-aim',2), fire=await point('#touch-fire',3);
+      assert.equal(await page.locator('#touch-pad').isVisible(),false);
+      await touch('touchStart',[origin]);
+      assert.equal(await page.locator('#touch-pad').isVisible(),true);
+      await touch('touchMove',[move]);await page.waitForTimeout(150);
       await touch('touchStart',[move,aim]);await touch('touchStart',[move,aim,fire]);
       await page.waitForTimeout(150);await touch('touchEnd',[]);
+      assert.equal(await page.locator('#touch-pad').isVisible(),false);
       await page.waitForTimeout(100);
       await page.waitForFunction(() => document.querySelector('#reload-label').textContent !== '已就绪', null, { timeout: 2000 });
       await page.locator('#touch-dash').tap();
@@ -89,6 +94,25 @@ async function checkHud(page) {
       assert.equal(await page.locator('#touch-controls').isVisible(),false);
       await page.keyboard.press('KeyQ');
       await checkHud(page);
+      // 右半屏空白处和屏幕边缘均可激活摇杆；HUD 属于 UI，不能激活。
+      for(const origin of [{id:1,x:width*0.58,y:height*0.5},{id:1,x:3,y:height-3}]) {
+        await touch('touchStart',[origin]);
+        const pad=await page.locator('#touch-pad').boundingBox();
+        assert.ok(pad&&Math.abs(pad.x+pad.width/2-origin.x)<1&&Math.abs(pad.y+pad.height/2-origin.y)<1);
+        await touch('touchMove',[{...origin,x:origin.x+180,y:origin.y-180}]);
+        const outer=await page.locator('#touch-pad').boundingBox(), inner=await page.locator('#touch-stick').boundingBox();
+        assert.ok(Math.hypot(inner.x+inner.width/2-origin.x,inner.y+inner.height/2-origin.y)+inner.width/2<=outer.width/2+1);
+        if(origin.x>10)await page.screenshot({path:`/tmp/ai-tank-floating-${width}x${height}.png`});
+        await touch('touchEnd',[]);assert.equal(await page.locator('#touch-pad').isVisible(),false);
+      }
+      const h=await page.locator('#battle-hud').boundingBox();
+      await touch('touchStart',[{id:1,x:h.x+12,y:h.y+12}]);
+      assert.equal(await page.locator('#touch-pad').isVisible(),false);await touch('touchEnd',[]);
+      for(const selector of ['#touch-fire','#touch-aim','#touch-dash']) {
+        const button=page.locator(selector),box=await button.boundingBox();
+        assert.equal(box.width,box.height);assert.equal(await button.locator('svg').count(),1);
+        assert.ok(await button.getAttribute('aria-label'));
+      }
       await page.screenshot({path:`/tmp/ai-tank-android-${width}x${height}.png`});
       console.log(`横屏 ${width}×${height}：开局、多指、开火、冲刺、暂停恢复、面板、布局通过`);
     }

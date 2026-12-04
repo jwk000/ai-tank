@@ -16,17 +16,27 @@ export function installTouchControls() {
   root.setAttribute('aria-label', '横屏触控操作');
   root.innerHTML = `
     <button type="button" id="touch-menu" data-code="Escape">暂停 / 房间</button>
-    <div id="touch-pad" aria-label="拖动方向区移动，按住瞄准时转动炮管"><span>↖ ↑ ↗<br>← 移动 →<br>↙ ↓ ↘</span></div>
+    <div id="touch-pad" class="hidden" aria-hidden="true"><div id="touch-stick"></div></div>
     <div class="touch-actions">
-      <button type="button" id="touch-aim" data-code="AltLeft">按住瞄准</button>
-      <button type="button" id="touch-dash" data-code="ShiftLeft">冲刺</button>
-      <button type="button" id="touch-fire" data-code="Space">开火</button>
+      <button type="button" id="touch-aim" data-code="AltLeft" aria-label="按住瞄准" title="按住瞄准">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="9"/><path d="M16 2v9m0 10v9M2 16h9m10 0h9"/></svg>
+      </button>
+      <button type="button" id="touch-dash" data-code="ShiftLeft" aria-label="冲刺" title="冲刺">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M19 2L6 18h9l-2 12 13-18h-9z"/></svg>
+      </button>
+      <button type="button" id="touch-fire" data-code="Space" aria-label="开火" title="开火">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M11 24V12c0-5 5-10 5-10s5 5 5 10v12zM10 28h12M11 20h10"/></svg>
+      </button>
     </div>`;
   document.body.append(root);
   const pad = document.getElementById('touch-pad')!;
+  const thumb = document.getElementById('touch-stick')!;
+  const canvas = document.getElementById('arena')!;
+  const hud = document.getElementById('battle-hud')!;
   const overlay = document.getElementById('overlay')!;
   const pointers = new Map<number, { element: HTMLElement; codes: string[] }>();
   let pressed = new Set<string>();
+  let stick: { id: number; x: number; y: number } | null = null;
 
   function syncKeys() {
     const next = new Set([...pointers.values()].flatMap(pointer => pointer.codes));
@@ -45,33 +55,56 @@ export function installTouchControls() {
   function clear() {
     const captured = [...pointers];
     pointers.clear();
+    hideStick();
     syncKeys();
     for (const [id, pointer] of captured) {
       if (pointer.element.hasPointerCapture(id)) pointer.element.releasePointerCapture(id);
     }
   }
-  function padCodes(event: PointerEvent): string[] {
-    const rect = pad.getBoundingClientRect();
-    return directionKeys(event.clientX - rect.left - rect.width / 2,
-      event.clientY - rect.top - rect.height / 2, rect.width / 2);
+  function hideStick() {
+    stick = null;
+    pad.classList.add('hidden');
   }
-  for (const element of [pad, ...root.querySelectorAll<HTMLElement>('[data-code]')]) {
+  function padCodes(event: PointerEvent): string[] {
+    if (!stick) return [];
+    const x = event.clientX - stick.x, y = event.clientY - stick.y;
+    const limit = (pad.clientWidth - thumb.clientWidth) / 2;
+    const distance = Math.hypot(x, y);
+    const scale = distance > limit ? limit / distance : 1;
+    thumb.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
+    return directionKeys(x, y, limit);
+  }
+  function overHud(event: PointerEvent) {
+    if (hud.classList.contains('hidden')) return false;
+    const rect = hud.getBoundingClientRect();
+    return event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom;
+  }
+  for (const element of [canvas, ...root.querySelectorAll<HTMLElement>('[data-code]')]) {
     element.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || root.classList.contains('hidden')) return;
+      if (element === canvas && (stick || overHud(event))) return;
       event.preventDefault();
-      if (root.classList.contains('hidden')) return;
-      if (element === pad && [...pointers.values()].some(pointer => pointer.element === pad)) return;
+      if (element === canvas) {
+        stick = { id: event.pointerId, x: event.clientX, y: event.clientY };
+        pad.style.left = `${stick.x}px`;
+        pad.style.top = `${stick.y}px`;
+        thumb.style.transform = 'translate(0px, 0px)';
+        pad.classList.remove('hidden');
+      }
       element.setPointerCapture(event.pointerId);
-      pointers.set(event.pointerId, { element, codes: element === pad ? padCodes(event) : [element.dataset.code!] });
+      pointers.set(event.pointerId, { element, codes: element === canvas ? [] : [element.dataset.code!] });
       syncKeys();
     });
     element.addEventListener('pointermove', event => {
       const pointer = pointers.get(event.pointerId);
-      if (!pointer || pointer.element !== pad) return;
+      if (!pointer || pointer.element !== canvas) return;
       pointer.codes = padCodes(event);
       syncKeys();
     });
     element.addEventListener('pointerup', event => {
       pointers.delete(event.pointerId);
+      if (stick?.id === event.pointerId) hideStick();
       syncKeys();
       if (element.hasPointerCapture(event.pointerId)) element.releasePointerCapture(event.pointerId);
     });
