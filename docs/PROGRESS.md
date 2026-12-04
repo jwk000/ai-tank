@@ -4,6 +4,8 @@
 
 ## 当前里程碑
 
+联机子弹尾迹修复：用户已要求修复并选择发布到云端；重启前须确认没有在线连接。设计任务“明确联机子弹尾迹修复方案”已审查并验收通过（本记录独立提交），实现任务“修复联机子弹尾迹重复绘制”进行中。方案为独立递增子弹 ID、跨快照按 ID 跟踪尾迹，并将首次见弹及后续跨度的补画距离限制为 `weapon.speed × effects.trail.seconds`；本轮不增加子弹插值。设计由主 Agent 写入 [多人联机设计](multiplayer.md)，经审查独立提交后实施，部署与静态资源、WSS 验证待实施；新增 P39 及发布确认由主 Agent 记录，见 [修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md)。
+
 GitHub Pages 联机接入：用户要求 Pages 网站的联机服务改用现有 ECS。目标为 `https://jwk000.github.io/ai-tank/` 连接 `wss://60.205.165.204/multiplayer`，ECS 精确允许 Pages 与 ECS 两个 Origin。已新增 [接入设计](pages-multiplayer.md)，设计待验收，实现与发布分别登记；本地测试及 ECS 跨来源协议验收通过后提交实现，线上 Actions 与真实 Pages / ECS 浏览器跨入口验收通过后才关闭发布任务。当前远端 master `bec2b503` 为当前 HEAD 祖先，计划重新核对后快进整合并推送 master，保留开发分支、不强推。此项为纯部署调整，无新增玩法提示词；见 [本轮归档](progress-history/2026-12-04-pages-multiplayer.md)。
 
 联机子弹轨迹调查：已定位快照重建子弹对象导致尾迹缓存失效、每次按累计飞行距离重新铺满直线粒子的缺陷；最小断言复现通过，云端当前发布目录的 7 个相关源码文件与本地 SHA256 一致。三份 Markdown、差异检查与 `doc-reviewer` 最终审查通过，调查任务已完成（随本记录提交落盘）；缺陷未修复。本轮不修改源码、不部署修复，也未进行浏览器视觉复现或延迟测量。新增玩法反馈 P38、来源 S12，原文与来源已由主 Agent 核对，见 [调查归档](progress-history/2026-12-04-multiplayer-bullet-trail-investigation.md)。
@@ -72,6 +74,8 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
+| 明确联机子弹尾迹修复方案 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 稳定子弹 ID、尾迹跨度上限、清理规则、测试与发布边界明确；Markdown、差异检查及设计审查通过，随本记录独立提交 | [多人联机设计](multiplayer.md)、[修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md) | 待提交 |
+| 修复联机子弹尾迹重复绘制 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 连续 JSON 快照、唯一 ID、长间隔上限、消失与 reset、全量测试构建、最终审查通过；确认无在线连接后发布云端并验证静态资源与 WSS | [多人联机设计](multiplayer.md)、[修复归档](progress-history/2026-12-04-multiplayer-bullet-trail-fix.md) | 待提交 |
 | 明确 GitHub Pages 联机接入方案 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 客户端地址选择、双 Origin、发布范围与三阶段验收明确；关联文档、Markdown、差异与设计审查通过后独立提交 | [接入设计](pages-multiplayer.md) | 待提交 |
 | 接入 GitHub Pages 与 ECS 联机服务 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 本地、ECS、Pages 地址选择测试及全量构建通过；ECS 双 Origin 同房间与非法来源拒绝、版本一致性通过；审查后独立提交 | [接入设计](pages-multiplayer.md)、[本轮归档](progress-history/2026-12-04-pages-multiplayer.md) | 待提交 |
 | 发布并验收 GitHub Pages 联机版本 | 主 Agent、doc-reviewer、board-keeper | 待办 | 检查 master 祖先关系并快进推送；对应 Actions 发布成功；真实 Pages 与 ECS 跨入口同房间开局无错误；记录实际提交与运行链接，审查后独立提交发布记录并推送 | [接入设计](pages-multiplayer.md)、[本轮归档](progress-history/2026-12-04-pages-multiplayer.md) | 待提交 |
