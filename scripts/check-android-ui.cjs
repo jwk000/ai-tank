@@ -51,22 +51,18 @@ async function checkHud(page) {
     page.on('pageerror', e => errors.push(e.message));
     const cdp = await page.context().newCDPSession(page);
     const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
-    const point = async (selector, id, dx=0, dy=0) => {
-      const b = await page.locator(selector).boundingBox();
-      assert.ok(b, selector);
-      return { id, x:b.x+b.width/2+dx, y:b.y+b.height/2+dy };
-    };
     for (const [width,height] of [[640,360],[844,390],[1280,800]]) {
       await page.setViewportSize({width,height});
       await page.goto(base+'/?android=1');
       await page.locator('#start').tap();
-      await page.locator('#touch-fire').waitFor({state:'visible'});
+      await page.locator('#touch-dash').waitFor({state:'visible'});
       await page.waitForFunction(() => document.querySelector('#match-time').textContent !== '00:00');
       await page.evaluate(() => {
         window.touchEvents=[];
         for(const type of ['keydown','keyup'])window.addEventListener(type,e=>window.touchEvents.push([type,e.code]));
       });
-      for (const selector of ['#touch-fire','#touch-aim','#touch-dash','#touch-menu']) {
+      assert.equal(await page.locator('#touch-fire,#touch-aim').count(),0,'移除旧开火与瞄准按钮');
+      for (const selector of ['#touch-dash','#touch-menu']) {
         const box=await page.locator(selector).boundingBox();
         assert.ok(box.x>=0&&box.y>=0&&box.x+box.width<=width&&box.y+box.height<=height,selector+' 超出画面');
         assert.ok(box.width>=44&&box.height>=44);
@@ -78,32 +74,32 @@ async function checkHud(page) {
       assert.equal(await rows.count(),6);
       const lastRow=await rows.last().boundingBox();
       assert.ok(lastRow.y+lastRow.height<=hud.y+hud.height,'六名排行榜完整显示');
-      const circles=[];
-      for(const selector of ['#touch-dash','#touch-aim','#touch-fire']) {
-        const box=await page.locator(selector).boundingBox();
-        assert.equal(box.width,56);assert.equal(box.height,56);
-        circles.push({x:box.x+28,y:box.y+28});
-      }
-      assert.equal(circles[1].x,(circles[0].x+circles[2].x)/2,'准星在对称中轴');
-      assert.equal(circles[0].y,circles[2].y,'下方两按钮同高');
-      assert.equal(circles[0].y-circles[1].y,44);
-      for(let a=0;a<3;a++)for(let b=a+1;b<3;b++)assert.ok(Math.hypot(circles[a].x-circles[b].x,circles[a].y-circles[b].y)>=56,'圆形按钮不重叠');
+      const dash=await page.locator('#touch-dash').boundingBox();
+      assert.equal(dash.width,56);assert.equal(dash.height,56);
       assert.equal(width-actions.x-actions.width,12);assert.equal(height-actions.y-actions.height,12);
-      assert.equal(actions.width,144);assert.equal(actions.height,100);
-      const origin={id:1,x:width*0.25,y:height*0.6};
-      const move={...origin,x:origin.x+45}, aim=await point('#touch-aim',2), fire=await point('#touch-fire',3);
-      assert.equal(await page.locator('#touch-pad').isVisible(),false);
-      await touch('touchStart',[origin]);
+      assert.equal(actions.width,56);assert.equal(actions.height,56);
+      const left={id:1,x:width*.25,y:height*.65},right={id:2,x:width*.55,y:height*.75};
+      const move={...left,x:left.x+45}, aim={...right,y:right.y-90};
+      await touch('touchStart',[left,right]);
       assert.equal(await page.locator('#touch-pad').isVisible(),true);
-      await touch('touchMove',[move]);await page.waitForTimeout(150);
-      await touch('touchStart',[move,aim]);await touch('touchStart',[move,aim,fire]);
-      await page.waitForTimeout(150);await touch('touchEnd',[]);
-      assert.equal(await page.locator('#touch-pad').isVisible(),false);
-      await page.waitForTimeout(100);
-      await page.waitForFunction(() => document.querySelector('#reload-label').textContent !== '已就绪', null, { timeout: 2000 });
+      assert.equal(await page.locator('#touch-aim-pad').isVisible(),true);
+      await touch('touchMove',[move,aim]);
+      await page.waitForTimeout(150);
+      await touch('touchEnd',[move]);
+      assert.equal(await page.locator('#touch-aim-pad').isVisible(),false);
+      assert.equal(await page.locator('#touch-pad').isVisible(),true);
+      await touch('touchEnd',[]);
+      await page.waitForFunction(() => document.querySelector('#reload-label').textContent.startsWith('2 / 3'), null, {timeout:2000});
+      // 拖出后回到圆内松手，取消这一发；不把拖出过程当作开火。
+      const shotCount=await page.evaluate(()=>window.touchEvents.filter(e=>e[0]==='keydown'&&e[1]==='Space').length);
+      await touch('touchStart',[right]);await touch('touchMove',[aim]);
+      await touch('touchMove',[right]);await touch('touchEnd',[]);
+      assert.equal(await page.evaluate(()=>window.touchEvents.filter(e=>e[0]==='keydown'&&e[1]==='Space').length),shotCount);
+      await page.waitForTimeout(450);
       await page.locator('#touch-dash').tap();
+      await page.waitForFunction(()=>document.querySelector('#touch-dash-cd').textContent!=='');
       const events=await page.evaluate(()=>window.touchEvents);
-      for(const code of ['ArrowRight','AltLeft','Space','ShiftLeft']) {
+      for(const code of ['KeyD','ArrowUp','Space','ShiftLeft']) {
         assert.ok(events.some(e=>e[0]==='keydown'&&e[1]===code), code+' 按下');
         assert.ok(events.some(e=>e[0]==='keyup'&&e[1]===code), code+' 释放');
       }
@@ -111,41 +107,42 @@ async function checkHud(page) {
       await page.locator('#pause-panel').waitFor({state:'visible'});
       assert.equal(await page.locator('#touch-controls').isVisible(),false);
       await page.locator('#resume').tap();
-      await page.locator('#touch-fire').waitFor({state:'visible'});
+      await page.locator('#touch-dash').waitFor({state:'visible'});
       await page.locator('#intel-toggle').tap();
       await page.locator('#intel-panel').waitFor({state:'visible'});
       assert.equal(await page.locator('#touch-controls').isVisible(),false);
       await page.keyboard.press('KeyQ');
       await checkHud(page);
-      // 右半屏空白处和屏幕边缘均可激活摇杆；HUD 属于 UI，不能激活。
-      for(const origin of [{id:1,x:width*0.58,y:height*0.5},{id:1,x:3,y:height-3}]) {
+      // 两侧浮动摇杆及边缘落点均不偏移，内圈不越界。
+      for(const origin of [{id:1,x:width*.55,y:height*.75},{id:1,x:3,y:height-3}]) {
+        const side=origin.x<width/2?'#touch-pad':'#touch-aim-pad';
+        const stick=origin.x<width/2?'#touch-stick':'#touch-aim-stick';
         await touch('touchStart',[origin]);
-        const pad=await page.locator('#touch-pad').boundingBox();
+        const pad=await page.locator(side).boundingBox();
         assert.ok(pad&&Math.abs(pad.x+pad.width/2-origin.x)<1&&Math.abs(pad.y+pad.height/2-origin.y)<1);
         await touch('touchMove',[{...origin,x:origin.x+180,y:origin.y-180}]);
-        const outer=await page.locator('#touch-pad').boundingBox(), inner=await page.locator('#touch-stick').boundingBox();
+        const outer=await page.locator(side).boundingBox(), inner=await page.locator(stick).boundingBox();
         assert.ok(Math.hypot(inner.x+inner.width/2-origin.x,inner.y+inner.height/2-origin.y)+inner.width/2<=outer.width/2+1);
-        if(origin.x>10)await page.screenshot({path:`/tmp/ai-tank-floating-${width}x${height}.png`});
-        await touch('touchEnd',[]);assert.equal(await page.locator('#touch-pad').isVisible(),false);
+        await touch('touchCancel',[]);assert.equal(await page.locator(side).isVisible(),false);
       }
       const h=await page.locator('#battle-hud').boundingBox();
       await touch('touchStart',[{id:1,x:h.x+12,y:h.y+12}]);
-      assert.equal(await page.locator('#touch-pad').isVisible(),false);await touch('touchEnd',[]);
-      for(const selector of ['#touch-fire','#touch-aim','#touch-dash']) {
-        const button=page.locator(selector),box=await button.boundingBox();
-        assert.equal(box.width,box.height);assert.equal(await button.locator('svg').count(),1);
-        assert.ok(await button.getAttribute('aria-label'));
-      }
+      assert.equal(await page.locator('#touch-aim-pad').isVisible(),false);await touch('touchEnd',[]);
       await page.screenshot({path:`/tmp/ai-tank-android-${width}x${height}.png`});
       console.log(`横屏 ${width}×${height}：开局、多指、开火、冲刺、暂停恢复、面板、布局通过`);
     }
     await page.goto(base+'/');
-    assert.equal(await page.locator('#touch-controls').count(),0);
-    await page.locator('#start').click();
-    await checkHud(page);
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await page.locator('#hud-toggle').click();
-    assert.equal(await page.locator('#battle-hud').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
+    assert.equal(await page.locator('#touch-controls').count(),1,'粗指针普通网址自动启用触控层');
+    await page.close();
+    const desktop=await browser.newPage({hasTouch:false});
+    desktop.on('pageerror',e=>errors.push(e.message));
+    await desktop.goto(base+'/');
+    assert.equal(await desktop.locator('#touch-controls').count(),0);
+    await desktop.locator('#start').click();
+    await checkHud(desktop);
+    await desktop.emulateMedia({reducedMotion:'reduce'});
+    await desktop.locator('#hud-toggle').click();
+    assert.equal(await desktop.locator('#battle-hud').evaluate(e=>getComputedStyle(e).transitionDuration),'0s');
     assert.deepEqual(errors,[]);
     console.log('普通网页无触控层；页面脚本错误为 0');
   } finally { await browser.close(); }
