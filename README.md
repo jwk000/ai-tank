@@ -4,16 +4,16 @@
 
 ## Android 下载
 
-当前版本 1.0.2，支持手机横屏与多指触控，单机模式可离线游玩，多人模式需要联网。
+当前版本 1.0.3，支持手机横屏与多指触控，单机模式可离线游玩，多人模式需要联网。
 
-**[下载 Android APK](https://github.com/jwk000/ai-tank/releases/download/android-v1.0.2/ai-tank-1.0.2.apk)** · [GitHub Release 与校验文件](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.2)
+**[下载 Android APK](https://github.com/jwk000/ai-tank/releases/download/android-v1.0.3/ai-tank-1.0.3.apk)** · [GitHub Release 与校验文件](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.3)
 
 手机扫描二维码即可下载同一个 APK：
 
 ![Android APK 下载二维码](docs/assets/android-download-qr.png)
 
 - 系统要求：Android 6.0 及以上，使用较新的 Android System WebView。下载后打开 APK，按系统提示允许当前下载应用安装软件。
-- 操作：按住任意非 UI 战场区域出现浮动摇杆，拖动白色小圆移动，松手隐藏；右下角等大的圆形图标紧凑对称排列：左侧冲刺、上方瞄准、右侧开火。按住准星按钮并拖动摇杆可原地转炮。“暂停 / 房间”沿用单机暂停及联机房间管理规则。
+- 操作：左半屏浮动摇杆移动，右半屏浮动摇杆瞄准；右摇杆拖出操作圆后松手发射一发，圆内松手不发射。右下仅保留冲刺按钮，并显示冷却遮罩与剩余秒数。“暂停 / 房间”沿用单机暂停及联机房间管理规则。
 - 右上状态面板用小三角形开关：朝右收回屏幕边缘，朝左从边缘滑出；只改变显示，不暂停对局。
 - 安装包为已签名的 release 构建，包名 `io.github.jwk000.aitank`。Release 附有 `SHA256SUMS.txt`；二维码与下载链接指向同一版本。
 - 已通过自动测试、构建签名检查与横屏浏览器交互验证；本轮未做 Android 真机或模拟器安装运行验收。打包方法与验证边界见 [Android 说明](docs/android-apk.md)。

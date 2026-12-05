@@ -42,3 +42,37 @@
 主 Agent 回传：APK 构建子任务源码最终审查已通过，版本与验收脚本以任务名“构建 Android 1.0.3 发布包”独立提交 `c44c324`。构建、lint、签名、版本、assets 和 SHA 证据沿用上方已验收结果，看板子任务更新为“已完成”并关联实际 commit。
 
 发布总任务仍为“进行中”。ECS 新目录 `/opt/ai-tank/releases/20261205-controls-reload-c44c324` 已上传，正在远端安装依赖、测试和构建；尚未切换线上，不能将上传成功视为部署成功。当前两份阶段文档待 `doc-reviewer` 只读复核后，以“构建 Android 1.0.3 发布包”另行独立提交，随后主 Agent 获取干净工作区并快进 `master`。未预报分支快进、推送、Pages、ECS 切换或 GitHub Release 成功，无新增玩法提示词。
+
+## 网站发布与公网验收
+
+主 Agent 已将 `master` 快进并推送至 `71367cf646d53518ed81d39657bbd1744912c411`，[Pages 运行 47495917060](https://github.com/jwk000/ai-tank/actions/runs/47495917060) 成功。ECS 已在空闲检查通过后原子切换，当前目录为 `/opt/ai-tank/releases/20261205-controls-reload-c44c324`，旧目录 `/opt/ai-tank/releases/20261204-combat-dash-545823f` 保留用于回滚；服务为 active，健康检查 online。
+
+公网新版协议脚本日志 `/tmp/ai-tank-1.0.3-live.log` 验证成功：ECS 与 Pages 双 Origin、独立移动和瞄准、50 米射程、三发各自独立 3 秒冷却、第四发拒绝、冷却恢复、冲刺以及房间清理。CUA 两网页共同开局通过，error / warn 日志为空；844×390 横屏画面已核对仅冲刺按钮与三段装填环。本发布阶段未重新验证 640 尺寸，不将先前本地结果表述为本次公开网站的尺寸验收。
+
+## Android 1.0.3 公开发布
+
+[android-v1.0.3 Release](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.3) 已公开，target 为 `71367cf`，APK 大小 1,539,093 字节，SHA256 为 `168841c28a70e26d52919e438bbdf6da78ffac6f1c878cb38ea942806882f3e3`；`SHA256SUMS` 已上传。README 下载与二维码已由主 Agent 更新至 1.0.3，并完成独立二维码解码。旧 Release 保留。
+
+公开网站资源与 APK / SHA 清单下载回读正在进行，本段不提前声明回下载一致。仍无已连接 Android 设备或 AVD，未做原生运行验收。
+
+## 发布完成前状态
+
+发布总任务更新为“待验收”，待公开资源及下载回读、最终文档审查通过后完成，以任务名“发布独立操作与三段装填新版”提交最终文档。最终文档推送会再次触发 Pages，主 Agent 将跟进最终 SHA 对应工作流，不预报成功，也不为把提交写入自身而循环提交。无新增玩法提示词，本阶段为工程发布工作。
+
+## 公开回读与最终服务复核
+
+主 Agent 补充最终回读证据：Pages 与 ECS 各全部 6 项 JS / CSS / 音频文件均与本地构建逐字节一致；Release 的公开 APK 与 `SHA256SUMS` 均已回下载，与本地产物逐字节一致，APK SHA256 再次确认是 `168841c28a70e26d52919e438bbdf6da78ffac6f1c878cb38ea942806882f3e3`。README、操作设计、Android 方案及发布设计的 Markdown 检查与 `git diff --check` 通过。
+
+最终服务复核确认 ECS current 仍为新目录，ai-tank 与 nginx 均 active，健康检查 online，2567 无已建立的测试连接。`gh release list` 确认 1.0.3 为 Latest，1.0.0、1.0.1、1.0.2 全部保留。
+
+以上结果补齐上方“公开回读进行中”的待办。发布总任务暂保留“待验收”，仅等待最终文档审查与提交；最终文档 SHA 的 Pages 工作流尚未产生，不声明其成功。主 Agent 将在最终文档提交推送后跟进对应工作流，避免把旧 SHA 的成功用作新提交的发布证据。
+
+## 发布验收收尾
+
+`doc-reviewer` 已独立核对公开发布证据与入口通过，公开回读及服务清理检查已全部完成。主 Agent 确认发布验收完成，看板更新为“已完成”，最终看板与本归档复核后以任务名“发布独立操作与三段装填新版”随本提交落盘。
+
+最终文档提交尚未推送，后续该 SHA 的 Pages 工作流由主 Agent 继续跟进；当前成功证据仍只属于 `71367cf` 对应运行，不预报新运行成功。本轮无新增玩法提示词，未做 Android 原生运行，旧版本与 ECS 回滚目录均保留。
+
+## 最终文档总审通过
+
+主 Agent 回传 `doc-reviewer` 总审通过：看板与发布归档的最终状态、公开证据和未验证边界一致。发布任务已完成，最终记录以同名任务提交并推送；最终文档 SHA 对应 Pages 仍由主 Agent 在推送后继续跟进，本归档不提前声明该运行成功。
