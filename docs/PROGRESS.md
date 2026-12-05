@@ -1,10 +1,10 @@
 # 坦克大乱斗项目进度看板
 
-> 由 `board-keeper` 维护。当前快照：2026-12-05。本轮调整独立移动 / 瞄准、手机左右半屏浮动摇杆、右摇杆圆外松手开火 / 圆内松手取消、50 米射程与三段独立装填。设计待验收，实现待办；设计和代码分别审查、验收并提交。本轮玩法提示词由主 Agent 追加 P54、P55（来源 S16），原文、聊天标题、聊天 ID 与消息 ID 已由主 Agent 通过 `read_thread` 核对。Android 已发布版本仍为 `1.0.2`，本轮尚未构建或发布新版 APK。
+> 由 `board-keeper` 维护。当前快照：2026-12-05。本轮调整独立移动 / 瞄准、手机左右半屏浮动摇杆、右摇杆圆外松手开火 / 圆内松手取消、50 米射程、三段独立 3 秒装填及冲刺按钮冷却显示。设计已审查并独立提交 `8e5d245`，实现进行中；设计和代码分别审查、验收并提交。本轮玩法提示词由主 Agent 追加 P54～P56（来源 S16），原文、聊天标题、聊天 ID 与消息 ID 已由主 Agent 通过 `read_thread` 核对。Android 已发布版本仍为 `1.0.2`，本轮尚未构建或发布新版 APK。
 
 ## 当前里程碑
 
-独立移动瞄准与三段装填：按用户本轮要求，将 WASD 移动和方向键瞄准分开，支持同时移动与转动炮管；手机左半屏移动、右半屏瞄准，使用两个浮动摇杆，去掉手机开火按钮；右摇杆在操作圆外松手发射一发，在圆内松手取消，保留冲刺按钮。普通炮弹射程改为 50 米，初始 3 发，每个弹位使用现有 5 秒独立冷却，发射后立即启动该弹位冷却，个人 HUD 与脚下装填环显示三段进度。P54 设计已通过审查，9 份 Markdown 与差异检查通过；本轮追加 P55 原文与来源已核对，设计纳入松手开火后正在最终复审；输入 / 触控 / 弹位 / 射程 / 联机验收、全量测试和构建仍待实现后完成；单机、联机与 AI 采用共同战斗规则。见 [本轮设计](controls-reload.md) 与 [设计阶段归档](progress-history/2026-12-05-controls-reload-design.md)。
+独立移动瞄准与三段装填：按用户本轮要求，将 WASD 移动和方向键瞄准分开，支持同时移动与转动炮管；手机左半屏移动、右半屏瞄准，使用两个浮动摇杆，去掉手机开火按钮；右摇杆在操作圆外松手发射一发，在圆内松手取消，保留冲刺按钮。普通炮弹射程改为 50 米，初始 3 发，每个弹位使用 3 秒独立冷却，发射后立即启动该弹位冷却，个人 HUD 与脚下装填环显示三段进度；移除坦克身上的冲刺冷却圈，在手机冲刺按钮显示冷却进度及剩余秒数。P54 设计已通过审查，9 份 Markdown 与差异检查通过；本轮追加 P55 原文与来源已核对，纳入松手开火后的设计已由 `doc-reviewer` 审查通过并独立提交 `8e5d245`；P56 追加每发 3 秒与冲刺按钮冷却显示，补充设计已由 `doc-reviewer` 审查通过，5 份 Markdown 与差异检查通过、待独立提交，尚未修改实现代码；输入 / 触控 / 弹位 / 射程 / 联机验收、全量测试和构建仍待实现后完成；单机、联机与 AI 采用共同战斗规则。见 [本轮设计](controls-reload.md) 与 [设计阶段归档](progress-history/2026-12-05-controls-reload-design.md)。
 
 Android 最终 `1.0.2` 发布：[正式 Release](https://github.com/jwk000/ai-tank/releases/tag/android-v1.0.2) 非草稿、非预发布，tag / 源码为 `15e82f1`。APK 大小 1,538,491 字节，SHA256 `d555a3dbedeb6df968d3fe72e8a8ddd9797ecac73c9dc5814ef4cfdc53fbba94`；公开回下载 APK 及 SHA 清单与本地 `cmp` 完全一致，GitHub digest 相符。最终 native 构建、lint、签名、与旧版证书一致、7 个 assets、versionCode 3、横屏与非 debug 检查通过；Chrome 模拟 APK 来源的离线单机、公网 WSS 建房补 AI / 开火 / 退出复验通过。120 项测试与三尺寸浮动控制、紧凑对称按钮、状态面板三角切换均通过。README 和本地 PNG 已切换 `1.0.2`，独立二维码解码一致，发布文档审查通过；总发布任务已完成，待本记录落盘后由主 Agent 普通快进本地 `master` 并推送，保留开发分支、不删除其他分支，不预报 Pages 成功。详见 [发布归档最终追加](progress-history/2026-12-04-android-release.md#最终-102-正式发布)。
 
@@ -114,8 +114,9 @@ GitHub Pages 已成功发布 `0090aed`，Actions 测试、构建和部署均成�
 
 | 任务名 | 负责 Agent | 状态 | 验收标准 | 关联文档 | 关联 commit |
 | --- | --- | --- | --- | --- | --- |
-| 明确独立移动瞄准与三段装填规则 | 主 Agent、doc-reviewer、board-keeper | 待验收 | 设计覆盖 WASD / 方向键独立输入、左右半屏浮动摇杆、去掉手机开火按钮及右摇杆圆外松手开火 / 圆内松手取消、50 米射程、3 弹位独立 5 秒冷却与三段进度；P54 / P55 原文来源核对；Markdown、差异检查与文档审查通过后独立提交 | [设计](controls-reload.md)、[设计归档](progress-history/2026-12-05-controls-reload-design.md) | 待提交 |
-| 实现独立移动瞄准与三段装填 | 主 Agent、doc-reviewer、board-keeper | 待办 | 输入 / 多指触控及右摇杆松手开火与取消 / 初始满弹及独立恢复 / 连续三发与空弹阻止 / 50 米射程 / 联机同步 / 三段 HUD 自动验收，全量测试、构建、Markdown、差异检查与一致性审查通过，更新归档并独立提交 | [设计](controls-reload.md) | 待提交 |
+| 明确独立移动瞄准与三段装填规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 设计覆盖 WASD / 方向键独立输入、左右半屏浮动摇杆、去掉手机开火按钮及右摇杆圆外松手开火 / 圆内松手取消、50 米射程、3 弹位独立 5 秒冷却与三段进度；P54 / P55 原文来源核对；Markdown、差异检查与文档审查通过后独立提交 | [设计](controls-reload.md)、[设计归档](progress-history/2026-12-05-controls-reload-design.md) | `8e5d245` |
+| 明确三秒装填与按钮冲刺冷却 | 主 Agent、doc-reviewer、board-keeper | 待验收 | P56 原文和来源完整；每段 3 秒装填、手机冲刺按钮进度及剩余秒数、移除坦克冲刺冷却圈的设计一致；文档校验和 doc-reviewer 审查通过后独立提交 | [设计](controls-reload.md)、[验收归档](progress-history/2026-12-05-controls-reload-validation.md) | 审查通过，待独立提交 |
+| 实现独立移动瞄准与三段装填 | 主 Agent、doc-reviewer、board-keeper | 进行中 | 输入 / 多指触控及右摇杆松手开火与取消 / 初始满弹及每段 3 秒独立恢复 / 连续三发与空弹阻止 / 50 米射程 / 联机同步 / 三段 HUD / 手机冲刺按钮进度秒数及移除坦克冲刺圈自动验收，全量测试、构建、Markdown、差异检查与一致性审查通过，更新归档并独立提交 | [设计](controls-reload.md) | 待提交 |
 | 明确状态面板三角按钮规则 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P53 原文来源完整；明确右上角朝右 / 边缘朝左、12 像素图形与 24 像素点击区、数字预留与既有交互；设计审查、文档校验及独立提交通过 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[设计归档](progress-history/2026-12-04-android-triangle-design.md) | `fe5a29e` |
 | 将状态面板切换改为方向三角形 | 主 Agent、doc-reviewer、board-keeper | 已完成 | 120 项测试、构建、三尺寸和普通网页的 12 像素图形 / 24 像素点击区 / 方向 / 右上位置 / 数字不重叠，以及原收起、浮动和对称布局回归通过；截图目视与最终审查通过，已独立提交 | [面板设计](battle-hud.md#屏幕边缘收起与查看)、[验收归档](progress-history/2026-12-04-android-triangle-validation.md) | 实现 `15e82f1`；设计 `fe5a29e` |
 | 明确紧凑对称触控按钮布局 | 主 Agent、doc-reviewer、board-keeper | 已完成 | P52 原文与来源完整；明确 144×100 按钮区、56 像素等径、左右对称与 12 像素 / 安全区边距、版本 1.0.2；设计审查、文档校验和独立提交通过 | [Android 方案](android-apk.md)、[设计归档](progress-history/2026-12-04-android-symmetric-controls-design.md) | `42619d3` |
