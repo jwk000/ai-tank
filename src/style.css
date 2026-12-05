@@ -298,6 +298,7 @@ canvas {
   font-weight: 500;
   color: var(--acid);
 }
+.reload-segments { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
 .reload-track {
   height: 3px;
   background: #3b483f;
@@ -1142,37 +1143,35 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .net-seat strong{font-size:13px;overflow-wrap:anywhere;max-width:100%}.net-seat small{color:#a5b49b;font-size:11px}
 @media(max-width:650px){#net-members{grid-template-columns:repeat(2,minmax(0,1fr));max-height:340px}#net-avatars{grid-template-columns:repeat(4,minmax(0,1fr))}.net-profile-heading{align-items:start}.net-profile-heading button{max-width:160px}#net-members .net-seat{min-height:135px}}
 
-/* APK 横屏触控层；普通网页沿用原键盘布局。 */
+/* 手机横屏双摇杆；鼠标网页沿用键盘布局。 */
 .android-game #touch-controls { position: fixed; inset: 0; z-index: 9; pointer-events: none; user-select: none; }
 .android-game #touch-controls button,
-.android-game #touch-pad { pointer-events: auto; touch-action: none; -webkit-user-select: none; }
+.android-game .touch-pad { pointer-events: auto; touch-action: none; -webkit-user-select: none; }
 .android-game #touch-controls button {
   min-width: 64px; min-height: 52px; padding: 10px; border: 1px solid #d6ed9a80;
   color: #eff6d6; background: #1a2b21b8; border-radius: 18px; font-size: 14px;
 }
 .android-game #touch-controls button:active { background: #5a753dcf; }
 .android-game #arena { touch-action: none; }
-.android-game #touch-pad {
+.android-game .touch-pad {
   position: fixed; width: 144px; height: 144px; transform: translate(-50%, -50%);
   border-radius: 50%; border: 1px solid #ffffff30; pointer-events: none;
   background: rgb(0 0 0 / 38%); display: grid; place-items: center;
 }
-.android-game #touch-stick {
+.android-game .touch-stick {
   width: 40px; height: 40px; border-radius: 50%; background: rgb(255 255 255 / 58%);
   border: 1px solid #ffffff90; box-shadow: 0 2px 6px #0003;
 }
 .android-game .touch-actions {
   position: absolute; right: max(12px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom));
-  width: 144px; height: 100px;
+  width: 56px; height: 56px;
 }
 .android-game #touch-controls .touch-actions button {
   position: absolute; width: 56px; height: 56px; min-width: 56px; min-height: 56px;
   padding: 13px; border-radius: 50%; background: rgb(0 0 0 / 38%); color: #ffffffe6;
 }
 .android-game .touch-actions svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.android-game #touch-aim { left: 44px; bottom: 44px; }
 .android-game #touch-dash { left: 0; bottom: 0; }
-.android-game #touch-controls #touch-fire { right: 0; bottom: 0; width: 56px; height: 56px; padding: 13px; }
 .android-game #touch-menu { position: absolute; top: max(12px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }
 .android-game .overlay { padding: 12px; }
 .android-game .modal { max-height: calc(100dvh - 24px); padding: 18px 24px; }
@@ -1181,8 +1180,8 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .android-game .modal p { margin-bottom: 12px; }
 .android-game #fullscreen { display: none; }
 @media (max-height: 400px) {
-  .android-game #touch-pad { width: 120px; height: 120px; }
-  .android-game #touch-stick { width: 36px; height: 36px; }
+  .android-game .touch-pad { width: 120px; height: 120px; }
+  .android-game .touch-stick { width: 36px; height: 36px; }
 }
 @media (max-height: 450px) {
   .android-game .battle-hud { top: 70px; padding: 5px 8px; }
@@ -1216,3 +1215,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 @media (prefers-reduced-motion: reduce) {
   .battle-hud, .hud-toggle { transition: none; }
 }
+
+.android-game .touch-pad.fire-ready { border-color: #ffd166; }
+.android-game #touch-dash { overflow: hidden; }
+.android-game #touch-dash::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: conic-gradient(#65dcff66 var(--cooldown, 0%), transparent 0);
+}
+.android-game #touch-dash-cd { position: absolute; inset: 0; display: grid; place-items: center; z-index: 1; font-size: 20px; font-weight: bold; }
+.android-game #touch-dash.cooling svg { opacity: .25; }

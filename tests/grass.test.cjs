@@ -14,7 +14,7 @@ function scene(n = 3) {
   const g = new Game(c, 42);
   g.tanks.forEach((t, i) => Object.assign(t, { x: 100 + i * 30, y: 150, team: i,
     angle: Math.PI, body: 0, aim: Math.PI, nextThink: Infinity, nextPath: 0,
-    checkAt: Infinity, lockedUntil: Infinity, reload: 0 }));
+    checkAt: Infinity, lockedUntil: Infinity, reloads: [0, 0, 0] }));
   return g;
 }
 function grass(g, x = 100, y = 150, w = 18, h = 14) {

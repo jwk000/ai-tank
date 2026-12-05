@@ -50,18 +50,18 @@ test('喷火随位置方向变化，离开重入不重复高频伤害且不补�
 });
 
 test('喷射期间禁止再次开火，装备到期不截断当前喷射', () => {
-  const g = arena(), t = g.tanks[0]; equip(g, 'flame'); t.weaponUntil = .2; g.fire(t); t.reload = 0; t.lockedUntil = 0;
+  const g = arena(), t = g.tanks[0]; equip(g, 'flame'); t.weaponUntil = .2; g.fire(t); t.reloads = [0, 0, 0]; t.lockedUntil = 0;
   assert.equal(g.requestShot(t), false); run(g, 1); assert.ok(t.spray); assert.equal(g.weaponKind(t), null);
   run(g, 2); assert.equal(t.spray, null); assert.equal(g.requestShot(t), true);
 });
 
 test('灭火器首次命中一伤、冻结三秒且不旋转，取消待发与喷射', () => {
   const g = arena(), source = g.tanks[0], target = place(g, 1, 110);
-  equip(g, 'flame', target); g.fire(target); target.shotAt = .1; target.reload = 5;
+  equip(g, 'flame', target); g.fire(target); target.shotAt = .1; target.reloads = [5, 5, 5];
   equip(g, 'freeze'); g.fire(source); assert.equal(target.hp, 4); assert.equal(target.frozenUntil, 3);
   assert.equal(target.spray, null); assert.equal(target.shotAt, null); const angle = target.angle;
   assert.equal(g.move(target, 1, 0, .2), false); assert.equal(g.requestShot(target), false);
-  run(g, 2.99); assert.equal(target.hp, 4); assert.equal(target.angle, angle); assert.ok(target.reload < 3);
+  run(g, 2.99); assert.equal(target.hp, 4); assert.equal(target.angle, angle); assert.ok(target.reloads[0] < 3);
   run(g, .01); assert.equal(source.spray, null); assert.equal(g.move(target, 1, 0, .1), true);
 });
 
@@ -75,7 +75,7 @@ test('灭火器迟入目标从命中起冻三秒，护盾同时挡伤害和冻�
 
 test('冻结仍受毒伤，新喷射能刷新冻结，死亡与香蕉都停止喷射', () => {
   const g = arena(), t = g.tanks[0], target = place(g, 1, 110); equip(g, 'freeze'); g.fire(t);
-  g.time = 1; g.fire(t); assert.equal(target.frozenUntil, 4);
+  g.time = 1; t.spray = null; g.fire(t); assert.equal(target.frozenUntil, 4);
   g.c.gas.interval = 1; g.c.gas.step = 60; g.step(1); assert.equal(target.hp, 2);
   for (const cause of ['banana', 'death']) {
     const h = arena(), source = h.tanks[0]; equip(h, 'flame'); h.fire(source);

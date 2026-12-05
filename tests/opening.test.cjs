@@ -19,7 +19,7 @@ test('准备期冻结战斗、拾取与全部坦克，固定步长恰好五秒�
   for (let i=0; i<300; i++) {
     assert.equal(g.requestShot(g.tanks[0]), false);
     g.fire(g.tanks[1]);
-    g.step(1/60, { right:true, aim:true, down:true, fire:true });
+    g.step(1/60, { aimRight:true, aimDown:true, fire:true });
     assert.equal(JSON.stringify(g.tanks), before);
     assert.equal(JSON.stringify(g.pickups), items);
     assert.equal(g.time, 0);

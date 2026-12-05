@@ -28,8 +28,8 @@ test('冲刺0.5秒直线与斜向均为20米，不同步长保持距离且冷却
     assert.equal(g.events.filter(e=>e.type==='dash').length,2);
   }
 });
-test('无方向或Alt瞄准沿车头，冲刺中锁方向，末帧余量恢复普通移动', () => {
-  for (const keys of [{},{aim:true,right:true}]) {
+test('无方向或仅瞄准沿车头，冲刺中锁方向，末帧余量恢复普通移动', () => {
+  for (const keys of [{},{aimRight:true}]) {
     const g=arena(),p=g.tanks[0];p.body=Math.PI/2;
     g.step(.1,{...keys,dash:true});g.step(.4,{left:true});
     close(p.x,100);close(p.y,120);close(p.dashRemaining,0);
@@ -59,9 +59,9 @@ test('冲刺触发条件、普通装填允许、途中控制失效及新局重�
     if(condition==='spray')p.spray={kind:'flame',until:1,nextHit:new Map()};
     assert.equal(g.requestDash(p,{}),false,condition);close(p.dashCooldown,0);
   }
-  const g=arena(),p=g.tanks[0];p.reload=5;p.boostUntil=10;
+  const g=arena(),p=g.tanks[0];p.reloads = [5, 5, 5];p.boostUntil=10;
   g.obstacles=[{x:110,y:100,w:40,h:20,hp:1,solid:false}];
-  g.step(.5,{dash:true});close(p.x,120);close(p.reload,4.5);
+  g.step(.5,{dash:true});close(p.x,120);close(p.reloads[0],4.5);
   for(const condition of ['stun','freeze','dead']) {
     const h=arena(),t=h.tanks[0];h.step(.1,{dash:true});const x=t.x;
     if(condition==='stun')t.stunUntil=1;

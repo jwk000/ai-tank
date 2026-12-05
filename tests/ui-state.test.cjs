@@ -24,7 +24,7 @@ const context = new Proxy({globalAlpha:1,tx:0,ty:0,
   {get:(obj,key)=>obj[key]??(()=>{}),set:(obj,key,value)=>{obj[key]=value;return true;}});
 function element() {
   const classes=new Set(),attributes={};
-  return {style:{setProperty(){}},attributes,clientWidth:1280,clientHeight:720,
+  return {style:{setProperty(k,v){this[k]=v;}},attributes,clientWidth:1280,clientHeight:720,
     listeners:{},getBoundingClientRect(){return {left:0,top:0,width:1280,height:720};},
     classList:{toggle(name,force){if(force)classes.add(name);else classes.delete(name);},add(name){classes.add(name);},remove(name){classes.delete(name);},contains(name){return classes.has(name);}},
     setAttribute(key,value){attributes[key]=value;},_text:'',get textContent(){return this._text+this.children.map(x=>typeof x==='string'?x:x.textContent).join('');},set textContent(value){this._text=String(value);this.children=[];},children:[],append(...items){this.children.push(...items);},click(){downloadedName=this.download;},replaceChildren(...items){this._text='';this.children=items;},focus(){},addEventListener(type,fn){this.listeners[type]=fn;},getContext(){return context;},querySelectorAll(){return [];}};
@@ -143,13 +143,13 @@ game.tanks.forEach((t,i)=>Object.assign(t,{x:i?280:100,y:i?280:100,team:i%3,
 const aimPlayer=game.tanks[0],aimEnemy=game.tanks[1];
 const aimAngle=5*Math.PI/180;
 aimEnemy.x=100+Math.cos(aimAngle)*15;aimEnemy.y=100+Math.sin(aimAngle)*15;
-press('AltLeft');press('ArrowDown');tick(20);
-assert.ok(aimPlayer.angle>0 && aimPlayer.angle<aimAngle,'Alt 和方向键手动旋转，不吸附近旁敌人');
+press('ArrowDown');tick(20);
+assert.ok(aimPlayer.angle>0 && aimPlayer.angle<aimAngle,'方向键手动旋转，不吸附近旁敌人');
 assert.equal(aimPlayer.x,100);assert.equal(aimPlayer.y,100);
 const aimTime=game.time,pausedAngle=aimPlayer.angle;
 press('KeyQ');tick(5000);
 assert.equal(game.time,aimTime);assert.equal(aimPlayer.angle,pausedAngle);
-press('KeyQ');press('AltRight');press('ArrowDown');tick(20);
+press('KeyQ');press('ArrowDown');tick(20);
 assert.ok(aimPlayer.angle>pausedAngle,'恢复后继续手动旋转');
 press('Escape');const escapeTime=game.time,escapeAngle=aimPlayer.angle;tick(5000);
 assert.equal(game.time,escapeTime);assert.equal(aimPlayer.angle,escapeAngle);
@@ -423,31 +423,31 @@ console.log('PASS 观战点击切换、持续跟随、缩放坐标、状态边�
 startBattle();game.obstacles=[];game.pickups=[];game.step=()=>{};
 const reloadRings=()=>arcs.filter(a=>a.args[2]===3.7 && ['#ffd166','#a4f4b8'].includes(a.color));
 const paintReload=()=>{arcs.length=0;tick(20);return reloadRings();};
-for(const [reload,portion,color] of [[5,0,'#ffd166'],[2.5,.5,'#ffd166'],[0,1,'#a4f4b8']]) {
-  game.tanks[0].reload=reload;
-  const rings=paintReload();assert.equal(rings.length,1);
-  assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-Math.PI*2*portion)<1e-8);
+for(const [reload,portion,color] of [[3,0,'#ffd166'],[1.5,.5,'#ffd166'],[0,1,'#a4f4b8']]) {
+  game.tanks[0].reloads=[reload,reload,reload];
+  const rings=paintReload();assert.equal(rings.length,3);
+  assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-(Math.PI*2/3-.12)*portion)<1e-8);
   assert.equal(rings[0].color,color);
 }
 startBattle();game.obstacles=[];game.pickups=[];
 game.tanks.forEach((t,i)=>Object.assign(t,{x:80+i*8,y:100,team:i%3,nextThink:Infinity,checkAt:Infinity,lockedUntil:i?Infinity:0}));
 const reloader=game.tanks[0];
 assert.equal(paintReload()[0].color,'#a4f4b8');
-game.fire(reloader);assert.equal(reloader.reload,5);
-paintReload();const initialReload=reloader.reload;
-for(let i=0;i<10;i++)tick(50);assert.ok(reloader.reload<initialReload);
-reloader.rapidUntil=game.time+1;const rapidBefore=reloader.reload,rapidAt=game.time;
+game.fire(reloader);assert.equal(reloader.reloads[0],3);
+paintReload();const initialReload=reloader.reloads[0];
+for(let i=0;i<10;i++)tick(50);assert.ok(reloader.reloads[0]<initialReload);
+reloader.rapidUntil=game.time+1;const rapidBefore=reloader.reloads[0],rapidAt=game.time;
 for(let i=0;i<4;i++)tick(50);
-assert.ok(Math.abs(rapidBefore-reloader.reload-2*(game.time-rapidAt))<1e-8);
-press('Escape');const pausedReload=reloader.reload;tick(1000);assert.equal(reloader.reload,pausedReload);
+assert.ok(Math.abs(rapidBefore-reloader.reloads[0]-2*(game.time-rapidAt))<1e-8);
+press('Escape');const pausedReload=reloader.reloads[0];tick(1000);assert.equal(reloader.reloads[0],pausedReload);
 press('Escape');startBattle();assert.equal(paintReload()[0].color,'#a4f4b8');
 const {battleSnapshot}=require('../src/multiplayer-protocol.ts');
 const authority=new engine.Game(config,42);authority.preparationRemaining=0;authority.obstacles=[];
-authority.tanks.forEach((t,i)=>Object.assign(t,{x:140+i*3,y:150,aiProfile:null,reload:i===1?2.5:0}));
+authority.tanks.forEach((t,i)=>Object.assign(t,{x:140+i*3,y:150,aiProfile:null,reloads:i===1?[1.5,1.5,1.5]:[0,0,0]}));
 multiplayerInstance.battle=true;
 multiplayerHooks.start(structuredClone(config),1,battleSnapshot(authority));
-let rings=paintReload();assert.equal(rings.length,1);assert.equal(rings[0].color,'#ffd166');
-assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-Math.PI)<1e-8,'只显示 ID 1 本人的半满状态');
+let rings=paintReload();assert.equal(rings.length,3);assert.equal(rings[0].color,'#ffd166');
+assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-(Math.PI*2/3-.12)/2)<1e-8,'只显示 ID 1 本人的半满状态');
 authority.tanks[1].alive=false;authority.tanks[1].hp=0;
 multiplayerHooks.snapshot(battleSnapshot(authority));get('spectate').onclick();
 assert.equal(paintReload().length,0,'死亡观战不显示其他坦克装填进度');
@@ -476,18 +476,19 @@ press('Escape');tick(20);assert.equal(freshDash.dashCooldown,0,'失焦清除未�
 press('ShiftLeft',true);tick(20);assert.equal(freshDash.dashCooldown,0,'恢复暂停的按住键不触发');
 listeners.keyup({code:'ShiftLeft'});
 const dashRings=()=>arcs.filter(a=>a.args[2]===4.4 && a.color==='#65dcff');
-const paintDash=()=>{arcs.length=0;tick(20);return dashRings();};
+const paintDash=()=>{arcs.length=0;tick(250);return dashRings();};
 game.step=()=>{};game.obstacles=[];
-for(const [remaining,portion] of [[10,0],[5,.5],[0,1]]) {
+for(const remaining of [10,5,0]) {
   freshDash.dashCooldown=remaining;
-  const rings=paintDash();assert.equal(rings.length,1);
-  assert.ok(Math.abs(rings[0].args[4]-rings[0].args[3]-Math.PI*2*portion)<1e-8);
+  assert.equal(paintDash().length,0,'坦克不显示冲刺圈');
+  assert.equal(get('touch-dash-cd').textContent,remaining ? String(remaining) : '');
+  assert.equal(get('touch-dash').style['--cooldown'],remaining*10+'%');
 }
 const dashAuthority=new engine.Game(config,42);dashAuthority.preparationRemaining=0;dashAuthority.obstacles=[];
 dashAuthority.tanks.forEach((t,i)=>Object.assign(t,{x:140+i*3,y:150,aiProfile:null,dashCooldown:i===1?5:0}));
 multiplayerInstance.battle=true;multiplayerHooks.start(structuredClone(config),1,battleSnapshot(dashAuthority));
-let dashRing=paintDash();assert.equal(dashRing.length,1);
-assert.ok(Math.abs(dashRing[0].args[4]-dashRing[0].args[3]-Math.PI)<1e-8);
+assert.equal(paintDash().length,0);
+assert.equal(get('touch-dash-cd').textContent,'5');
 dashAuthority.tanks[1].alive=false;dashAuthority.tanks[1].hp=0;
 multiplayerHooks.snapshot(battleSnapshot(dashAuthority));get('spectate').onclick();assert.equal(paintDash().length,0);
 multiplayerInstance.battle=false;multiplayerHooks.reset();
@@ -531,3 +532,24 @@ press('KeyQ');assert.equal(get('battle-hud').classList.contains('hidden'),false)
 multiplayerInstance.battle=false;multiplayerHooks.reset();
 assert.equal(get('battle-hud').classList.contains('hidden'),true);
 console.log('PASS 实时 HUD 的准备、暂停恢复、重开、排行一致性、提前解散与补给分离、毒区边界及联机快照');
+
+// 真实页面键盘入口同时移动和瞄准，松键、Alt 与失焦不会切回旧操作模式。
+startBattle();game.obstacles=[];game.pickups=[];
+game.tanks.forEach((t,i)=>Object.assign(t,{x:i?280:100,y:i?280:100,angle:0,team:i%3,nextThink:Infinity,checkAt:Infinity,lockedUntil:i?Infinity:0}));
+const independent=game.tanks[0];
+press('KeyD');press('ArrowDown');tick(100);
+assert.ok(independent.x>100);assert.equal(independent.y,100);assert.ok(independent.angle>0);
+listeners.keyup({code:'KeyD'});listeners.keyup({code:'ArrowDown'});
+const stoppedX=independent.x,stoppedAngle=independent.angle;
+press('ArrowLeft');tick(100);assert.equal(independent.x,stoppedX);assert.ok(independent.angle>stoppedAngle);
+listeners.keyup({code:'ArrowLeft'});press('AltLeft');press('KeyW');tick(100);assert.ok(independent.y<100);
+listeners.blur();press('Escape');const afterBlur=[independent.x,independent.y,independent.angle];tick(100);
+assert.deepEqual([independent.x,independent.y,independent.angle],afterBlur);
+// 三段具有不同进度：就绪一发、半满一发、刚消耗一发。
+game.step=()=>{};independent.reloads=[0,1.5,3];arcs.length=0;tick(250);
+const segments=reloadRings();assert.equal(segments.length,3);
+assert.deepEqual(segments.map(s=>s.color),['#a4f4b8','#ffd166','#ffd166']);
+assert.equal(get('reload-label').textContent,'1 / 3 · 1.5s');
+assert.deepEqual([0,1,2].map(i=>get(`reload-bar-${i}`).style.width),['100%','50%','0%']);
+independent.reloads=[0,0,0];tick(250);assert.equal(get('reload-label').textContent,'3 / 3 · 已就绪');
+console.log('PASS WASD与方向键同时输入、Alt不影响移动、失焦清理及三弹位面板数字');

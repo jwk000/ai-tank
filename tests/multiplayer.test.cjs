@@ -57,7 +57,7 @@ test('两个真人独立移动、手动瞄准、开火命中，单机入口保�
   g.tanks.forEach((t, i) => Object.assign(t, { x: 50 + i * 50, y: 100, angle: 0, body: 0, team: i }));
   g.step(.1, {}, new Map([[0, { up: true }], [1, { down: true }]]));
   assert.ok(g.tanks[0].y < 100); assert.ok(g.tanks[1].y > 100);
-  g.step(.1, {}, new Map([[0, { aim: true, right: true }], [1, { aim: true, left: true }]]));
+  g.step(.1, {}, new Map([[0, { aimRight: true }], [1, { aimLeft: true }]]));
   assert.equal(g.tanks[0].angle, 0);
   assert.ok(Math.abs(g.tanks[1].angle - 12 * Math.PI / 180) < 1e-8);
   g.tanks[0].y = g.tanks[1].y = 100; g.tanks[0].angle = 0;
@@ -240,4 +240,19 @@ test('服务器消费单次冲刺请求并同步非房主冷却，冷却结束�
   const later=(await a.wait('snapshot',m=>m.snapshot.time>.6)).snapshot.tanks[1];
   assert.equal(later.x,p.x);assert.equal(later.y,p.y);assert.equal(later.dashCooldown,0);
   b.send({type:'input',input:{dash:'yes'}});assert.match((await b.wait('error')).message,/输入/);
+});
+
+test('服务器接受同时移动瞄准和三弹位快照，拒绝旧开关及非布尔瞄准',async t=>{
+  const server=await setup(t),a=await client(server.port),b=await client(server.port);
+  const code=await create(a);await join(b,code);a.send({type:'start'});
+  await a.wait('started');const initial=(await b.wait('started')).snapshot.tanks[1];
+  b.send({type:'input',input:{right:true,aimDown:true}});
+  const moved=(await a.wait('snapshot',m=>m.snapshot.tanks[1].x>initial.x+.5)).snapshot.tanks[1];
+  assert.notEqual(moved.angle,initial.angle);assert.deepEqual(moved.reloads,[0,0,0]);
+  b.send({type:'input',input:{fire:true}});b.send({type:'input',input:{fire:false}});
+  const fired=(await a.wait('snapshot',m=>m.snapshot.tanks[1].shots===1)).snapshot.tanks[1];
+  assert.ok(fired.reloads[0]>0&&fired.reloads[0]<=3);assert.deepEqual(fired.reloads.slice(1),[0,0]);
+  for(const input of [{aim:true},{aimDown:1},{reloads:[0,0,0]}]){
+    b.send({type:'input',input});assert.match((await b.wait('error')).message,/输入/);
+  }
 });

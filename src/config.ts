@@ -22,7 +22,7 @@ const TANK_CONFIG = {
   },
   tank: { size: 5, hp: 5, speed: 10, barrelTurnDeg: 120, shotStopBefore: 0.2, shotStopAfter: 0.2 },
   dash: { duration: 0.5, distance: 20, cooldown: 10 },
-  weapon: { damage: 1, reload: 5, speed: 50, range: 100, width: 0.6, hitScore: 1, killScore: 5 },
+  weapon: { damage: 1, reload: 3, speed: 50, range: 50, width: 0.6, hitScore: 1, killScore: 5 },
   gas: { interval: 10, step: 5, damageInterval: 1, damage: 1, warning: 3 },
   pickups: {
     // 道具落地后计时，所有空投与定时阵营重组同步。

@@ -92,8 +92,8 @@ import TankChatter, { drawBubbles } from './chatter';
     game.playerId = localPlayerId;
     $('controls-q').textContent = multiplayer.battle ? '数据面板（对局继续）' : '数据面板 / 暂停';
     canvas.setAttribute('aria-label', multiplayer.battle
-      ? '联机坦克战场。方向键移动，Alt 加方向键瞄准，Shift 冲刺，空格射击，Q 查看数据，Esc 房间管理。联机对局无法暂停。'
-      : '坦克战场。方向键移动，Alt 加方向键瞄准，Shift 冲刺，空格射击，Q 打开数据并暂停，Esc 暂停。');
+      ? '联机坦克战场。WASD 移动，方向键独立瞄准，Shift 冲刺，空格射击，Q 查看数据，Esc 房间管理。联机对局无法暂停。'
+      : '坦克战场。WASD 移动，方向键独立瞄准，Shift 冲刺，空格射击，Q 打开数据并暂停，Esc 暂停。');
     spectatedId = null;
     audio.reset();
     fx.reset();
@@ -300,8 +300,10 @@ import TankChatter, { drawBubbles } from './chatter';
     'ArrowDown',
     'ArrowLeft',
     'ArrowRight',
-    'AltLeft',
-    'AltRight',
+    'KeyW',
+    'KeyA',
+    'KeyS',
+    'KeyD',
     'ShiftLeft',
     'ShiftRight',
     'Space',
@@ -332,7 +334,7 @@ import TankChatter, { drawBubbles } from './chatter';
       start();
       return;
     }
-    if (gameKeys.includes(e.code) || e.key === 'Alt') e.preventDefault();
+    if (gameKeys.includes(e.code)) e.preventDefault();
     if (mode !== 'playing') return;
     if ((e.code === 'ShiftLeft' || e.code === 'ShiftRight') && !e.repeat && !keys[e.code]) dashPending = true;
     keys[e.code] = true;
@@ -467,9 +469,19 @@ import TankChatter, { drawBubbles } from './chatter';
         return el;
       }),
     );
-    $('reload-label').textContent =
-      p.reload > 0 ? game.reloadSeconds(p).toFixed(1) + 's' : '已就绪';
-    $('reload-bar').style.width = (1 - p.reload / c.weapon.reload) * 100 + '%';
+    const ammo = p.reloads.filter(value => value === 0).length;
+    $('reload-label').textContent = `${ammo} / 3 · ${ammo === 3 ? '已就绪' : game.reloadSeconds(p).toFixed(1) + 's'}`;
+    p.reloads.forEach((remaining, i) => {
+      $(`reload-bar-${i}`).style.width = Math.max(0, 1 - remaining / c.weapon.reload) * 100 + '%';
+    });
+    const dashButton = document.getElementById('touch-dash');
+    if (dashButton) {
+      const remaining = p.alive ? p.dashCooldown : 0;
+      dashButton.style.setProperty('--cooldown', `${Math.min(1, remaining / c.dash.cooldown) * 100}%`);
+      dashButton.classList.toggle('cooling', remaining > 0);
+      dashButton.setAttribute('aria-label', remaining > 0 ? `冲刺冷却 ${Math.ceil(remaining)} 秒` : '冲刺');
+      $('touch-dash-cd').textContent = remaining > 0 ? String(Math.ceil(remaining)) : '';
+    }
     $('score').textContent = String(p.score);
     $('kills').textContent = String(p.kills);
     $('alive').textContent = String(game.alive().length);
@@ -961,26 +973,20 @@ import TankChatter, { drawBubbles } from './chatter';
           config.powerups[kind].color,
         );
     if (t.id === localPlayerId) {
-      const loaded = Math.max(0, Math.min(1, 1 - t.reload / config.weapon.reload));
-      ctx.strokeStyle = '#20382e';
-      ctx.lineWidth = 0.45 * k;
-      ctx.beginPath();
-      ctx.arc(0, 0, 3.7 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = t.reload > 0 ? '#ffd166' : '#a4f4b8';
-      ctx.beginPath();
-      ctx.arc(0, 0, 3.7 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * loaded);
-      ctx.stroke();
-      const dashReady = Math.max(0, Math.min(1, 1 - t.dashCooldown / config.dash.cooldown));
-      ctx.strokeStyle = '#173a45';
-      ctx.lineWidth = 0.3 * k;
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.4 * k, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#65dcff';
-      ctx.beginPath();
-      ctx.arc(0, 0, 4.4 * k, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * dashReady);
-      ctx.stroke();
+      t.reloads.forEach((remaining, i) => {
+        const start = -Math.PI / 2 + i * Math.PI * 2 / 3 + 0.06;
+        const length = Math.PI * 2 / 3 - 0.12;
+        const loaded = Math.max(0, Math.min(1, 1 - remaining / config.weapon.reload));
+        ctx.lineWidth = 0.45 * k;
+        ctx.strokeStyle = '#20382e';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.7 * k, start, start + length);
+        ctx.stroke();
+        ctx.strokeStyle = remaining > 0 ? '#ffd166' : '#a4f4b8';
+        ctx.beginPath();
+        ctx.arc(0, 0, 3.7 * k, start, start + length * loaded);
+        ctx.stroke();
+      });
       ctx.fillStyle = '#f3f9dd';
       ctx.beginPath();
       ctx.moveTo(0, -6 * k);
@@ -1319,11 +1325,8 @@ import TankChatter, { drawBubbles } from './chatter';
         mode === 'playing'
       ) {
         game.step(config.simulation.step, {
-          up: keys.ArrowUp,
-          down: keys.ArrowDown,
-          left: keys.ArrowLeft,
-          right: keys.ArrowRight,
-          aim: keys.AltLeft || keys.AltRight,
+          up: keys.KeyW, down: keys.KeyS, left: keys.KeyA, right: keys.KeyD,
+          aimUp: keys.ArrowUp, aimDown: keys.ArrowDown, aimLeft: keys.ArrowLeft, aimRight: keys.ArrowRight,
           fire: firePending,
           dash: dashPending,
         });
@@ -1337,8 +1340,8 @@ import TankChatter, { drawBubbles } from './chatter';
     if (multiplayer.battle) {
       if (now >= inputAt) {
         multiplayer.inputState(mode === 'playing' ? {
-          up: !!keys.ArrowUp, down: !!keys.ArrowDown, left: !!keys.ArrowLeft, right: !!keys.ArrowRight,
-          aim: !!(keys.AltLeft || keys.AltRight), fire: firePending, dash: dashPending,
+          up: !!keys.KeyW, down: !!keys.KeyS, left: !!keys.KeyA, right: !!keys.KeyD,
+          aimUp: !!keys.ArrowUp, aimDown: !!keys.ArrowDown, aimLeft: !!keys.ArrowLeft, aimRight: !!keys.ArrowRight, fire: firePending, dash: dashPending,
         } : {});
         firePending = false;
         dashPending = false;

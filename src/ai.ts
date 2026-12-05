@@ -42,5 +42,7 @@ export function aiSettings(c: GameConfig, t: Tank) {
       min *= 0.85; max *= 0.85;
       break;
   }
+  max = Math.min(max, c.weapon.range * 0.85);
+  min = Math.min(min, max * 0.8);
   return { min, max, lowHp, search, threat, crowd, skill };
 }

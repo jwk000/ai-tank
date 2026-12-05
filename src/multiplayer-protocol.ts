@@ -43,7 +43,7 @@ export function battleSnapshot(game: Game): BattleSnapshot {
     tanks: game.tanks.map(t => {
       const { spray, path, goal, target, followTarget, nextThink, nextPath, aim, moveX, moveY,
         wanderAt, checkAt, lastX, lastY, orbit, urgent, dodgeBullet, dodgeAt, ...view } = t;
-      return { ...view, spray: spray ? { kind: spray.kind, until: spray.until } : null };
+      return { ...view, reloads: [...t.reloads], spray: spray ? { kind: spray.kind, until: spray.until } : null };
     }),
   };
 }
@@ -51,7 +51,7 @@ export function battleSnapshot(game: Game): BattleSnapshot {
 export function applySnapshot(game: Game, snapshot: BattleSnapshot) {
   const { tanks, ...world } = snapshot;
   Object.assign(game, world);
-  game.tanks = tanks.map((t, i) => ({ ...game.tanks[i], ...t,
+  game.tanks = tanks.map((t, i) => ({ ...game.tanks[i], ...t, reloads: [...t.reloads],
     spray: t.spray ? { ...t.spray, nextHit: new Map<number, number>() } : null,
   }));
 }

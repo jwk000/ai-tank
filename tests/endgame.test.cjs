@@ -50,7 +50,7 @@ test('final waypoint is reached instead of being discarded 1.57 metres early',()
 });
 test('touching allies separate while reloading without pushing or teleporting',()=>{
   const g=arena([[-20,0,0],[-15,0,0],[20,20,1]]),before=g.tanks.map(t=>({x:t.x,y:t.y}));
-  g.alive().forEach(t=>t.reload=100);
+  g.alive().forEach(t=>t.reloads = [100, 100, 100]);
   observe(g,5);
   for(const id of [1,2])assert.ok(distance(g.tanks[id],before[id])>config.tank.size);
   assert.ok(distance(g.tanks[1],g.tanks[2])>config.tank.size+config.ai.arrivalTolerance);

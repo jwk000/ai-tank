@@ -55,7 +55,7 @@ export interface Tank extends Point {
   body: number;
   vx: number;
   vy: number;
-  reload: number;
+  reloads: [number, number, number];
   dashRemaining: number;
   dashCooldown: number;
   dashAngle: number;
@@ -104,7 +104,10 @@ export interface Input {
   down?: boolean;
   left?: boolean;
   right?: boolean;
-  aim?: boolean;
+  aimUp?: boolean;
+  aimDown?: boolean;
+  aimLeft?: boolean;
+  aimRight?: boolean;
   fire?: boolean;
   dash?: boolean;
 }

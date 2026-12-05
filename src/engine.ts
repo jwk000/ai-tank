@@ -470,7 +470,7 @@ class Game {
         body: angle,
         vx: 0,
         vy: 0,
-        reload: 0,
+        reloads: [0, 0, 0],
         dashRemaining: 0,
         dashCooldown: 0,
         dashAngle: 0,
@@ -544,9 +544,11 @@ class Game {
     );
   }
   reloadSeconds(t: Tank) {
+    const reload = Math.min(...t.reloads.filter(value => value > 0), Infinity);
+    if (!Number.isFinite(reload)) return 0;
     const boosted = Math.max(0, t.rapidUntil - this.time),
       rate = this.c.powerups.rapid.reloadRate;
-    return t.reload <= boosted * rate ? t.reload / rate : boosted + t.reload - boosted * rate;
+    return reload <= boosted * rate ? reload / rate : boosted + reload - boosted * rate;
   }
   pickupReady(p: Pickup) {
     return p.active && this.time >= p.landAt && this.time < p.expiresAt;
@@ -769,8 +771,8 @@ class Game {
       this.time < t.frozenUntil || this.time < t.stunUntil ||
       t.dashRemaining > 0 || t.dashCooldown > 1e-9 ||
       t.shotAt !== null || this.time < t.lockedUntil || t.spray) return false;
-    const x = input.aim ? 0 : Number(!!input.right) - Number(!!input.left),
-      y = input.aim ? 0 : Number(!!input.down) - Number(!!input.up);
+    const x = Number(!!input.right) - Number(!!input.left),
+      y = Number(!!input.down) - Number(!!input.up);
     t.dashAngle = x || y ? Math.atan2(y, x) : t.body;
     t.body = t.dashAngle;
     t.dashRemaining = this.c.dash.duration;
@@ -803,7 +805,7 @@ class Game {
       this.preparationRemaining > 0 ||
       !t.alive || t.hp <= 0 ||
       this.time < t.frozenUntil || !!t.spray ||
-      t.reload > 0 || t.dashRemaining > 0 ||
+      t.reloads.every(value => value > 0) || t.dashRemaining > 0 ||
       t.shotAt !== null ||
       this.time < t.stunUntil ||
       this.time < t.lockedUntil
@@ -816,6 +818,8 @@ class Game {
   }
   fire(t: Tank) {
     if (this.preparationRemaining > 0 || !t.alive || t.hp <= 0 || this.time < t.frozenUntil || this.time < t.stunUntil || t.dashRemaining > 0) return;
+    const slot = t.reloads.findIndex(value => value === 0);
+    if (slot < 0 || t.spray) return;
     const c = this.c,
       kind = this.weaponKind(t),
       offset = c.tank.size / 2 + c.weapon.width / 2;
@@ -834,7 +838,7 @@ class Game {
       owner: t.id,
       travel: 0,
     });
-    t.reload = c.weapon.reload;
+    t.reloads[slot] = c.weapon.reload;
     t.shotAt = null;
     t.shots++;
     this.emit('shot', {
@@ -1060,13 +1064,13 @@ class Game {
     const crowded = others.filter((q) => dist(q, t) < a.crowdedRadius).length >= style.crowd;
     const retreat = !!target && (distance < style.min || crowded ||
       (t.hp <= style.lowHp && distance < style.max) ||
-      (t.aiProfile === 'skirmisher' && t.reload > 0));
+      (t.aiProfile === 'skirmisher' && t.reloads.every(value => value > 0)));
     const retreatGoal = () => ({
       x: t.x + (t.x - target!.x) / (distance || 1) * a.retreatDistance,
       y: t.y + (t.y - target!.y) / (distance || 1) * a.retreatDistance,
     });
     if (!goal && retreat && (t.aiProfile === 'survivor' || t.aiProfile === 'follower' ||
-      (t.aiProfile === 'skirmisher' && t.reload > 0)))
+      (t.aiProfile === 'skirmisher' && t.reloads.every(value => value > 0))))
       goal = retreatGoal();
     if (!goal && t.aiProfile === 'follower') {
       const ally = this.alive().filter((q) => q !== t && q.team === t.team && !this.isConcealed(q, t))
@@ -1241,9 +1245,9 @@ class Game {
   }
   aimPlayer(t: Tank, input: Input, dt: number) {
     if (this.preparationRemaining > 0 || this.time < t.frozenUntil) return;
-    const x = Number(!!input.right) - Number(!!input.left),
-      y = Number(!!input.down) - Number(!!input.up);
-    if (!input.aim || (!x && !y)) return;
+    const x = Number(!!input.aimRight) - Number(!!input.aimLeft),
+      y = Number(!!input.aimDown) - Number(!!input.aimUp);
+    if (!x && !y) return;
     const direction = Math.atan2(y, x);
     let difference = angleDiff(direction, t.angle);
     if (Math.abs(Math.abs(difference) - Math.PI) < 1e-9) difference = Math.PI;
@@ -1294,10 +1298,13 @@ class Game {
       const control = inputs?.get(t.id) ?? (t.id === 0 ? input : {});
       const tankInput = justStarted ? { ...control, fire: false, dash: false } : control;
       t.dashCooldown = Math.max(0, t.dashCooldown - dt);
-      const oldReload = t.reload;
+      const oldReady = t.reloads.filter(value => value === 0).length;
       const fastTime = Math.max(0, Math.min(dt, t.rapidUntil - (this.time - dt)));
-      t.reload = Math.max(0, t.reload - dt - fastTime * (c.powerups.rapid.reloadRate - 1));
-      if (oldReload > 0 && t.reload === 0 && human) this.emit('ready', { id: t.id });
+      for (let i = 0; i < t.reloads.length; i++) {
+        const remaining = t.reloads[i] - dt - fastTime * (c.powerups.rapid.reloadRate - 1);
+        t.reloads[i] = remaining < 1e-9 ? 0 : remaining;
+      }
+      if (t.reloads.filter(value => value === 0).length > oldReady && human) this.emit('ready', { id: t.id });
       if (!this.safe(t)) {
         t.gasTime += dt;
         while (t.gasTime >= c.gas.damageInterval) {
@@ -1328,10 +1335,8 @@ class Game {
         my = 0;
       if (human) {
         this.aimPlayer(t, tankInput, dt);
-        if (!tankInput.aim) {
-          mx = Number(!!tankInput.right) - Number(!!tankInput.left);
-          my = Number(!!tankInput.down) - Number(!!tankInput.up);
-        }
+        mx = Number(!!tankInput.right) - Number(!!tankInput.left);
+        my = Number(!!tankInput.down) - Number(!!tankInput.up);
         if (tankInput.dash && this.requestDash(t, tankInput))
           t.dashCooldown = Math.max(0, t.dashCooldown - dt);
         if (tankInput.fire) this.requestShot(t);
@@ -1380,7 +1385,7 @@ class Game {
           target.team !== t.team &&
           (!t.urgent || dist(t, target) <= c.ai.closeCombatRange) &&
           !dodging &&
-          t.reload === 0 &&
+          t.reloads.some(value => value === 0) &&
           Math.abs(angleDiff(t.aim, t.angle)) < deg(c.ai.fireAngleToleranceDeg) &&
           dist(t, target) <= this.attackRange(t)
         ) {

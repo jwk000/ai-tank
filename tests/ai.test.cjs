@@ -44,7 +44,7 @@ test('分组随机覆盖全部策略和能力，种子可复现且玩家无标�
 
 test('相同场景进攻接近、自保撤离、狙击拉远', () => {
   const assault = scene('assault'), survivor = scene('survivor'), sniper = scene('sniper');
-  survivor.tanks[1].hp = 4;
+  survivor.tanks[1].hp = 4; survivor.tanks[2].x = 185; sniper.tanks[2].x = 180;
   assert.ok(decide(assault).x > 150);
   assert.ok(decide(survivor).x < 150);
   assert.ok(decide(sniper).x < 150);
@@ -101,18 +101,18 @@ test('跟随保持队友后方间距，死亡或敌对后下一决策立即改�
 
 test('狙击在远距离驻留，超射程接近且被永久障碍挡住时绕行', () => {
   const g = scene('sniper'), t = g.tanks[1];
-  g.tanks[2].x = 225; assert.deepEqual(decide(g), { x: t.x, y: t.y });
+  g.tanks[2].x = 185; assert.deepEqual(decide(g), { x: t.x, y: t.y });
   g.tanks[2].x = 270; assert.ok(decide(g).x > t.x);
-  g.tanks[2].x = 225;
-  g.obstacles.push({ id: 9, type: 'wall', x: 190, y: 150, w: 4, h: 24, hp: 2,
+  g.tanks[2].x = 185;
+  g.obstacles.push({ id: 9, type: 'wall', x: 170, y: 150, w: 4, h: 24, hp: 2,
     maxHp: 2, solid: true, destructible: false });
   g.buildGrid(); assert.ok(Math.abs(decide(g).y - 150) > 12);
 });
 
 test('游击装填撤离、就绪接近、适距横移', () => {
   const g = scene('skirmisher'), t = g.tanks[1]; g.tanks[2].x = 220;
-  t.reload = 2; assert.ok(decide(g).x < 150);
-  t.reload = 0; assert.ok(decide(g).x > 150);
+  t.reloads = [2, 2, 2]; assert.ok(decide(g).x < 150);
+  t.reloads = [0, 0, 0]; assert.ok(decide(g).x > 150);
   g.tanks[2].x = 190; assert.notEqual(decide(g).y, 150);
 });
 
@@ -172,7 +172,17 @@ test('已有强化不重复争抢，游击装填优先撤离普通强化', () =>
   const g = scene('scavenger'); pickup(g, 'shield', 150, 120);
   g.tanks[1].shieldUntil = 20; g.tanks[1].shieldCharges = 1;
   assert.notDeepEqual(decide(g), { x: 150, y: 120 });
-  g.tanks[1].aiProfile = 'skirmisher'; g.tanks[1].reload = 3;
+  g.tanks[1].aiProfile = 'skirmisher'; g.tanks[1].reloads = [3, 3, 3];
   pickup(g, 'rapid', 150, 125);
   assert.ok(decide(g).x < 150);
+});
+
+
+test('各策略交战距离位于射程内，狙击保留65%到85%的区间',()=>{
+  const {aiSettings}=require('../src/ai.ts');
+  for(const range of [30,50,100])for(const profile of Object.keys(AI_PROFILES)){
+    const g=scene(profile);g.c.weapon.range=range;const setting=aiSettings(g.c,g.tanks[1]);
+    assert.ok(setting.max<=range*.85);assert.ok(setting.min<=setting.max*.8);
+    if(profile==='sniper'){assert.equal(setting.min,range*.65);assert.equal(setting.max,range*.85);}
+  }
 });
